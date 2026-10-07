@@ -1,0 +1,39 @@
+Project AORA_FORUM_08_SYSTEM_ADMINISTRATION {
+  database_type: 'PostgreSQL'
+  Note: 'Module Quản trị hệ thống. Bảng màu xám là thực thể tham chiếu từ module khác.'
+}
+
+Table system_configs {
+  key varchar(120) [pk, not null]
+  value jsonb [not null]
+  updated_by uuid
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table audit_logs {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  actor_id uuid
+  action varchar(120) [not null]
+  target_type varchar(80) [not null]
+  target_id uuid
+  before_value jsonb
+  after_value jsonb [not null]
+  reason varchar(4000)
+  occurred_at timestamptz [not null, default: `now()`]
+}
+
+Table users [headercolor: #B0BEC5] {
+  id uuid [pk, not null]
+}
+
+Ref fk_system_configs_updated_by: system_configs.updated_by ?>? users.id [delete: set null]
+Ref fk_audit_logs_actor: audit_logs.actor_id ?>? users.id [delete: set null]
+
+TableGroup "Quản trị hệ thống" {
+  system_configs
+  audit_logs
+}
+
+TableGroup "Tham chiếu ngoài module" {
+  users
+}

@@ -1,0 +1,197 @@
+Project AORA_FORUM_04_CONTENT_TAXONOMY {
+  database_type: 'PostgreSQL'
+  Note: 'Module Nội dung và phân loại. Bảng màu xám là thực thể tham chiếu từ module khác.'
+}
+
+Table content_items {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  author_id uuid
+  moderation_status varchar(30) [not null, default: 'CLEAN']
+  upvote_count bigint [not null, default: 0]
+  downvote_count bigint [not null, default: 0]
+  score bigint [not null, default: 0]
+  created_at timestamptz [not null, default: `now()`]
+  deleted_at timestamptz
+}
+
+Table posts {
+  id uuid [pk, not null]
+  category_id uuid [not null]
+  published_revision_id uuid
+  pending_revision_id uuid
+  publication_status varchar(30) [not null, default: 'DRAFT']
+  spoiler boolean [not null, default: false]
+  lock_source varchar(20)
+  locked_by uuid
+  locked_at timestamptz
+  published_at timestamptz
+}
+
+Table post_revisions {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  post_id uuid [not null]
+  editor_id uuid [not null]
+  base_revision_id uuid
+  revision_number integer [not null]
+  revision_type varchar(20) [not null]
+  status varchar(20) [not null, default: 'DRAFT']
+  title varchar(300) [not null]
+  body jsonb [not null]
+  submitted_level varchar(10)
+  queue_priority integer [not null, default: 0]
+  change_summary varchar(1000)
+  created_at timestamptz [not null, default: `now()`]
+  submitted_at timestamptz
+  reviewed_at timestamptz
+
+  indexes {
+    (post_id, revision_number) [unique, name: 'uq_post_revisions_post_number']
+    (id, post_id) [unique, name: 'uq_post_revisions_id_post']
+  }
+}
+
+Table content_reviews {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  revision_id uuid [not null]
+  reviewer_id uuid
+  status varchar(20) [not null, default: 'PENDING']
+  decision varchar(20)
+  reason varchar(2000)
+  claimed_at timestamptz
+  decided_at timestamptz
+}
+
+Table comments {
+  id uuid [pk, not null]
+  post_id uuid [not null]
+  parent_id uuid
+  quoted_comment_id uuid
+  depth integer [not null, default: 0]
+  body jsonb [not null]
+  spoiler boolean [not null, default: false]
+  status varchar(20) [not null, default: 'ACTIVE']
+  edited_at timestamptz
+
+  indexes {
+    (id, post_id) [unique, name: 'uq_comments_id_post']
+    (id, post_id, depth) [unique, name: 'uq_comments_id_post_depth']
+  }
+}
+
+Table categories {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  parent_id uuid
+  name varchar(100) [not null]
+  slug varchar(120) [not null]
+  description varchar(1000)
+  status varchar(20) [not null, default: 'ACTIVE']
+  sort_order integer [not null, default: 0]
+}
+
+Table tags {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  name varchar(100) [not null]
+  slug varchar(120) [not null]
+  color_token varchar(100)
+  status varchar(20) [not null, default: 'ACTIVE']
+}
+
+Table post_tags {
+  post_id uuid [not null]
+  tag_id uuid [not null]
+
+  indexes {
+    (post_id, tag_id) [pk]
+  }
+}
+
+Table revision_media {
+  revision_id uuid [not null]
+  media_id uuid [not null]
+  sort_order integer [not null, default: 0]
+  caption varchar(500)
+
+  indexes {
+    (revision_id, media_id) [pk]
+    (revision_id, sort_order) [unique, name: 'uq_revision_media_order']
+  }
+}
+
+Table comment_media {
+  comment_id uuid [not null]
+  media_id uuid [not null]
+  sort_order integer [not null, default: 0]
+
+  indexes {
+    (comment_id, media_id) [pk]
+    (comment_id, sort_order) [unique, name: 'uq_comment_media_order']
+  }
+}
+
+Table featured_posts {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  post_id uuid [not null]
+  featured_by uuid [not null]
+  route_key varchar(120) [not null]
+  position integer [not null]
+  featured_at timestamptz [not null, default: `now()`]
+  revoked_at timestamptz
+}
+
+Table users [headercolor: #B0BEC5] {
+  id uuid [pk, not null]
+}
+
+Table level_policies [headercolor: #B0BEC5] {
+  level varchar(10) [pk, not null]
+}
+
+Table media_assets [headercolor: #B0BEC5] {
+  id uuid [pk, not null]
+}
+
+Ref fk_categories_parent: categories.parent_id ?>? categories.id [delete: restrict]
+Ref fk_content_items_author: content_items.author_id ?>? users.id [delete: set null]
+Ref fk_posts_content_item: content_items.id -? posts.id [delete: cascade]
+Ref fk_posts_category: posts.category_id ?> categories.id [delete: restrict]
+Ref fk_posts_locked_by: posts.locked_by ?>? users.id [delete: set null]
+Ref fk_posts_published_revision: post_revisions.(id, post_id) ?-? posts.(published_revision_id, id)
+Ref fk_posts_pending_revision: post_revisions.(id, post_id) ?-? posts.(pending_revision_id, id)
+Ref fk_post_revisions_post: post_revisions.post_id > posts.id [delete: cascade]
+Ref fk_post_revisions_editor: post_revisions.editor_id ?> users.id [delete: restrict]
+Ref fk_post_revisions_base: post_revisions.(base_revision_id, post_id) ?>? post_revisions.(id, post_id) [delete: restrict]
+Ref fk_post_revisions_level: post_revisions.submitted_level ?>? level_policies.level [delete: restrict]
+Ref fk_content_reviews_revision: content_reviews.revision_id ?> post_revisions.id [delete: cascade]
+Ref fk_content_reviews_reviewer: content_reviews.reviewer_id ?>? users.id [delete: set null]
+Ref fk_comments_content_item: content_items.id -? comments.id [delete: cascade]
+Ref fk_comments_post: comments.post_id ?> posts.id [delete: cascade]
+Ref fk_comments_parent: comments.(parent_id, post_id) ?>? comments.(id, post_id) [delete: restrict]
+Ref fk_comments_quote: comments.(quoted_comment_id, post_id, depth) ?>? comments.(id, post_id, depth) [delete: restrict]
+Ref fk_post_tags_post: post_tags.post_id ?> posts.id [delete: cascade]
+Ref fk_post_tags_tag: post_tags.tag_id ?> tags.id [delete: cascade]
+Ref fk_revision_media_revision: revision_media.revision_id ?> post_revisions.id [delete: cascade]
+Ref fk_revision_media_asset: revision_media.media_id ?> media_assets.id [delete: restrict]
+Ref fk_comment_media_comment: comment_media.comment_id ?> comments.id [delete: cascade]
+Ref fk_comment_media_asset: comment_media.media_id ?> media_assets.id [delete: restrict]
+Ref fk_featured_posts_post: featured_posts.post_id ?> posts.id [delete: cascade]
+Ref fk_featured_posts_user: featured_posts.featured_by ?> users.id [delete: restrict]
+
+TableGroup "Nội dung và phân loại" {
+  content_items
+  posts
+  post_revisions
+  content_reviews
+  comments
+  categories
+  tags
+  post_tags
+  revision_media
+  comment_media
+  featured_posts
+}
+
+TableGroup "Tham chiếu ngoài module" {
+  users
+  level_policies
+  media_assets
+}

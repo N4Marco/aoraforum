@@ -1,0 +1,103 @@
+Project AORA_FORUM_03_MEDIA {
+  database_type: 'PostgreSQL'
+  Note: 'Module Tài nguyên và các nơi sử dụng media. Bảng màu xám là thực thể tham chiếu từ module khác.'
+}
+
+Table media_assets {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  owner_id uuid [not null]
+  type varchar(20) [not null]
+  status varchar(20) [not null, default: 'ACTIVE']
+  mime_type varchar(150) [not null]
+  size_bytes bigint [not null]
+  uploaded_at timestamptz [not null, default: `now()`]
+  delete_after timestamptz
+  deleted_at timestamptz
+}
+
+Table users [headercolor: #B0BEC5] {
+  id uuid [pk, not null]
+}
+
+Table user_profiles [headercolor: #B0BEC5] {
+  user_id uuid [pk, not null]
+  avatar_media_id uuid [unique]
+}
+
+Table posts [headercolor: #B0BEC5] {
+  id uuid [pk, not null]
+}
+
+Table post_revisions [headercolor: #B0BEC5] {
+  id uuid [pk, not null]
+  post_id uuid [not null]
+}
+
+Table revision_media [headercolor: #B0BEC5] {
+  revision_id uuid [not null]
+  media_id uuid [not null]
+  sort_order integer [not null, default: 0]
+  caption varchar(500)
+
+  indexes {
+    (revision_id, media_id) [pk]
+    (revision_id, sort_order) [unique, name: 'uq_revision_media_order']
+  }
+}
+
+Table comments [headercolor: #B0BEC5] {
+  id uuid [pk, not null]
+}
+
+Table comment_media [headercolor: #B0BEC5] {
+  comment_id uuid [not null]
+  media_id uuid [not null]
+  sort_order integer [not null, default: 0]
+
+  indexes {
+    (comment_id, media_id) [pk]
+    (comment_id, sort_order) [unique, name: 'uq_comment_media_order']
+  }
+}
+
+Table appeals [headercolor: #B0BEC5] {
+  id uuid [pk, not null]
+}
+
+Table appeal_media [headercolor: #B0BEC5] {
+  appeal_id uuid [not null]
+  media_id uuid [not null]
+  sort_order integer [not null, default: 0]
+
+  indexes {
+    (appeal_id, media_id) [pk]
+    (appeal_id, sort_order) [unique, name: 'uq_appeal_media_order']
+  }
+}
+
+Ref fk_media_assets_owner: media_assets.owner_id ?> users.id [delete: restrict]
+Ref fk_user_profiles_user: users.id - user_profiles.user_id [delete: cascade]
+Ref fk_user_profiles_avatar: media_assets.id ?-? user_profiles.avatar_media_id [delete: set null]
+Ref fk_post_revisions_post: post_revisions.post_id > posts.id [delete: cascade]
+Ref fk_revision_media_revision: revision_media.revision_id ?> post_revisions.id [delete: cascade]
+Ref fk_revision_media_asset: revision_media.media_id ?> media_assets.id [delete: restrict]
+Ref fk_comment_media_comment: comment_media.comment_id ?> comments.id [delete: cascade]
+Ref fk_comment_media_asset: comment_media.media_id ?> media_assets.id [delete: restrict]
+Ref fk_appeal_media_appeal: appeal_media.appeal_id ?> appeals.id [delete: cascade]
+Ref fk_appeal_media_asset: appeal_media.media_id ?> media_assets.id [delete: restrict]
+
+TableGroup "Tài nguyên" {
+  media_assets
+}
+
+TableGroup "Tham chiếu ngoài module" {
+  users
+  user_profiles
+  posts
+  post_revisions
+  revision_media
+  comments
+  comment_media
+  appeals
+  appeal_media
+}

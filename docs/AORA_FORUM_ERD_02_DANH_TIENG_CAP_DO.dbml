@@ -1,0 +1,74 @@
+Project AORA_FORUM_02_REPUTATION_LEVELS {
+  database_type: 'PostgreSQL'
+  Note: 'Module Danh tiếng và cấp độ. Bảng màu xám là thực thể tham chiếu từ module khác.'
+}
+
+Table badges {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  key varchar(80) [not null, unique]
+  name varchar(100) [not null]
+  description varchar(500)
+  icon_token varchar(100) [not null]
+  color_token varchar(100) [not null]
+  active boolean [not null, default: true]
+}
+
+Table level_policies {
+  level varchar(10) [pk, not null]
+  badge_id uuid [unique]
+  minimum_points bigint [not null, unique]
+  post_limit_24_hours integer
+  comment_limit_24_hours integer
+  report_weight integer [not null]
+  queue_priority integer [not null, default: 0]
+  direct_publish boolean [not null, default: false]
+}
+
+Table user_reputations {
+  user_id uuid [pk, not null]
+  level_code varchar(10) [not null]
+  total_points bigint [not null, default: 0]
+}
+
+Table user_badges {
+  user_id uuid [not null]
+  badge_id uuid [not null]
+  source varchar(100) [not null]
+  granted_at timestamptz [not null, default: `now()`]
+  revoked_at timestamptz
+
+  indexes {
+    (user_id, badge_id, granted_at) [pk]
+  }
+}
+
+Table reputation_entries {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  source_type varchar(40) [not null]
+  delta bigint [not null]
+  occurred_at timestamptz [not null, default: `now()`]
+}
+
+Table users [headercolor: #B0BEC5] {
+  id uuid [pk, not null]
+}
+
+Ref fk_level_policies_badge: badges.id ?-? level_policies.badge_id [delete: set null]
+Ref fk_user_reputations_user: users.id - user_reputations.user_id [delete: cascade]
+Ref fk_user_reputations_level: user_reputations.level_code ?> level_policies.level [delete: restrict]
+Ref fk_user_badges_user: user_badges.user_id ?> users.id [delete: cascade]
+Ref fk_user_badges_badge: user_badges.badge_id ?> badges.id [delete: restrict]
+Ref fk_reputation_entries_user: reputation_entries.user_id ?> users.id [delete: restrict]
+
+TableGroup "Danh tiếng và cấp độ" {
+  badges
+  level_policies
+  user_reputations
+  user_badges
+  reputation_entries
+}
+
+TableGroup "Tham chiếu ngoài module" {
+  users
+}

@@ -1,0 +1,538 @@
+Project AORA_FORUM {
+  database_type: 'PostgreSQL'
+  Note: 'ERD nghiệp vụ của Aora Forum. Các bảng và thuộc tính thuần kỹ thuật được lược bỏ; migration vẫn là nguồn chuẩn cho mô hình vật lý.'
+}
+
+Table users {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  email varchar(320) [not null]
+  username varchar(50) [not null]
+  status varchar(32) [not null, default: 'ACTIVE']
+  email_verified_at timestamptz
+  registered_at timestamptz [not null, default: `now()`]
+  pending_deletion_at timestamptz
+  deleted_at timestamptz
+}
+
+Table media_assets {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  owner_id uuid [not null]
+  type varchar(20) [not null]
+  status varchar(20) [not null, default: 'ACTIVE']
+  mime_type varchar(150) [not null]
+  size_bytes bigint [not null]
+  uploaded_at timestamptz [not null, default: `now()`]
+  delete_after timestamptz
+  deleted_at timestamptz
+}
+
+Table user_profiles {
+  user_id uuid [pk, not null]
+  display_name varchar(100) [not null]
+  bio varchar(500)
+  date_of_birth date
+  gender varchar(20)
+  avatar_media_id uuid [unique]
+  username_changed_at timestamptz
+}
+
+Table roles {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  code varchar(50) [not null, unique]
+  name varchar(100) [not null]
+  description varchar(500)
+  system_role boolean [not null, default: false]
+}
+
+Table permissions {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  resource varchar(80) [not null]
+  action varchar(80) [not null]
+  description varchar(500)
+
+  indexes {
+    (resource, action) [unique, name: 'uq_permissions_resource_action']
+  }
+}
+
+Table role_permissions {
+  role_id uuid [not null]
+  permission_id uuid [not null]
+
+  indexes {
+    (role_id, permission_id) [pk]
+  }
+}
+
+Table categories {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  parent_id uuid
+  name varchar(100) [not null]
+  slug varchar(120) [not null]
+  description varchar(1000)
+  status varchar(20) [not null, default: 'ACTIVE']
+  sort_order integer [not null, default: 0]
+}
+
+Table role_assignments {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  role_id uuid [not null]
+  assigned_by uuid [not null]
+  scope_type varchar(20) [not null]
+  scope_category_id uuid
+  valid_from timestamptz [not null, default: `now()`]
+  valid_until timestamptz
+  revoked_at timestamptz
+}
+
+Table badges {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  key varchar(80) [not null, unique]
+  name varchar(100) [not null]
+  description varchar(500)
+  icon_token varchar(100) [not null]
+  color_token varchar(100) [not null]
+  active boolean [not null, default: true]
+}
+
+Table level_policies {
+  level varchar(10) [pk, not null]
+  badge_id uuid [unique]
+  minimum_points bigint [not null, unique]
+  post_limit_24_hours integer
+  comment_limit_24_hours integer
+  report_weight integer [not null]
+  queue_priority integer [not null, default: 0]
+  direct_publish boolean [not null, default: false]
+}
+
+Table user_reputations {
+  user_id uuid [pk, not null]
+  level_code varchar(10) [not null]
+  total_points bigint [not null, default: 0]
+}
+
+Table user_badges {
+  user_id uuid [not null]
+  badge_id uuid [not null]
+  source varchar(100) [not null]
+  granted_at timestamptz [not null, default: `now()`]
+  revoked_at timestamptz
+
+  indexes {
+    (user_id, badge_id, granted_at) [pk]
+  }
+}
+
+Table content_items {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  author_id uuid
+  moderation_status varchar(30) [not null, default: 'CLEAN']
+  upvote_count bigint [not null, default: 0]
+  downvote_count bigint [not null, default: 0]
+  score bigint [not null, default: 0]
+  created_at timestamptz [not null, default: `now()`]
+  deleted_at timestamptz
+}
+
+Table posts {
+  id uuid [pk, not null]
+  category_id uuid [not null]
+  published_revision_id uuid
+  pending_revision_id uuid
+  publication_status varchar(30) [not null, default: 'DRAFT']
+  spoiler boolean [not null, default: false]
+  lock_source varchar(20)
+  locked_by uuid
+  locked_at timestamptz
+  published_at timestamptz
+}
+
+Table post_revisions {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  post_id uuid [not null]
+  editor_id uuid [not null]
+  base_revision_id uuid
+  revision_number integer [not null]
+  revision_type varchar(20) [not null]
+  status varchar(20) [not null, default: 'DRAFT']
+  title varchar(300) [not null]
+  body jsonb [not null]
+  submitted_level varchar(10)
+  queue_priority integer [not null, default: 0]
+  change_summary varchar(1000)
+  created_at timestamptz [not null, default: `now()`]
+  submitted_at timestamptz
+  reviewed_at timestamptz
+
+  indexes {
+    (post_id, revision_number) [unique, name: 'uq_post_revisions_post_number']
+    (id, post_id) [unique, name: 'uq_post_revisions_id_post']
+  }
+}
+
+Table content_reviews {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  revision_id uuid [not null]
+  reviewer_id uuid
+  status varchar(20) [not null, default: 'PENDING']
+  decision varchar(20)
+  reason varchar(2000)
+  claimed_at timestamptz
+  decided_at timestamptz
+}
+
+Table comments {
+  id uuid [pk, not null]
+  post_id uuid [not null]
+  parent_id uuid
+  quoted_comment_id uuid
+  depth integer [not null, default: 0]
+  body jsonb [not null]
+  spoiler boolean [not null, default: false]
+  status varchar(20) [not null, default: 'ACTIVE']
+  edited_at timestamptz
+
+  indexes {
+    (id, post_id) [unique, name: 'uq_comments_id_post']
+    (id, post_id, depth) [unique, name: 'uq_comments_id_post_depth']
+  }
+}
+
+Table tags {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  name varchar(100) [not null]
+  slug varchar(120) [not null]
+  color_token varchar(100)
+  status varchar(20) [not null, default: 'ACTIVE']
+}
+
+Table post_tags {
+  post_id uuid [not null]
+  tag_id uuid [not null]
+
+  indexes {
+    (post_id, tag_id) [pk]
+  }
+}
+
+Table revision_media {
+  revision_id uuid [not null]
+  media_id uuid [not null]
+  sort_order integer [not null, default: 0]
+  caption varchar(500)
+
+  indexes {
+    (revision_id, media_id) [pk]
+    (revision_id, sort_order) [unique, name: 'uq_revision_media_order']
+  }
+}
+
+Table comment_media {
+  comment_id uuid [not null]
+  media_id uuid [not null]
+  sort_order integer [not null, default: 0]
+
+  indexes {
+    (comment_id, media_id) [pk]
+    (comment_id, sort_order) [unique, name: 'uq_comment_media_order']
+  }
+}
+
+Table featured_posts {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  post_id uuid [not null]
+  featured_by uuid [not null]
+  route_key varchar(120) [not null]
+  position integer [not null]
+  featured_at timestamptz [not null, default: `now()`]
+  revoked_at timestamptz
+}
+
+Table votes {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  voter_id uuid [not null]
+  target_id uuid [not null]
+  value varchar(10) [not null]
+
+  indexes {
+    (voter_id, target_id) [unique, name: 'uq_votes_voter_target']
+  }
+}
+
+Table violation_policies {
+  reason varchar(40) [pk, not null]
+  severity varchar(20) [not null]
+  violation_points integer [not null, default: 0]
+  default_action varchar(40) [not null]
+  active boolean [not null, default: true]
+}
+
+Table moderation_cases {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  target_id uuid [not null]
+  claimed_by uuid
+  status varchar(20) [not null, default: 'OPEN']
+  severity varchar(20) [not null, default: 'LOW']
+  total_weight integer [not null, default: 0]
+  report_count integer [not null, default: 0]
+  opened_at timestamptz [not null, default: `now()`]
+  claimed_at timestamptz
+  resolved_at timestamptz
+}
+
+Table reports {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  reporter_id uuid [not null]
+  target_id uuid [not null]
+  moderation_case_id uuid
+  details varchar(4000)
+  weight_snapshot integer [not null]
+  status varchar(30) [not null, default: 'SUBMITTED']
+  submitted_at timestamptz [not null, default: `now()`]
+  resolved_at timestamptz
+
+  indexes {
+    (reporter_id, target_id) [unique, name: 'uq_reports_reporter_target']
+  }
+}
+
+Table report_reasons {
+  report_id uuid [not null]
+  reason varchar(40) [not null]
+
+  indexes {
+    (report_id, reason) [pk]
+  }
+}
+
+Table moderation_actions {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  moderation_case_id uuid [not null]
+  actor_id uuid [not null]
+  affected_user_id uuid
+  action_type varchar(40) [not null]
+  reason varchar(4000) [not null]
+  before_state jsonb [not null]
+  after_state jsonb [not null]
+  violation_points integer [not null, default: 0]
+  reputation_delta bigint [not null, default: 0]
+  decided_at timestamptz [not null, default: `now()`]
+  reversed_at timestamptz
+}
+
+Table account_restrictions {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  source_action_id uuid [not null, unique]
+  scope_category_id uuid
+  restriction_type varchar(30) [not null]
+  scope_type varchar(20) [not null]
+  starts_at timestamptz [not null, default: `now()`]
+  ends_at timestamptz
+  status varchar(20) [not null, default: 'ACTIVE']
+  revoked_at timestamptz
+}
+
+Table appeals {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  action_id uuid [not null]
+  appellant_id uuid [not null]
+  resolver_id uuid
+  status varchar(20) [not null, default: 'PENDING']
+  reason varchar(4000) [not null]
+  resolution varchar(4000)
+  submitted_at timestamptz [not null, default: `now()`]
+  resolved_at timestamptz
+}
+
+Table appeal_media {
+  appeal_id uuid [not null]
+  media_id uuid [not null]
+  sort_order integer [not null, default: 0]
+
+  indexes {
+    (appeal_id, media_id) [pk]
+    (appeal_id, sort_order) [unique, name: 'uq_appeal_media_order']
+  }
+}
+
+Table reputation_entries {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  source_type varchar(40) [not null]
+  delta bigint [not null]
+  occurred_at timestamptz [not null, default: `now()`]
+}
+
+Table notifications {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  recipient_id uuid [not null]
+  notification_type varchar(40) [not null]
+  payload jsonb [not null, default: `'{}'::jsonb`]
+  read_at timestamptz
+  sent_at timestamptz [not null, default: `now()`]
+}
+
+Table notification_preferences {
+  user_id uuid [pk, not null]
+  interaction_push boolean [not null, default: true]
+  milestone_push boolean [not null, default: true]
+  community_push boolean [not null, default: true]
+}
+
+Table system_configs {
+  key varchar(120) [pk, not null]
+  value jsonb [not null]
+  updated_by uuid
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table audit_logs {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  actor_id uuid
+  action varchar(120) [not null]
+  target_type varchar(80) [not null]
+  target_id uuid
+  before_value jsonb
+  after_value jsonb [not null]
+  reason varchar(4000)
+  occurred_at timestamptz [not null, default: `now()`]
+}
+
+// Tài khoản và hồ sơ
+Ref fk_media_assets_owner: media_assets.owner_id ?> users.id [delete: restrict]
+Ref fk_user_profiles_user: users.id - user_profiles.user_id [delete: cascade]
+Ref fk_user_profiles_avatar: media_assets.id ?-? user_profiles.avatar_media_id [delete: set null]
+
+// RBAC and taxonomy
+Ref fk_role_permissions_role: role_permissions.role_id ?> roles.id [delete: cascade]
+Ref fk_role_permissions_permission: role_permissions.permission_id ?> permissions.id [delete: cascade]
+Ref fk_categories_parent: categories.parent_id ?>? categories.id [delete: restrict]
+Ref fk_role_assignments_user: role_assignments.user_id ?> users.id [delete: cascade]
+Ref fk_role_assignments_role: role_assignments.role_id ?> roles.id [delete: restrict]
+Ref fk_role_assignments_assigner: role_assignments.assigned_by ?> users.id [delete: restrict]
+Ref fk_role_assignments_scope_category: role_assignments.scope_category_id ?>? categories.id [delete: restrict]
+
+// Reputation, badges and levels
+Ref fk_level_policies_badge: badges.id ?-? level_policies.badge_id [delete: set null]
+Ref fk_user_reputations_user: users.id - user_reputations.user_id [delete: cascade]
+Ref fk_user_reputations_level: user_reputations.level_code ?> level_policies.level [delete: restrict]
+Ref fk_user_badges_user: user_badges.user_id ?> users.id [delete: cascade]
+Ref fk_user_badges_badge: user_badges.badge_id ?> badges.id [delete: restrict]
+
+// Content, revisions, comments and discovery
+Ref fk_content_items_author: content_items.author_id ?>? users.id [delete: set null]
+Ref fk_posts_content_item: content_items.id -? posts.id [delete: cascade]
+Ref fk_posts_category: posts.category_id ?> categories.id [delete: restrict]
+Ref fk_posts_locked_by: posts.locked_by ?>? users.id [delete: set null]
+Ref fk_posts_published_revision: post_revisions.(id, post_id) ?-? posts.(published_revision_id, id)
+Ref fk_posts_pending_revision: post_revisions.(id, post_id) ?-? posts.(pending_revision_id, id)
+Ref fk_post_revisions_post: post_revisions.post_id > posts.id [delete: cascade]
+Ref fk_post_revisions_editor: post_revisions.editor_id ?> users.id [delete: restrict]
+Ref fk_post_revisions_base: post_revisions.(base_revision_id, post_id) ?>? post_revisions.(id, post_id) [delete: restrict]
+Ref fk_post_revisions_level: post_revisions.submitted_level ?>? level_policies.level [delete: restrict]
+Ref fk_content_reviews_revision: content_reviews.revision_id ?> post_revisions.id [delete: cascade]
+Ref fk_content_reviews_reviewer: content_reviews.reviewer_id ?>? users.id [delete: set null]
+Ref fk_comments_content_item: content_items.id -? comments.id [delete: cascade]
+Ref fk_comments_post: comments.post_id ?> posts.id [delete: cascade]
+Ref fk_comments_parent: comments.(parent_id, post_id) ?>? comments.(id, post_id) [delete: restrict]
+Ref fk_comments_quote: comments.(quoted_comment_id, post_id, depth) ?>? comments.(id, post_id, depth) [delete: restrict]
+Ref fk_post_tags_post: post_tags.post_id ?> posts.id [delete: cascade]
+Ref fk_post_tags_tag: post_tags.tag_id ?> tags.id [delete: cascade]
+Ref fk_revision_media_revision: revision_media.revision_id ?> post_revisions.id [delete: cascade]
+Ref fk_revision_media_asset: revision_media.media_id ?> media_assets.id [delete: restrict]
+Ref fk_comment_media_comment: comment_media.comment_id ?> comments.id [delete: cascade]
+Ref fk_comment_media_asset: comment_media.media_id ?> media_assets.id [delete: restrict]
+Ref fk_featured_posts_post: featured_posts.post_id ?> posts.id [delete: cascade]
+Ref fk_featured_posts_user: featured_posts.featured_by ?> users.id [delete: restrict]
+Ref fk_votes_voter: votes.voter_id ?> users.id [delete: cascade]
+Ref fk_votes_target: votes.target_id ?> content_items.id [delete: cascade]
+
+// Moderation, reports and appeals
+Ref fk_moderation_cases_target: moderation_cases.target_id ?> content_items.id [delete: restrict]
+Ref fk_moderation_cases_claimed_by: moderation_cases.claimed_by ?>? users.id [delete: set null]
+Ref fk_reports_reporter: reports.reporter_id ?> users.id [delete: restrict]
+Ref fk_reports_target: reports.target_id ?> content_items.id [delete: restrict]
+Ref fk_reports_case: reports.moderation_case_id >? moderation_cases.id [delete: set null]
+Ref fk_report_reasons_report: report_reasons.report_id > reports.id [delete: cascade]
+Ref fk_report_reasons_policy: report_reasons.reason ?> violation_policies.reason [delete: restrict]
+Ref fk_moderation_actions_case: moderation_actions.moderation_case_id ?> moderation_cases.id [delete: restrict]
+Ref fk_moderation_actions_actor: moderation_actions.actor_id ?> users.id [delete: restrict]
+Ref fk_moderation_actions_affected_user: moderation_actions.affected_user_id ?>? users.id [delete: set null]
+Ref fk_account_restrictions_user: account_restrictions.user_id ?> users.id [delete: restrict]
+Ref fk_account_restrictions_action: moderation_actions.id -? account_restrictions.source_action_id [delete: restrict]
+Ref fk_account_restrictions_category: account_restrictions.scope_category_id ?>? categories.id [delete: restrict]
+Ref fk_appeals_action: appeals.action_id ?> moderation_actions.id [delete: restrict]
+Ref fk_appeals_appellant: appeals.appellant_id ?> users.id [delete: restrict]
+Ref fk_appeals_resolver: appeals.resolver_id ?>? users.id [delete: set null]
+Ref fk_appeal_media_appeal: appeal_media.appeal_id ?> appeals.id [delete: cascade]
+Ref fk_appeal_media_asset: appeal_media.media_id ?> media_assets.id [delete: restrict]
+Ref fk_reputation_entries_user: reputation_entries.user_id ?> users.id [delete: restrict]
+
+// Notifications, configuration, audit and consistency
+Ref fk_notifications_recipient: notifications.recipient_id ?> users.id [delete: cascade]
+Ref fk_notification_preferences_user: users.id - notification_preferences.user_id [delete: cascade]
+Ref fk_system_configs_updated_by: system_configs.updated_by ?>? users.id [delete: set null]
+Ref fk_audit_logs_actor: audit_logs.actor_id ?>? users.id [delete: set null]
+
+TableGroup "Tài khoản và phân quyền" {
+  users
+  user_profiles
+  roles
+  permissions
+  role_permissions
+  role_assignments
+}
+
+TableGroup "Danh tiếng và cấp độ" {
+  badges
+  level_policies
+  user_reputations
+  user_badges
+  reputation_entries
+}
+
+TableGroup "Tài nguyên" {
+  media_assets
+}
+
+TableGroup "Nội dung và phân loại" {
+  content_items
+  posts
+  post_revisions
+  content_reviews
+  comments
+  categories
+  tags
+  post_tags
+  revision_media
+  comment_media
+  featured_posts
+}
+
+TableGroup "Tương tác cộng đồng" {
+  votes
+}
+
+TableGroup "Kiểm duyệt" {
+  violation_policies
+  moderation_cases
+  reports
+  report_reasons
+  moderation_actions
+  account_restrictions
+  appeals
+  appeal_media
+}
+
+TableGroup "Thông báo" {
+  notifications
+  notification_preferences
+}
+
+TableGroup "Hệ thống" {
+  system_configs
+  audit_logs
+}
