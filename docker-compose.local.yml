@@ -1,14 +1,14 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: aoraforumdb_postgres
+    container_name: aoraforum_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: aoraforumdb
+      POSTGRES_DB: aoraforum
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: change-me
     ports:
-      - '127.0.0.1:${DB_PORT}:5432'
+      - '127.0.0.1:${POSTGRES_PORT}:5432'
       # Postgres sử dụng pgAdmin 4 để làm UI
     volumes:
       - aoraforum_pgdata:/var/lib/postgresql/data
