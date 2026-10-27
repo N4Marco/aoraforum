@@ -1,11 +1,16 @@
-import { Text, View } from 'react-native'
+import { Redirect } from 'expo-router'
+
+import { useAuthStore } from '@/store/authStore'
 
 export default function Index() {
-  return (
-    <View className='flex-1 items-center justify-center bg-white'>
-      <Text className='color-red-900'>
-        Edit src/app/index.tsx to edit this screen.
-      </Text>
-    </View>
+  const status = useAuthStore((state) => state.status)
+  const shouldRedirectToSignIn = useAuthStore(
+    (state) => state.shouldRedirectToSignIn
   )
+
+  if (status === 'idle' || status === 'initializing') {
+    return null
+  }
+
+  return <Redirect href={shouldRedirectToSignIn ? '/sign-in' : '/home'} />
 }

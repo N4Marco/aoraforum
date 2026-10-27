@@ -1,3 +1,5 @@
+name: aoraforum
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -8,20 +10,68 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: change-me
     ports:
-      - '127.0.0.1:${POSTGRES_PORT}:5432'
-      # Postgres sử dụng pgAdmin 4 để làm UI
+      - '127.0.0.1:5434:5432'
     volumes:
       - aoraforum_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d aoraforum']
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:7-alpine
     container_name: aoraforum_redis
     restart: unless-stopped
     ports:
-      - '127.0.0.1:${REDIS_PORT}:6379'
-      # Redis sử dụng RedisInsight để làm UI
+      - '127.0.0.1:6382:6379'
+    command: ['redis-server', '--appendonly', 'yes', '--requirepass', 'change-me']
     volumes:
       - aoraforum_redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', '-a', 'change-me', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.31.6
+    container_name: aoraforum_mailpit
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+
+  backend:
+    build:
+      context: ./aoraforum-backend
+      dockerfile: Dockerfile
+    container_name: aoraforum_backend
+    restart: unless-stopped
+    env_file:
+      - ./aoraforum-backend/.env
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+    command:
+      - --spring.datasource.url=jdbc:postgresql://postgres:5432/aoraforum
+      - --spring.data.redis.host=redis
+      - --spring.data.redis.port=6379
+      - --spring.mail.host=mailpit
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ['CMD-SHELL', 'wget --spider -q http://127.0.0.1:8080/actuator/health']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
 
 volumes:
   aoraforum_pgdata:

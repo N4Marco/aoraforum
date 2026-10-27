@@ -2,6 +2,7 @@ package com.n4marco.aoraforumbackend.core.configs;
 
 import jakarta.persistence.EntityManagerFactory;
 import org.flywaydb.core.Flyway;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,6 +10,12 @@ import org.springframework.context.annotation.Configuration;
 import javax.sql.DataSource;
 
 @Configuration
+@ConditionalOnProperty(
+        prefix = "spring.flyway",
+        name = "enabled",
+        havingValue = "true",
+        matchIfMissing = true
+)
 public class FlywayConfig {
 
     /**

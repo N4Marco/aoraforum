@@ -2,7 +2,6 @@ package com.n4marco.aoraforumbackend.core.exceptions;
 
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import java.sql.SQLException;
-import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
@@ -11,7 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -38,31 +36,20 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(
                         HttpStatus.NOT_FOUND,
                         errorCode,
-                        ex.getMessage()
+                        "Không tìm thấy nội dung bạn yêu cầu."
                 ));
     }
 
     // 400 Validation
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
-        List<ApiErrorResponse.FieldViolation> violations = ex.getBindingResult()
-                .getAllErrors().stream()
-                .map(error -> {
-                    String field = error instanceof FieldError fe ? fe.getField() : error.getObjectName();
-                    String message = error.getDefaultMessage();
-                    return new ApiErrorResponse.FieldViolation(field, message);
-                })
-                .toList();
+        log.warn("Xác thực dữ liệu thất bại: violations={}", ex.getErrorCount());
 
-        log.warn("Xác thực dữ liệu thất bại: violations={}", violations.size());
-
-        ApiErrorResponse response = ApiErrorResponse.of(
-            HttpStatus.BAD_REQUEST,
-            "ERR_VALIDATION_FAILED",
-            "Dữ liệu đầu vào không hợp lệ."
-        );
-        response = response.withViolations(violations);
-        return ResponseEntity.badRequest().body(response);
+        return ResponseEntity.badRequest().body(ApiErrorResponse.of(
+                HttpStatus.BAD_REQUEST,
+                "ERR_VALIDATION_FAILED",
+                "Một số thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại."
+        ));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -72,32 +59,41 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(
                     HttpStatus.BAD_REQUEST,
                     "ERR_CONSTRAINT_VIOLATION",
-                    ex.getMessage()
+                    "Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại."
                 ));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        String paramName = ex.getName();
-        String message = String.format("Tham số '%s' có giá trị không hợp lệ.", paramName);
-        log.warn("Lỗi kiểu tham số: {}", message);
+        log.warn("Sai kiểu tham số: name={}", ex.getName());
         return ResponseEntity.badRequest()
                 .body(ApiErrorResponse.of(
                     HttpStatus.BAD_REQUEST,
                     "ERR_TYPE_MISMATCH",
-                    message
+                    "Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại."
                 ));
     }
 
     // 400 Bad Request
-    @ExceptionHandler({BadRequestException.class, IllegalArgumentException.class})
-    public ResponseEntity<ApiErrorResponse> handleBadRequest(Exception ex) {
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiErrorResponse> handleBadRequest(BadRequestException ex) {
         log.warn("Yêu cầu không hợp lệ: {}", ex.getMessage());
         return ResponseEntity.badRequest()
                 .body(ApiErrorResponse.of(
                     HttpStatus.BAD_REQUEST,
                     "ERR_BAD_REQUEST",
-                    ex.getMessage()
+                    "Không thể xử lý yêu cầu. Vui lòng kiểm tra và thử lại."
+                ));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+        log.warn("Dữ liệu yêu cầu không hợp lệ: {}", ex.getMessage());
+        return ResponseEntity.badRequest()
+                .body(ApiErrorResponse.of(
+                    HttpStatus.BAD_REQUEST,
+                    "ERR_BAD_REQUEST",
+                    "Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại."
                 ));
     }
 
@@ -109,7 +105,7 @@ public class GlobalExceptionHandler {
             .body(ApiErrorResponse.of(
                 HttpStatus.CONFLICT,
                 "ERR_DUPLICATE_RESOURCE",
-                "Thông tin nhập vào bị trùng lặp."
+                "Thông tin này đã tồn tại. Vui lòng sử dụng thông tin khác."
             ));
     }
 
@@ -123,7 +119,7 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(
                     HttpStatus.CONFLICT,
                     "ERR_DUPLICATE_RESOURCE",
-                    "Thông tin nhập vào bị trùng lặp."
+                    "Thông tin này đã tồn tại. Vui lòng sử dụng thông tin khác."
                 ));
         }
 
@@ -132,7 +128,7 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(
                     HttpStatus.CONFLICT,
                     "ERR_DATA_INTEGRITY_VIOLATION",
-                    "Lỗi toàn vẹn dữ liệu."
+                    "Không thể lưu thay đổi do thông tin đang xung đột. Vui lòng thử lại."
                 ));
     }
 
@@ -182,7 +178,7 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(
                         HttpStatus.INTERNAL_SERVER_ERROR,
                         "ERR_INTERNAL_SERVER_ERROR",
-                        "Đã xảy ra lỗi nội bộ máy chủ."
+                        "Hệ thống đang gặp sự cố. Vui lòng thử lại sau."
                 ));
     }
 

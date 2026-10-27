@@ -1,145 +1,177 @@
-import axios from 'axios'
-import { Platform } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
-import { handleGlobalError } from '../utils/errorHandlers'
+import {
+  AxiosHeaders,
+  create,
+  type AxiosError,
+  type InternalAxiosRequestConfig
+} from 'axios'
 
-const API_URL = process.env.EXPO_BASE_URL
+import { authTokenVault } from './authTokenVault'
 
-export const apiClient = axios.create({
-  baseURL: API_URL,
-  withCredentials: true,
+const LOCAL_ANDROID_API_URL = 'http://10.0.2.2:8080/api/v1'
+const appEnvironment = process.env.EXPO_PUBLIC_APP_ENV?.trim() || 'local'
+const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim()
+const apiUrl = (
+  configuredApiUrl ||
+  (appEnvironment === 'local' ? LOCAL_ANDROID_API_URL : undefined)
+)?.replace(/\/+$/, '')
+
+const getApiConfigurationError = () => {
+  if (appEnvironment !== 'local' && appEnvironment !== 'dev') {
+    return 'Ứng dụng chưa thể kết nối tới máy chủ. Vui lòng thử lại sau.'
+  }
+
+  if (!apiUrl) {
+    return 'Ứng dụng chưa thể kết nối tới máy chủ. Vui lòng thử lại sau.'
+  }
+
+  if (appEnvironment === 'dev' && !apiUrl.startsWith('https://')) {
+    return 'Ứng dụng chưa thể kết nối an toàn tới máy chủ.'
+  }
+
+  return null
+}
+
+const apiConfigurationError = getApiConfigurationError()
+
+const defaultConfig = {
+  baseURL: apiUrl,
   headers: {
     'Content-Type': 'application/json'
+  },
+  timeout: 15_000
+}
+
+/** Client không gắn access token, dùng riêng cho login, refresh và logout. */
+export const rawApiClient = create(defaultConfig)
+
+/** Client cho API cần đăng nhập; tự gắn access token và xử lý 401. */
+export const apiClient = create(defaultConfig)
+
+interface RetriableRequestConfig extends InternalAxiosRequestConfig {
+  _authRetry?: boolean
+}
+
+export interface AuthLifecycleHandlers {
+  refreshAccessToken: () => Promise<string>
+  onSessionExpired: () => Promise<void> | void
+}
+
+export class AuthRefreshCancelledError extends Error {
+  constructor() {
+    super('Không thể hoàn tất yêu cầu. Vui lòng thử lại.')
+    this.name = 'AuthRefreshCancelledError'
   }
+}
+
+let authLifecycleHandlers: AuthLifecycleHandlers | null = null
+let refreshPromise: Promise<string> | null = null
+let expirationPromise: Promise<void> | null = null
+
+/**
+ * Kết nối interceptor với auth store mà không tạo vòng import trực tiếp giữa hai module.
+ */
+export const configureAuthLifecycle = (handlers: AuthLifecycleHandlers) => {
+  authLifecycleHandlers = handlers
+
+  return () => {
+    if (authLifecycleHandlers === handlers) {
+      authLifecycleHandlers = null
+    }
+  }
+}
+
+const rejectMissingApiUrl = (config: InternalAxiosRequestConfig) => {
+  if (apiConfigurationError) {
+    return Promise.reject(new Error(apiConfigurationError))
+  }
+
+  return config
+}
+
+rawApiClient.interceptors.request.use(rejectMissingApiUrl)
+
+// Access token được đọc đồng bộ từ memory ngay trước khi gửi request.
+apiClient.interceptors.request.use(async (config) => {
+  const checkedConfig = await rejectMissingApiUrl(config)
+  const accessToken = authTokenVault.getAccessToken()
+
+  if (accessToken) {
+    checkedConfig.headers = AxiosHeaders.from(checkedConfig.headers)
+    checkedConfig.headers.set('Authorization', `Bearer ${accessToken}`)
+  }
+
+  return checkedConfig
 })
 
-const getAccessToken = async () => {
-  if (Platform.OS === 'web') {
-    return localStorage.getItem('accessToken')
+/**
+ * Dùng chung một Promise refresh cho mọi request cùng nhận 401, tránh nhiều request
+ * đồng thời dùng lại cùng refresh token một lần.
+ */
+const refreshAccessTokenOnce = () => {
+  if (!authLifecycleHandlers) {
+    return Promise.reject(
+      new Error('Tính năng đăng nhập chưa sẵn sàng. Vui lòng thử lại.')
+    )
   }
-  return await SecureStore.getItemAsync('accessToken')
-}
 
-const setAccessToken = async (token: string) => {
-  if (Platform.OS === 'web') {
-    localStorage.setItem('accessToken', token)
-  } else {
-    await SecureStore.setItemAsync('accessToken', token)
+  if (!refreshPromise) {
+    refreshPromise = authLifecycleHandlers.refreshAccessToken().finally(() => {
+      refreshPromise = null
+    })
   }
+
+  return refreshPromise
 }
 
-const clearAuthData = async () => {
-  if (Platform.OS === 'web') {
-    localStorage.removeItem('accessToken')
-    localStorage.removeItem('userRole')
-    localStorage.removeItem('userEmail')
-  } else {
-    await SecureStore.deleteItemAsync('accessToken')
-    await SecureStore.deleteItemAsync('userRole')
-    await SecureStore.deleteItemAsync('userEmail')
+/** Chỉ phát một lần sự kiện hết phiên khi nhiều request cùng thất bại. */
+const notifySessionExpiredOnce = () => {
+  if (!authLifecycleHandlers) {
+    return Promise.resolve()
   }
-}
 
-apiClient.interceptors.request.use(
-  async (config) => {
-    const token = await getAccessToken()
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error) => {
-    return Promise.reject(error)
+  if (!expirationPromise) {
+    expirationPromise = Promise.resolve(
+      authLifecycleHandlers.onSessionExpired()
+    ).finally(() => {
+      expirationPromise = null
+    })
   }
-)
 
-// Bộ chặn Response (Interceptor) để tự động làm mới (refresh) token khi hết hạn
-let isRefreshing = false
-
-interface FailedRequest {
-  resolve: (value: string | PromiseLike<string>) => void
-  reject: (reason?: unknown) => void
-}
-let failedQueue: FailedRequest[] = []
-
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error)
-    } else if (token) {
-      prom.resolve(token)
-    }
-  })
-
-  failedQueue = []
+  return expirationPromise
 }
 
+/**
+ * Khi API trả 401: refresh một lần, gắn access token mới và thử lại request đúng một lần.
+ * Nếu refresh thất bại, auth store xóa credential và chuyển người dùng về màn hình đăng nhập.
+ */
 apiClient.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    if (!error.response) {
-      error.message =
-        'Không thể kết nối đến hệ thống. Vui lòng kiểm tra kết nối mạng và thử lại sau.'
+  async (error: AxiosError) => {
+    const originalRequest = error.config as RetriableRequestConfig | undefined
+
+    if (error.response?.status !== 401 || !originalRequest) {
       return Promise.reject(error)
     }
 
-    const originalRequest = error.config
-
-    // Kiểm tra xem lỗi có phải là 401 Unauthorized và request chưa được thử lại lần nào không
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      // Tránh vòng lặp vô hạn nếu việc refresh token cũng thất bại
-      if (
-        originalRequest.url === '/auth/refresh' ||
-        originalRequest.url === '/auth/login'
-      ) {
-        handleGlobalError(error)
-        return Promise.reject(error)
-      }
-
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject })
-        })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`
-            return apiClient(originalRequest)
-          })
-          .catch((err) => {
-            handleGlobalError(err)
-            return Promise.reject(err)
-          })
-      }
-
-      originalRequest._retry = true
-      isRefreshing = true
-
-      try {
-        const refreshResponse = await axios.post(
-          `${API_URL}/auth/refresh`,
-          {},
-          { withCredentials: true }
-        )
-        const { accessToken } = refreshResponse.data
-
-        await setAccessToken(accessToken)
-        apiClient.defaults.headers.common['Authorization'] =
-          `Bearer ${accessToken}`
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`
-
-        processQueue(null, accessToken)
-        return apiClient(originalRequest)
-      } catch (refreshError) {
-        processQueue(refreshError, null)
-        await clearAuthData()
-        // Note: Ở đây thường có logic đẩy page về /login bằng window.location
-        // Nhưng với Expo/React Native không có cửa sổ window -> có thể bắn event hoặc dùng quản lý state để điều hướng
-        return Promise.reject(refreshError)
-      } finally {
-        isRefreshing = false
-      }
+    if (originalRequest._authRetry) {
+      await notifySessionExpiredOnce()
+      return Promise.reject(error)
     }
 
-    handleGlobalError(error)
-    return Promise.reject(error)
+    originalRequest._authRetry = true
+
+    try {
+      const accessToken = await refreshAccessTokenOnce()
+      originalRequest.headers = AxiosHeaders.from(originalRequest.headers)
+      originalRequest.headers.set('Authorization', `Bearer ${accessToken}`)
+      return apiClient(originalRequest)
+    } catch (refreshError) {
+      if (refreshError instanceof AuthRefreshCancelledError) {
+        return Promise.reject(refreshError)
+      }
+
+      await notifySessionExpiredOnce()
+      return Promise.reject(refreshError)
+    }
   }
 )

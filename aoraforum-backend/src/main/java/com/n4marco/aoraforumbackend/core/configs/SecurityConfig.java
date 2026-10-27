@@ -53,13 +53,31 @@ public class SecurityConfig {
                                 "/api/v1/swagger-ui/**",
                                 "/api/v1/swagger-ui.html",
                                 "/api/v1/v3/api-docs/**",
-                                "/actuator/health"
+                                "/actuator/health",
+                                "/.well-known/assetlinks.json"
                         ).permitAll()
-                        // Ba endpoint này tự xác thực credential/refresh token trong request body.
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/auth/capabilities",
+                                "/api/v1/auth/oauth/google/callback"
+                        ).permitAll()
+                        // Các endpoint này tự xác thực credential hoặc challenge trong request body.
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
-                                "/api/v1/auth/logout"
+                                "/api/v1/auth/logout",
+                                "/api/v1/auth/register/start",
+                                "/api/v1/auth/register/complete",
+                                "/api/v1/auth/register/resend",
+                                "/api/v1/auth/password/forgot",
+                                "/api/v1/auth/password/reset",
+                                "/api/v1/auth/oauth/*/start",
+                                "/api/v1/auth/oauth/*/complete",
+                                "/api/v1/auth/oauth/*/link",
+                                "/api/v1/auth/oauth/apple/callback",
+                                "/api/v1/auth/passkeys/register/start",
+                                "/api/v1/auth/passkeys/register/complete",
+                                "/api/v1/auth/passkeys/authenticate/start",
+                                "/api/v1/auth/passkeys/authenticate/complete"
                         ).permitAll()
                         .requestMatchers("/api/v1/views/**").permitAll()
                         // Endpoint GET công khai

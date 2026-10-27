@@ -1,0 +1,108 @@
+name: aoraforum-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: '${POSTGRES_DB:?POSTGRES_DB is required}'
+      POSTGRES_USER: '${POSTGRES_USER:?POSTGRES_USER is required}'
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: '${REDIS_PASSWORD:?REDIS_PASSWORD is required}'
+    command:
+      - /bin/sh
+      - -c
+      - exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./aoraforum-backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: '${SPRING_PROFILES_ACTIVE:?SPRING_PROFILES_ACTIVE is required}'
+      SERVER_PORT: '${SERVER_PORT:?SERVER_PORT is required}'
+      JAVA_TOOL_OPTIONS: '${JAVA_TOOL_OPTIONS:?JAVA_TOOL_OPTIONS is required}'
+      FLYWAY_ENABLED: '${FLYWAY_ENABLED:?FLYWAY_ENABLED is required}'
+      POSTGRES_HOST: '${POSTGRES_HOST:?POSTGRES_HOST is required}'
+      POSTGRES_PORT: '${POSTGRES_PORT:?POSTGRES_PORT is required}'
+      POSTGRES_DB: '${POSTGRES_DB:?POSTGRES_DB is required}'
+      POSTGRES_USER: '${POSTGRES_USER:?POSTGRES_USER is required}'
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}'
+      REDIS_HOST: '${REDIS_HOST:?REDIS_HOST is required}'
+      REDIS_PORT: '${REDIS_PORT:?REDIS_PORT is required}'
+      REDIS_PASSWORD: '${REDIS_PASSWORD:?REDIS_PASSWORD is required}'
+      JWT_PRIVATE_KEY_BASE64: '${JWT_PRIVATE_KEY_BASE64:?JWT_PRIVATE_KEY_BASE64 is required}'
+      JWT_PUBLIC_KEY_BASE64: '${JWT_PUBLIC_KEY_BASE64:?JWT_PUBLIC_KEY_BASE64 is required}'
+      JWT_ISSUER: '${JWT_ISSUER:?JWT_ISSUER is required}'
+      JWT_AUDIENCE: '${JWT_AUDIENCE:?JWT_AUDIENCE is required}'
+      OTP_PEPPER: '${OTP_PEPPER:?OTP_PEPPER is required}'
+      AUTH_EMAIL_FROM: '${AUTH_EMAIL_FROM:?AUTH_EMAIL_FROM is required}'
+      RESEND_API_KEY: '${RESEND_API_KEY:?RESEND_API_KEY is required}'
+      OAUTH_ALLOWED_REDIRECT_URIS: '${OAUTH_ALLOWED_REDIRECT_URIS:?OAUTH_ALLOWED_REDIRECT_URIS is required}'
+      GOOGLE_OAUTH_ENABLED: '${GOOGLE_OAUTH_ENABLED:?GOOGLE_OAUTH_ENABLED is required}'
+      GOOGLE_OAUTH_CLIENT_ID: '${GOOGLE_OAUTH_CLIENT_ID:-}'
+      GOOGLE_OAUTH_CLIENT_SECRET: '${GOOGLE_OAUTH_CLIENT_SECRET:-}'
+      GOOGLE_OAUTH_CALLBACK_URI: '${GOOGLE_OAUTH_CALLBACK_URI:-}'
+      APPLE_OAUTH_ENABLED: '${APPLE_OAUTH_ENABLED:?APPLE_OAUTH_ENABLED is required}'
+      APPLE_OAUTH_CLIENT_ID: '${APPLE_OAUTH_CLIENT_ID:-}'
+      APPLE_OAUTH_CLIENT_SECRET: '${APPLE_OAUTH_CLIENT_SECRET:-}'
+      APPLE_OAUTH_CALLBACK_URI: '${APPLE_OAUTH_CALLBACK_URI:-}'
+      PASSKEY_ENABLED: '${PASSKEY_ENABLED:?PASSKEY_ENABLED is required}'
+      PASSKEY_RP_ID: '${PASSKEY_RP_ID:?PASSKEY_RP_ID is required}'
+      PASSKEY_RP_NAME: '${PASSKEY_RP_NAME:?PASSKEY_RP_NAME is required}'
+      PASSKEY_ALLOWED_ORIGINS: '${PASSKEY_ALLOWED_ORIGINS:?PASSKEY_ALLOWED_ORIGINS is required}'
+      ANDROID_PACKAGE_NAME: '${ANDROID_PACKAGE_NAME:?ANDROID_PACKAGE_NAME is required}'
+      ANDROID_SHA256_CERT_FINGERPRINTS: '${ANDROID_SHA256_CERT_FINGERPRINTS:-}'
+      CORS_ALLOWED_ORIGINS: '${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS is required}'
+      R2_ACCESS_KEY: '${R2_ACCESS_KEY:?R2_ACCESS_KEY is required}'
+      R2_SECRET_KEY: '${R2_SECRET_KEY:?R2_SECRET_KEY is required}'
+      R2_ENDPOINT: '${R2_ENDPOINT:?R2_ENDPOINT is required}'
+      R2_BUCKET_NAME: '${R2_BUCKET_NAME:?R2_BUCKET_NAME is required}'
+      R2_PUBLIC_URL: '${R2_PUBLIC_URL:?R2_PUBLIC_URL is required}'
+    ports:
+      - '127.0.0.1:${BACKEND_BIND_PORT:?BACKEND_BIND_PORT is required}:${SERVER_PORT:?SERVER_PORT is required}'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget --spider -q "http://127.0.0.1:$${SERVER_PORT}/actuator/health"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+
+volumes:
+  postgres_data:
+  redis_data:
+

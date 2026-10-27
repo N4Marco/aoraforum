@@ -1,16 +1,92 @@
-import GlobalToast from '@/components/GlobalToast'
 import '../../assets/styles/global.css'
 
-import { Stack } from 'expo-router'
+import { useEffect } from 'react'
+import { ActivityIndicator, Text, View } from 'react-native'
+import { SplashScreen, Stack, usePathname, useRouter } from 'expo-router'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+
+import GlobalToast from '@/components/GlobalToast'
+import { useAuthStore } from '@/store/authStore'
+
+SplashScreen.preventAutoHideAsync()
+
+const AuthBootstrap = () => {
+  const router = useRouter()
+  const pathname = usePathname()
+  const status = useAuthStore((state) => state.status)
+  const initialize = useAuthStore((state) => state.initialize)
+  const shouldRedirectToSignIn = useAuthStore(
+    (state) => state.shouldRedirectToSignIn
+  )
+  const consumeSignInRedirect = useAuthStore(
+    (state) => state.consumeSignInRedirect
+  )
+
+  useEffect(() => {
+    void initialize()
+  }, [initialize])
+
+  useEffect(() => {
+    if (status !== 'idle' && status !== 'initializing') {
+      SplashScreen.hide()
+    }
+  }, [status])
+
+  useEffect(() => {
+    if (
+      !shouldRedirectToSignIn ||
+      status === 'idle' ||
+      status === 'initializing'
+    ) {
+      return
+    }
+
+    consumeSignInRedirect()
+
+    if (pathname !== '/sign-in') {
+      router.replace('/sign-in')
+    }
+  }, [consumeSignInRedirect, pathname, router, shouldRedirectToSignIn, status])
+
+  return null
+}
+
+const AuthLoadingOverlay = () => {
+  const status = useAuthStore((state) => state.status)
+
+  if (status !== 'idle' && status !== 'initializing') {
+    return null
+  }
+
+  return (
+    <View className='absolute inset-0 z-50 items-center justify-center bg-primary px-8'>
+      <ActivityIndicator color='#FF9C01' size='large' />
+      <Text className='mt-4 text-center font-pregular text-sm text-gray-100'>
+        Đang khôi phục phiên đăng nhập...
+      </Text>
+    </View>
+  )
+}
 
 export default function RootLayout() {
+  const isAuthenticated =
+    useAuthStore((state) => state.status) === 'authenticated'
+
   return (
-    <Stack>
-      <Stack.Screen name='index' options={{ headerShown: false }} />
-      <Stack.Screen name='(auth)' options={{ headerShown: false }} />
-      <Stack.Screen name='(tabs)' options={{ headerShown: false }} />
-      <Stack.Screen name='search/[query]' options={{ headerShown: false }} />
+    <SafeAreaProvider>
+      <AuthBootstrap />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name='index' />
+        <Stack.Protected guard={!isAuthenticated}>
+          <Stack.Screen name='(auth)' />
+        </Stack.Protected>
+        <Stack.Protected guard={isAuthenticated}>
+          <Stack.Screen name='security' />
+        </Stack.Protected>
+        <Stack.Screen name='(tabs)' />
+      </Stack>
+      <AuthLoadingOverlay />
       <GlobalToast />
-    </Stack>
+    </SafeAreaProvider>
   )
 }

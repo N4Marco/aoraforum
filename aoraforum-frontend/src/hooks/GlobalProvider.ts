@@ -1,48 +1,48 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import type { PropsWithChildren } from 'react'
 
-export const useGlobalContext = () => useContext(GlobalContext)
+import { useAuthStore } from '@/store/authStore'
+import type { AuthUser } from '@/types/auth'
 
-const GlobalProvider = ({ children }) => {
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [serverUser, setServerUser] = useState(null)
-  const [isLoading, setIsLoading] = useState(true)
+type LegacyStateUpdater<T> = T | ((currentValue: T) => T)
 
-  useEffect(() => {
-    let cancelled = false
+export const useGlobalContext = () => {
+  const user = useAuthStore((state) => state.user)
+  const status = useAuthStore((state) => state.status)
 
-    const init = async () => {
-      try {
-        const user = await getCurrentUser()
-        if (cancelled) return
-        setIsLoggedIn(!!user)
-        setServerUser(user ?? null)
-      } catch (error) {
-        if (cancelled) return
-        logger.error('init', error)
-      } finally {
-        if (!cancelled) setIsLoading(false)
-      }
+  const setServerUser = (value: LegacyStateUpdater<AuthUser | null>): void => {
+    const currentUser = useAuthStore.getState().user
+    const nextUser = typeof value === 'function' ? value(currentUser) : value
+
+    if (!nextUser) {
+      void useAuthStore.getState().signOut()
+      return
     }
 
-    init()
-    return () => {
-      cancelled = true
+    if (currentUser) {
+      useAuthStore.setState({ user: { ...currentUser, ...nextUser } })
     }
-  }, [])
+  }
 
-  return (
-    <GlobalContext.Provider
-      value={{
-        isLoggedIn,
-        setIsLoggedIn,
-        serverUser,
-        setServerUser,
-        isLoading
-      }}
-    >
-      {children}
-    </GlobalContext.Provider>
-  )
+  const setIsLoggedIn = (value: LegacyStateUpdater<boolean>): void => {
+    const isLoggedIn = useAuthStore.getState().status === 'authenticated'
+    const nextValue = typeof value === 'function' ? value(isLoggedIn) : value
+
+    if (!nextValue) {
+      void useAuthStore.getState().signOut()
+    }
+  }
+
+  return {
+    isLoggedIn: status === 'authenticated',
+    serverUser: user,
+    isLoading: status === 'idle' || status === 'initializing',
+    setIsLoggedIn,
+    setServerUser
+  }
 }
+
+export const useGlobalProvider = useGlobalContext
+
+const GlobalProvider = ({ children }: PropsWithChildren) => children
 
 export default GlobalProvider
