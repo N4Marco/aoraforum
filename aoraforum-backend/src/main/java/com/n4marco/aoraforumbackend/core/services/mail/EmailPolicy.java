@@ -1,4 +1,4 @@
-package com.n4marco.aoraforumbackend.modules.auth.service;
+package com.n4marco.aoraforumbackend.core.services.mail;
 
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import org.springframework.http.HttpStatus;

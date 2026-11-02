@@ -1,6 +1,8 @@
-package com.n4marco.aoraforumbackend.modules.auth.service;
+package com.n4marco.aoraforumbackend.core.services.passkey;
 
 import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
+import com.n4marco.aoraforumbackend.core.services.mail.EmailPolicy;
+import com.n4marco.aoraforumbackend.core.services.security.OpaqueTokenService;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AuthSessionResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.PasskeyCompleteRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.PasskeyOptionsResponse;
@@ -13,6 +15,9 @@ import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.auth.repository.AuthChallengeRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.PasskeyCredentialRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
+import com.n4marco.aoraforumbackend.modules.auth.service.AccountProvisioningService;
+import com.n4marco.aoraforumbackend.modules.auth.service.AuthService;
+import com.n4marco.aoraforumbackend.modules.auth.service.UsernamePolicy;
 import com.yubico.webauthn.AssertionRequest;
 import com.yubico.webauthn.AssertionResult;
 import com.yubico.webauthn.FinishAssertionOptions;
@@ -39,6 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.UUID;
 
 @Slf4j
@@ -266,7 +272,7 @@ public class PasskeyService {
                 );
             }
             String[] transports = result.getKeyId().getTransports()
-                    .orElseGet(java.util.Set::of)
+                    .orElseGet(Collections::emptySortedSet)
                     .stream()
                     .map(transport -> transport.getId())
                     .toArray(String[]::new);

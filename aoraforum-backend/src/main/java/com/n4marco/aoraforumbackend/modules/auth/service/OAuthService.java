@@ -1,6 +1,7 @@
 package com.n4marco.aoraforumbackend.modules.auth.service;
 
 import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
+import com.n4marco.aoraforumbackend.core.services.security.OpaqueTokenService;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthCompleteRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthCompleteResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthLinkRequest;
@@ -43,6 +44,7 @@ import java.util.Base64;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -314,7 +316,7 @@ public class OAuthService {
         validateProviderConfiguration(provider, configuration);
         OAuthTransaction transaction = consumeTransaction(request.state());
         if (transaction.provider() != provider
-                || !java.util.Objects.equals(transaction.linkingUserId(), expectedLinkingUserId)
+                || !Objects.equals(transaction.linkingUserId(), expectedLinkingUserId)
                 || !MessageDigest.isEqual(
                         transaction.clientRedirectUri().getBytes(StandardCharsets.UTF_8),
                         request.redirectUri().trim().getBytes(StandardCharsets.UTF_8)

@@ -1,6 +1,7 @@
-package com.n4marco.aoraforumbackend.modules.auth.service;
+package com.n4marco.aoraforumbackend.core.services.otp;
 
 import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
+import com.n4marco.aoraforumbackend.core.services.security.OpaqueTokenService;
 import com.n4marco.aoraforumbackend.modules.auth.entity.AuthChallenge;
 import com.n4marco.aoraforumbackend.modules.auth.entity.User;
 import com.n4marco.aoraforumbackend.modules.auth.enums.AuthChallengePurpose;
@@ -10,9 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
 @Service

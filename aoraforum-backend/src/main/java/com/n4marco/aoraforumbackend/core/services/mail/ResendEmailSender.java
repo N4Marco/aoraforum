@@ -1,8 +1,6 @@
-package com.n4marco.aoraforumbackend.integration.mail;
+package com.n4marco.aoraforumbackend.core.services.mail;
 
 import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
-import com.n4marco.aoraforumbackend.core.services.mail.EmailMessage;
-import com.n4marco.aoraforumbackend.core.services.mail.EmailSender;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;

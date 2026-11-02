@@ -2,6 +2,7 @@ package com.n4marco.aoraforumbackend.modules.auth.controller;
 
 import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
 import com.n4marco.aoraforumbackend.core.security.AuthPrincipal;
+import com.n4marco.aoraforumbackend.core.services.passkey.PasskeyService;
 import com.n4marco.aoraforumbackend.core.utils.IpResolver;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AuthCapabilitiesResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AuthSessionResponse;
@@ -26,7 +27,6 @@ import com.n4marco.aoraforumbackend.modules.auth.enums.AuthProvider;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.auth.service.AuthService;
 import com.n4marco.aoraforumbackend.modules.auth.service.OAuthService;
-import com.n4marco.aoraforumbackend.modules.auth.service.PasskeyService;
 import com.n4marco.aoraforumbackend.modules.auth.service.PasswordService;
 import com.n4marco.aoraforumbackend.modules.auth.service.RegistrationService;
 import io.swagger.v3.oas.annotations.Operation;

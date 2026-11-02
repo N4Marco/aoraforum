@@ -1,8 +1,6 @@
-package com.n4marco.aoraforumbackend.integration.mail;
+package com.n4marco.aoraforumbackend.core.services.mail;
 
 import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
-import com.n4marco.aoraforumbackend.core.services.mail.EmailMessage;
-import com.n4marco.aoraforumbackend.core.services.mail.EmailSender;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -26,7 +24,11 @@ public class SmtpEmailSender implements EmailSender {
     public void send(EmailMessage email) {
         var message = mailSender.createMimeMessage();
         try {
-            var helper = new MimeMessageHelper(message, StandardCharsets.UTF_8.name());
+            var helper = new MimeMessageHelper(
+                    message,
+                    MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED,
+                    StandardCharsets.UTF_8.name()
+            );
             helper.setFrom(applicationProperties.email().from());
             helper.setTo(email.recipients().toArray(String[]::new));
             helper.setSubject(email.subject());

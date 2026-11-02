@@ -1,4 +1,4 @@
-package com.n4marco.aoraforumbackend.modules.auth.service;
+package com.n4marco.aoraforumbackend.core.services.passkey;
 
 import com.n4marco.aoraforumbackend.modules.auth.entity.PasskeyCredential;
 import com.n4marco.aoraforumbackend.modules.auth.repository.PasskeyCredentialRepository;
@@ -9,6 +9,7 @@ import com.yubico.webauthn.data.PublicKeyCredentialDescriptor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.security.MessageDigest;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -77,7 +78,7 @@ public class PasskeyCredentialAdapter implements CredentialRepository {
         private MessageDigestSupport() {}
 
         static boolean equals(byte[] left, byte[] right) {
-            return java.security.MessageDigest.isEqual(left, right);
+            return MessageDigest.isEqual(left, right);
         }
     }
 }

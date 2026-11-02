@@ -1,4 +1,4 @@
-package com.n4marco.aoraforumbackend.modules.auth.service;
+package com.n4marco.aoraforumbackend.core.services.security;
 
 import org.springframework.stereotype.Component;
 

@@ -1,7 +1,5 @@
-package com.n4marco.aoraforumbackend.modules.auth.service;
+package com.n4marco.aoraforumbackend.core.services.mail;
 
-import com.n4marco.aoraforumbackend.core.services.mail.EmailMessage;
-import com.n4marco.aoraforumbackend.core.services.mail.EmailSender;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -9,14 +7,14 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class AuthEmailService {
+public class OtpMailService {
 
     private final EmailSender emailSender;
 
     public void sendOtp(
             String recipient,
             String otp,
-            AuthEmailPurpose purpose,
+            OtpMailPurpose purpose,
             long validMinutes
     ) {
         String text = "Mã " + purpose.description() + " của bạn là: " + otp + "\n\n"

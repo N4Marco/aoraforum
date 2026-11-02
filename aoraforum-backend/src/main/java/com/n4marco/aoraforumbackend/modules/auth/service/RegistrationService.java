@@ -1,6 +1,11 @@
 package com.n4marco.aoraforumbackend.modules.auth.service;
 
 import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
+import com.n4marco.aoraforumbackend.core.services.mail.EmailPolicy;
+import com.n4marco.aoraforumbackend.core.services.mail.OtpMailPurpose;
+import com.n4marco.aoraforumbackend.core.services.mail.OtpMailService;
+import com.n4marco.aoraforumbackend.core.services.otp.OtpChallengeService;
+import com.n4marco.aoraforumbackend.core.services.otp.OtpRateLimiter;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AuthSessionResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.ChallengeTokenRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OtpChallengeResponse;
@@ -31,7 +36,7 @@ public class RegistrationService {
     private final PasswordEncoder passwordEncoder;
     private final OtpRateLimiter otpRateLimiter;
     private final OtpChallengeService otpChallengeService;
-    private final AuthEmailService authEmailService;
+    private final OtpMailService otpMailService;
     private final AccountProvisioningService accountProvisioningService;
     private final AuthService authService;
     private final ApplicationProperties applicationProperties;
@@ -68,7 +73,7 @@ public class RegistrationService {
                 now
         );
         long validMinutes = Duration.ofMillis(applicationProperties.auth().otpExpirationMs()).toMinutes();
-        authEmailService.sendOtp(email, issuedOtp.otp(), AuthEmailPurpose.VERIFY_EMAIL, validMinutes);
+        otpMailService.sendOtp(email, issuedOtp.otp(), OtpMailPurpose.VERIFY_EMAIL, validMinutes);
 
         return new OtpChallengeResponse(
                 issuedOtp.transactionToken(),
@@ -117,10 +122,10 @@ public class RegistrationService {
                 now
         );
         long validMinutes = Duration.ofMillis(applicationProperties.auth().otpExpirationMs()).toMinutes();
-        authEmailService.sendOtp(
+        otpMailService.sendOtp(
                 current.getDestination(),
                 issuedOtp.otp(),
-                AuthEmailPurpose.VERIFY_EMAIL,
+                OtpMailPurpose.VERIFY_EMAIL,
                 validMinutes
         );
         return new OtpChallengeResponse(
