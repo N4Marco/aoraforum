@@ -16,10 +16,6 @@ public class AssetLinksController {
     @GetMapping("/.well-known/assetlinks.json")
     public List<Map<String, Object>> assetLinks() {
         ApplicationProperties.Passkey passkey = applicationProperties.passkey();
-        if (!passkey.enabled() || passkey.androidSha256CertFingerprints().isEmpty()) {
-            return List.of();
-        }
-
         return List.of(Map.of(
                 "relation", List.of(
                         "delegate_permission/common.handle_all_urls",

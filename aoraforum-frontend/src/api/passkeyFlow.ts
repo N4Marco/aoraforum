@@ -1,3 +1,4 @@
+import { NativeModules } from 'react-native'
 import { Passkey } from 'react-native-passkey'
 import type {
   PasskeyCreateRequest,
@@ -14,7 +15,13 @@ import { authTokenVault } from './authTokenVault'
 
 const parsePublicKey = <T>(response: PasskeyOptionsResponse): T => {
   try {
-    return JSON.parse(response.publicKey) as T
+    const parsed = JSON.parse(response.publicKey)
+    // WebAuthn trả options bọc trong publicKey; native API nhận phần bên trong.
+    const options = parsed?.publicKey ?? parsed
+    if (!options || typeof options.challenge !== 'string') {
+      throw new Error('Dữ liệu challenge không hợp lệ.')
+    }
+    return options as T
   } catch {
     throw new AuthFlowError(
       'Passkey đang tạm thời không khả dụng. Vui lòng thử lại sau.'
@@ -51,18 +58,24 @@ const mapNativePasskeyError = (error: unknown): never => {
   )
 }
 
-const assertPasskeySupported = () => {
+export const getPasskeyUnavailableReason = (): string | null => {
+  if (!NativeModules.Passkey) {
+    return 'Bản cài ứng dụng hiện tại chưa hỗ trợ passkey.'
+  }
   try {
     if (!Passkey.isSupported()) {
-      throw new AuthFlowError('Thiết bị này chưa hỗ trợ passkey.')
+      return 'Thiết bị này chưa hỗ trợ passkey.'
     }
-  } catch (error) {
-    if (error instanceof AuthFlowError) {
-      throw error
-    }
-    throw new AuthFlowError(
-      'Bản cài đặt ứng dụng hiện tại chưa hỗ trợ passkey.'
-    )
+    return null
+  } catch {
+    return 'Không thể kiểm tra passkey trên thiết bị này. Vui lòng thử lại.'
+  }
+}
+
+const assertPasskeySupported = () => {
+  const reason = getPasskeyUnavailableReason()
+  if (reason) {
+    throw new AuthFlowError(reason)
   }
 }
 
@@ -78,6 +91,7 @@ const createPasskey = async (options: PasskeyOptionsResponse) => {
 export const registerWithPasskey = async (
   request: PasskeyRegistrationStartRequest
 ) => {
+  assertPasskeySupported()
   const options = await authApi.startPasskeyRegistration(request)
   const credential = await createPasskey(options)
   const installationId = await authTokenVault.getInstallationId()
@@ -89,8 +103,8 @@ export const registerWithPasskey = async (
 }
 
 export const authenticateWithPasskey = async () => {
-  const options = await authApi.startPasskeyAuthentication()
   assertPasskeySupported()
+  const options = await authApi.startPasskeyAuthentication()
 
   let credential
   try {
@@ -108,6 +122,7 @@ export const authenticateWithPasskey = async () => {
 }
 
 export const addPasskeyToCurrentAccount = async () => {
+  assertPasskeySupported()
   const options = await authApi.startManagedPasskeyRegistration()
   const credential = await createPasskey(options)
   await authApi.completeManagedPasskeyRegistration({

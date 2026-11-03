@@ -2,8 +2,6 @@ import { useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -16,13 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { authApi, getAuthErrorMessage } from '@/api/authApi'
 import { linkOAuthToCurrentAccount } from '@/api/oauthFlow'
 import { addPasskeyToCurrentAccount } from '@/api/passkeyFlow'
-import { useAuthCapabilities } from '@/hooks/useAuthCapabilities'
+import AuthMethodOptions from '@/components/AuthMethodOptions'
 import { useAuthStore } from '@/store/authStore'
 import type { OAuthProvider } from '@/types/auth'
 
 export default function SecurityScreen() {
   const router = useRouter()
-  const capabilities = useAuthCapabilities()
   const clearLocalSession = useAuthStore((state) => state.clearLocalSession)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -87,7 +84,7 @@ export default function SecurityScreen() {
       await linkOAuthToCurrentAccount(provider)
       Alert.alert(
         'Đã liên kết tài khoản',
-        `Bạn có thể đăng nhập bằng ${provider === 'google' ? 'Google' : 'Apple'} ở lần sau.`
+        'Bạn có thể đăng nhập bằng Google ở lần sau.'
       )
     } catch (requestError) {
       setError(getAuthErrorMessage(requestError))
@@ -112,10 +109,7 @@ export default function SecurityScreen() {
 
   return (
     <SafeAreaView className='flex-1 bg-primary'>
-      <KeyboardAvoidingView
-        className='flex-1'
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View className='flex-1'>
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 40 }}
           keyboardShouldPersistTaps='handled'
@@ -192,44 +186,12 @@ export default function SecurityScreen() {
             </Pressable>
           </View>
 
-          {capabilities.passkey ? (
-            <Pressable
-              accessibilityRole='button'
-              disabled={isSubmitting}
-              onPress={() => void addPasskey()}
-              className='mt-4 h-14 items-center justify-center rounded-2xl border border-secondary/60 bg-black-100'
-            >
-              <Text className='font-psemibold text-sm text-secondary'>
-                Thêm passkey
-              </Text>
-            </Pressable>
-          ) : null}
-
-          {capabilities.googleOAuth ? (
-            <Pressable
-              accessibilityRole='button'
-              disabled={isSubmitting}
-              onPress={() => void linkOAuth('google')}
-              className='mt-4 h-14 items-center justify-center rounded-2xl border border-black-200 bg-black-100'
-            >
-              <Text className='font-psemibold text-sm text-white'>
-                Liên kết Google
-              </Text>
-            </Pressable>
-          ) : null}
-
-          {capabilities.appleOAuth ? (
-            <Pressable
-              accessibilityRole='button'
-              disabled={isSubmitting}
-              onPress={() => void linkOAuth('apple')}
-              className='mt-4 h-14 items-center justify-center rounded-2xl border border-black-200 bg-black-100'
-            >
-              <Text className='font-psemibold text-sm text-white'>
-                Liên kết Apple
-              </Text>
-            </Pressable>
-          ) : null}
+          <AuthMethodOptions
+            mode='manage'
+            disabled={isSubmitting}
+            onOAuth={(provider) => void linkOAuth(provider)}
+            onPasskey={() => void addPasskey()}
+          />
 
           {error ? (
             <Text className='mt-5 font-pregular text-sm leading-5 text-red-300'>
@@ -265,7 +227,7 @@ export default function SecurityScreen() {
             </Text>
           </Pressable>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   )
 }

@@ -2,7 +2,6 @@ import { isAxiosError } from 'axios'
 
 import type {
   ApiErrorResponse,
-  AuthCapabilitiesResponse,
   AuthSessionResponse,
   ChangePasswordRequest,
   LoginRequest,
@@ -53,12 +52,6 @@ export const authApi = {
     await rawApiClient.post('/auth/logout', request)
   },
 
-  async capabilities() {
-    const response =
-      await rawApiClient.get<AuthCapabilitiesResponse>('/auth/capabilities')
-    return response.data
-  },
-
   async startRegistration(request: RegistrationStartRequest) {
     const response = await rawApiClient.post<OtpChallengeResponse>(
       '/auth/register/start',
@@ -103,10 +96,9 @@ export const authApi = {
     await apiClient.post('/auth/logout-all')
   },
 
-  async startOAuth(provider: OAuthProvider, redirectUri: string) {
+  async startOAuth(provider: OAuthProvider) {
     const response = await rawApiClient.post<OAuthStartResponse>(
-      `/auth/oauth/${provider}/start`,
-      { redirectUri }
+      `/auth/oauth/${provider}/start`
     )
     return response.data
   },
@@ -127,10 +119,9 @@ export const authApi = {
     return response.data
   },
 
-  async startManagedOAuth(provider: OAuthProvider, redirectUri: string) {
+  async startManagedOAuth(provider: OAuthProvider) {
     const response = await apiClient.post<OAuthStartResponse>(
-      `/auth/oauth/${provider}/manage/start`,
-      { redirectUri }
+      `/auth/oauth/${provider}/manage/start`
     )
     return response.data
   },
@@ -214,8 +205,6 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
     'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau.',
   ERR_AUTH_OAUTH_FAILED:
     'Không thể xác minh đăng nhập. Vui lòng thử lại hoặc chọn cách khác.',
-  ERR_AUTH_OAUTH_UNAVAILABLE:
-    'Phương thức đăng nhập này chưa khả dụng. Vui lòng chọn cách khác.',
   ERR_AUTH_OAUTH_PROVIDER_UNSUPPORTED:
     'Phương thức đăng nhập này chưa được hỗ trợ.',
   ERR_AUTH_OAUTH_EMAIL_UNAVAILABLE:

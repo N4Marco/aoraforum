@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -87,10 +85,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <SafeAreaView className='flex-1 bg-primary'>
-      <KeyboardAvoidingView
-        className='flex-1'
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View className='flex-1'>
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
           keyboardShouldPersistTaps='handled'
@@ -236,7 +231,7 @@ export default function ForgotPasswordScreen() {
             ) : null}
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   )
 }

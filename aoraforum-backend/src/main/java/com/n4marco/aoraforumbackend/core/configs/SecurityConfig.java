@@ -56,10 +56,6 @@ public class SecurityConfig {
                                 "/actuator/health",
                                 "/.well-known/assetlinks.json"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.GET,
-                                "/api/v1/auth/capabilities",
-                                "/api/v1/auth/oauth/google/callback"
-                        ).permitAll()
                         // Các endpoint này tự xác thực credential hoặc challenge trong request body.
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/login",
@@ -73,7 +69,6 @@ public class SecurityConfig {
                                 "/api/v1/auth/oauth/*/start",
                                 "/api/v1/auth/oauth/*/complete",
                                 "/api/v1/auth/oauth/*/link",
-                                "/api/v1/auth/oauth/apple/callback",
                                 "/api/v1/auth/passkeys/register/start",
                                 "/api/v1/auth/passkeys/register/complete",
                                 "/api/v1/auth/passkeys/authenticate/start",

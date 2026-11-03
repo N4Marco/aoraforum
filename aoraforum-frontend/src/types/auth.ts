@@ -54,16 +54,17 @@ export interface ChangePasswordRequest {
   newPassword: string
 }
 
-export type OAuthProvider = 'google' | 'apple'
+export type OAuthProvider = 'google'
 
 export interface OAuthStartResponse {
-  authorizationUrl: string
+  state: string
+  nonce: string
+  serverClientId: string
 }
 
 export interface OAuthCompleteRequest {
-  code: string
+  idToken: string
   state: string
-  redirectUri: string
   installationId?: string
   deviceName?: string
 }
@@ -97,12 +98,6 @@ export interface PasskeyCompleteRequest {
   credential: string
   installationId?: string
   deviceName?: string
-}
-
-export interface AuthCapabilitiesResponse {
-  googleOAuth: boolean
-  appleOAuth: boolean
-  passkey: boolean
 }
 
 export interface AuthSessionResponse {

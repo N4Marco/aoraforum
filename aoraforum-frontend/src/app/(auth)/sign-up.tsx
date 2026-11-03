@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -16,7 +14,7 @@ import { authApi, AuthFlowError, getAuthErrorMessage } from '@/api/authApi'
 import { authTokenVault } from '@/api/authTokenVault'
 import { runOAuthSignIn } from '@/api/oauthFlow'
 import { registerWithPasskey } from '@/api/passkeyFlow'
-import { useAuthCapabilities } from '@/hooks/useAuthCapabilities'
+import AuthMethodOptions from '@/components/AuthMethodOptions'
 import { useAuthStore } from '@/store/authStore'
 import type { OAuthProvider } from '@/types/auth'
 
@@ -24,7 +22,6 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function SignUpScreen() {
   const router = useRouter()
-  const capabilities = useAuthCapabilities()
   const status = useAuthStore((state) => state.status)
   const acceptSession = useAuthStore((state) => state.acceptSession)
   const [username, setUsername] = useState('')
@@ -186,10 +183,7 @@ export default function SignUpScreen() {
 
   return (
     <SafeAreaView className='flex-1 bg-primary'>
-      <KeyboardAvoidingView
-        className='flex-1'
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View className='flex-1'>
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
           keyboardShouldPersistTaps='handled'
@@ -324,48 +318,13 @@ export default function SignUpScreen() {
               ) : null}
             </View>
 
-            {!transactionToken &&
-            (capabilities.googleOAuth ||
-              capabilities.appleOAuth ||
-              capabilities.passkey) ? (
-              <View className='mt-6 gap-3'>
-                <Text className='text-center font-pregular text-xs text-gray-100'>
-                  Hoặc chọn phương thức khác
-                </Text>
-                {capabilities.googleOAuth ? (
-                  <Pressable
-                    disabled={isSubmitting}
-                    onPress={() => void handleOAuth('google')}
-                    className='h-14 items-center justify-center rounded-2xl border border-black-200 bg-black-100'
-                  >
-                    <Text className='font-psemibold text-sm text-white'>
-                      Tiếp tục với Google
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {capabilities.appleOAuth ? (
-                  <Pressable
-                    disabled={isSubmitting}
-                    onPress={() => void handleOAuth('apple')}
-                    className='h-14 items-center justify-center rounded-2xl border border-black-200 bg-black-100'
-                  >
-                    <Text className='font-psemibold text-sm text-white'>
-                      Tiếp tục với Apple
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {capabilities.passkey ? (
-                  <Pressable
-                    disabled={isSubmitting}
-                    onPress={() => void handlePasskey()}
-                    className='h-14 items-center justify-center rounded-2xl border border-secondary/60 bg-black-100'
-                  >
-                    <Text className='font-psemibold text-sm text-secondary'>
-                      Tạo tài khoản bằng passkey
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
+            {!transactionToken ? (
+              <AuthMethodOptions
+                mode='sign-up'
+                disabled={isSubmitting}
+                onOAuth={(provider) => void handleOAuth(provider)}
+                onPasskey={() => void handlePasskey()}
+              />
             ) : null}
 
             <Link href='/sign-in' asChild>
@@ -381,7 +340,7 @@ export default function SignUpScreen() {
             </Link>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   )
 }

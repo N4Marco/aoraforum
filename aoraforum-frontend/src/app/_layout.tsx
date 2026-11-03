@@ -1,3 +1,4 @@
+import '@/config/env'
 import '../../assets/styles/global.css'
 
 import { useEffect } from 'react'

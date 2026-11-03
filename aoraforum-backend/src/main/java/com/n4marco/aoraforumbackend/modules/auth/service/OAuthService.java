@@ -5,7 +5,6 @@ import com.n4marco.aoraforumbackend.core.services.security.OpaqueTokenService;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthCompleteRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthCompleteResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthLinkRequest;
-import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthStartRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthStartResponse;
 import com.n4marco.aoraforumbackend.modules.auth.entity.AuthIdentity;
 import com.n4marco.aoraforumbackend.modules.auth.entity.User;
@@ -16,7 +15,6 @@ import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
@@ -29,25 +27,21 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
-import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
+/** Xác thực Google ID token từ Android và xử lý đăng nhập, liên kết tài khoản. */
 @Slf4j
 @Service
 public class OAuthService {
@@ -60,20 +54,18 @@ public class OAuthService {
     private final ApplicationProperties applicationProperties;
     private final OpaqueTokenService opaqueTokenService;
     private final StringRedisTemplate redisTemplate;
-    private final RestClient.Builder restClientBuilder;
     private final AuthIdentityRepository authIdentityRepository;
     private final UserRepository userRepository;
     private final AccountProvisioningService accountProvisioningService;
     private final AuthService authService;
     private final LoginRateLimiter loginRateLimiter;
     private final PasswordEncoder passwordEncoder;
-    private final Map<AuthProvider, JwtDecoder> jwtDecoders = new EnumMap<>(AuthProvider.class);
+    private final Map<AuthProvider, JwtDecoder> jwtDecoders = new ConcurrentHashMap<>();
 
     public OAuthService(
             ApplicationProperties applicationProperties,
             OpaqueTokenService opaqueTokenService,
             StringRedisTemplate redisTemplate,
-            RestClient.Builder restClientBuilder,
             AuthIdentityRepository authIdentityRepository,
             UserRepository userRepository,
             AccountProvisioningService accountProvisioningService,
@@ -84,7 +76,6 @@ public class OAuthService {
         this.applicationProperties = applicationProperties;
         this.opaqueTokenService = opaqueTokenService;
         this.redisTemplate = redisTemplate;
-        this.restClientBuilder = restClientBuilder;
         this.authIdentityRepository = authIdentityRepository;
         this.userRepository = userRepository;
         this.accountProvisioningService = accountProvisioningService;
@@ -93,67 +84,27 @@ public class OAuthService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    public OAuthStartResponse start(AuthProvider provider, OAuthStartRequest request) {
-        return startTransaction(provider, request, null);
+    // Tạo giao dịch native, ràng buộc nonce với mục đích đăng nhập hoặc liên kết tài khoản.
+    public OAuthStartResponse start(AuthProvider provider) {
+        return startTransaction(provider, null);
     }
 
-    public OAuthStartResponse startLink(
-            UUID userId,
-            AuthProvider provider,
-            OAuthStartRequest request
-    ) {
-        return startTransaction(provider, request, userId);
+    public OAuthStartResponse startLink(UUID userId, AuthProvider provider) {
+        return startTransaction(provider, userId);
     }
 
-    private OAuthStartResponse startTransaction(
-            AuthProvider provider,
-            OAuthStartRequest request,
-            UUID linkingUserId
-    ) {
+    private OAuthStartResponse startTransaction(AuthProvider provider, UUID linkingUserId) {
         ApplicationProperties.OAuthProvider configuration = configuration(provider);
-        validateProviderConfiguration(provider, configuration);
-        String clientRedirectUri = request.redirectUri().trim();
-        if (!applicationProperties.oauth().allowedRedirectUris().contains(clientRedirectUri)) {
-            throw invalidOAuth();
-        }
-        String providerRedirectUri = StringUtils.hasText(configuration.callbackUri())
-                ? configuration.callbackUri().trim()
-                : clientRedirectUri;
-
         String state = opaqueTokenService.generate();
         String nonce = opaqueTokenService.generate();
-        String verifier = opaqueTokenService.generate() + opaqueTokenService.generate();
-        String codeChallenge = sha256Base64Url(verifier);
         String value = encode(provider.name())
-                + VALUE_SEPARATOR + encode(verifier)
                 + VALUE_SEPARATOR + encode(nonce)
-                + VALUE_SEPARATOR + encode(clientRedirectUri)
-                + VALUE_SEPARATOR + encode(providerRedirectUri)
                 + VALUE_SEPARATOR + encode(linkingUserId == null ? "" : linkingUserId.toString());
         redisTemplate.opsForValue().set(
-                transactionKey(state),
-                value,
+                transactionKey(state), value,
                 Duration.ofMillis(applicationProperties.oauth().transactionExpirationMs())
         );
-
-        UriComponentsBuilder authorizationUrlBuilder = UriComponentsBuilder
-                .fromUriString(configuration.authorizationUri())
-                .queryParam("client_id", configuration.clientId())
-                .queryParam("redirect_uri", providerRedirectUri)
-                .queryParam("response_type", "code")
-                .queryParam("scope", String.join(" ", configuration.scopes()))
-                .queryParam("state", state)
-                .queryParam("nonce", nonce)
-                .queryParam("code_challenge", codeChallenge)
-                .queryParam("code_challenge_method", "S256");
-        if (provider == AuthProvider.APPLE) {
-            authorizationUrlBuilder.queryParam("response_mode", "form_post");
-        }
-        String authorizationUrl = authorizationUrlBuilder
-                .build()
-                .encode()
-                .toUriString();
-        return new OAuthStartResponse(authorizationUrl);
+        return new OAuthStartResponse(state, nonce, configuration.clientId());
     }
 
     @Transactional
@@ -285,57 +236,18 @@ public class OAuthService {
         ));
     }
 
-    public String buildCallbackRedirect(
-            AuthProvider provider,
-            String state,
-            String code,
-            String error
-    ) {
-        OAuthTransaction transaction = readTransaction(state);
-        if (transaction.provider() != provider) {
-            throw invalidOAuth();
-        }
-
-        UriComponentsBuilder redirect = UriComponentsBuilder
-                .fromUriString(transaction.clientRedirectUri())
-                .queryParam("state", state);
-        if (StringUtils.hasText(error) || !StringUtils.hasText(code)) {
-            redirect.queryParam("error", "access_denied");
-        } else {
-            redirect.queryParam("code", code);
-        }
-        return redirect.build().encode().toUriString();
-    }
-
     private OAuthProfile authorize(
             AuthProvider provider,
             OAuthCompleteRequest request,
             UUID expectedLinkingUserId
     ) {
         ApplicationProperties.OAuthProvider configuration = configuration(provider);
-        validateProviderConfiguration(provider, configuration);
         OAuthTransaction transaction = consumeTransaction(request.state());
         if (transaction.provider() != provider
-                || !Objects.equals(transaction.linkingUserId(), expectedLinkingUserId)
-                || !MessageDigest.isEqual(
-                        transaction.clientRedirectUri().getBytes(StandardCharsets.UTF_8),
-                        request.redirectUri().trim().getBytes(StandardCharsets.UTF_8)
-                )) {
+                || !Objects.equals(transaction.linkingUserId(), expectedLinkingUserId)) {
             throw invalidOAuth();
         }
-
-        Map<?, ?> tokenResponse = exchangeCode(
-                configuration,
-                request.code(),
-                transaction.codeVerifier(),
-                transaction.providerRedirectUri()
-        );
-        Object rawIdToken = tokenResponse.get("id_token");
-        if (!(rawIdToken instanceof String idToken) || !StringUtils.hasText(idToken)) {
-            throw invalidOAuth();
-        }
-
-        Jwt jwt = decodeIdToken(provider, configuration, idToken);
+        Jwt jwt = decodeIdToken(provider, configuration, request.idToken());
         String nonce = jwt.getClaimAsString("nonce");
         if (!MessageDigest.isEqual(
                 transaction.nonce().getBytes(StandardCharsets.UTF_8),
@@ -353,41 +265,6 @@ public class OAuthService {
                 .filter(StringUtils::hasText)
                 .orElseGet(() -> email.substring(0, email.indexOf('@')));
         return new OAuthProfile(subject, email, displayName);
-    }
-
-    private Map<?, ?> exchangeCode(
-            ApplicationProperties.OAuthProvider configuration,
-            String code,
-            String verifier,
-            String redirectUri
-    ) {
-        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        form.add("grant_type", "authorization_code");
-        form.add("client_id", configuration.clientId());
-        if (StringUtils.hasText(configuration.clientSecret())) {
-            form.add("client_secret", configuration.clientSecret());
-        }
-        form.add("code", code);
-        form.add("code_verifier", verifier);
-        form.add("redirect_uri", redirectUri);
-        try {
-            Map<?, ?> response = restClientBuilder.build()
-                    .post()
-                    .uri(configuration.tokenUri())
-                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                    .body(form)
-                    .retrieve()
-                    .body(Map.class);
-            if (response == null) {
-                throw invalidOAuth();
-            }
-            return response;
-        } catch (AuthException exception) {
-            throw exception;
-        } catch (Exception exception) {
-            log.warn("OAuth authorization code exchange failed: {}", exception.getClass().getSimpleName());
-            throw invalidOAuth();
-        }
     }
 
     private Jwt decodeIdToken(
@@ -459,21 +336,13 @@ public class OAuthService {
         return parseTransaction(raw);
     }
 
-    private OAuthTransaction readTransaction(String state) {
-        String raw = redisTemplate.opsForValue().get(transactionKey(state));
-        return parseTransaction(raw);
-    }
-
     private OAuthTransaction parseTransaction(String raw) {
-        String[] fields = split(raw, 6);
+        String[] fields = split(raw, 3);
         try {
-            String linkingUserId = decode(fields[5]);
+            String linkingUserId = decode(fields[2]);
             return new OAuthTransaction(
                     AuthProvider.valueOf(decode(fields[0])),
                     decode(fields[1]),
-                    decode(fields[2]),
-                    decode(fields[3]),
-                    decode(fields[4]),
                     linkingUserId.isBlank() ? null : UUID.fromString(linkingUserId)
             );
         } catch (RuntimeException exception) {
@@ -524,45 +393,11 @@ public class OAuthService {
         return new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
     }
 
-    private String sha256Base64Url(String value) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.US_ASCII));
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is not available", exception);
-        }
-    }
-
     private ApplicationProperties.OAuthProvider configuration(AuthProvider provider) {
         return switch (provider) {
             case GOOGLE -> applicationProperties.oauth().google();
-            case APPLE -> applicationProperties.oauth().apple();
             case LOCAL -> throw invalidOAuth();
         };
-    }
-
-    private void validateProviderConfiguration(
-            AuthProvider provider,
-            ApplicationProperties.OAuthProvider configuration
-    ) {
-        if (!configuration.enabled()
-                || !StringUtils.hasText(configuration.clientId())
-                || !StringUtils.hasText(configuration.authorizationUri())
-                || !StringUtils.hasText(configuration.tokenUri())
-                || !StringUtils.hasText(configuration.jwkSetUri())
-                || (StringUtils.hasText(configuration.callbackUri())
-                    && !configuration.callbackUri().startsWith("https://"))
-                || (provider == AuthProvider.APPLE
-                    && (!StringUtils.hasText(configuration.clientSecret())
-                        || !StringUtils.hasText(configuration.callbackUri())
-                        || !configuration.callbackUri().startsWith("https://")))) {
-            throw new AuthException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "ERR_AUTH_OAUTH_UNAVAILABLE",
-                    "Phương thức đăng nhập này chưa khả dụng. Vui lòng chọn cách khác."
-            );
-        }
     }
 
     private AuthException invalidOAuth() {
@@ -583,10 +418,7 @@ public class OAuthService {
 
     private record OAuthTransaction(
             AuthProvider provider,
-            String codeVerifier,
             String nonce,
-            String clientRedirectUri,
-            String providerRedirectUri,
             UUID linkingUserId
     ) {}
 

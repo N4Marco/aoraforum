@@ -1,10 +1,8 @@
 package com.n4marco.aoraforumbackend.modules.auth.controller;
 
-import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
 import com.n4marco.aoraforumbackend.core.security.AuthPrincipal;
 import com.n4marco.aoraforumbackend.core.services.passkey.PasskeyService;
 import com.n4marco.aoraforumbackend.core.utils.IpResolver;
-import com.n4marco.aoraforumbackend.modules.auth.dto.AuthCapabilitiesResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AuthSessionResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.ChangePasswordRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.ChallengeTokenRequest;
@@ -12,7 +10,6 @@ import com.n4marco.aoraforumbackend.modules.auth.dto.LoginRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthCompleteRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthCompleteResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthLinkRequest;
-import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthStartRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthStartResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OtpChallengeResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.PasskeyCompleteRequest;
@@ -35,19 +32,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.util.StringUtils;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.net.URI;
 import java.util.Locale;
 
 @Tag(name = "Xác thực", description = "Đăng ký, đăng nhập và bảo vệ tài khoản")
@@ -61,24 +53,6 @@ public class AuthController {
     private final PasswordService passwordService;
     private final OAuthService oauthService;
     private final PasskeyService passkeyService;
-    private final ApplicationProperties applicationProperties;
-
-    @Operation(summary = "Các phương thức đăng nhập đang khả dụng")
-    @GetMapping("/capabilities")
-    public AuthCapabilitiesResponse capabilities() {
-        ApplicationProperties.OAuthProvider google = applicationProperties.oauth().google();
-        ApplicationProperties.OAuthProvider apple = applicationProperties.oauth().apple();
-        return new AuthCapabilitiesResponse(
-                google.enabled() && StringUtils.hasText(google.clientId()),
-                apple.enabled()
-                        && StringUtils.hasText(apple.clientId())
-                        && StringUtils.hasText(apple.clientSecret())
-                        && StringUtils.hasText(apple.callbackUri()),
-                applicationProperties.passkey().enabled()
-                        && !applicationProperties.passkey()
-                            .androidSha256CertFingerprints().isEmpty()
-        );
-    }
 
     @Operation(summary = "Đăng ký bằng email và gửi mã xác minh")
     @PostMapping("/register/start")
@@ -166,10 +140,9 @@ public class AuthController {
     @Operation(summary = "Bắt đầu đăng nhập OAuth")
     @PostMapping("/oauth/{provider}/start")
     public OAuthStartResponse startOAuth(
-            @PathVariable String provider,
-            @Valid @RequestBody OAuthStartRequest request
+            @PathVariable String provider
     ) {
-        return oauthService.start(parseOAuthProvider(provider), request);
+        return oauthService.start(parseOAuthProvider(provider));
     }
 
     @Operation(summary = "Hoàn tất đăng nhập OAuth")
@@ -199,13 +172,11 @@ public class AuthController {
     @PostMapping("/oauth/{provider}/manage/start")
     public OAuthStartResponse startManagedOAuth(
             @AuthenticationPrincipal AuthPrincipal principal,
-            @PathVariable String provider,
-            @Valid @RequestBody OAuthStartRequest request
+            @PathVariable String provider
     ) {
         return oauthService.startLink(
                 principal.userId(),
-                parseOAuthProvider(provider),
-                request
+                parseOAuthProvider(provider)
         );
     }
 
@@ -222,45 +193,6 @@ public class AuthController {
                 request
         );
         return ResponseEntity.noContent().build();
-    }
-
-    @Operation(summary = "Nhận callback HTTPS từ Google")
-    @GetMapping("/oauth/google/callback")
-    public ResponseEntity<Void> googleOAuthCallback(
-            @RequestParam String state,
-            @RequestParam(required = false) String code,
-            @RequestParam(required = false) String error
-    ) {
-        String redirectUri = oauthService.buildCallbackRedirect(
-                AuthProvider.GOOGLE,
-                state,
-                code,
-                error
-        );
-        return ResponseEntity.status(HttpStatus.SEE_OTHER)
-                .location(URI.create(redirectUri))
-                .build();
-    }
-
-    @Operation(summary = "Nhận callback HTTPS từ Apple")
-    @PostMapping(
-            value = "/oauth/apple/callback",
-            consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE
-    )
-    public ResponseEntity<Void> appleOAuthCallback(
-            @RequestParam String state,
-            @RequestParam(required = false) String code,
-            @RequestParam(required = false) String error
-    ) {
-        String redirectUri = oauthService.buildCallbackRedirect(
-                AuthProvider.APPLE,
-                state,
-                code,
-                error
-        );
-        return ResponseEntity.status(HttpStatus.SEE_OTHER)
-                .location(URI.create(redirectUri))
-                .build();
     }
 
     @Operation(summary = "Bắt đầu tạo tài khoản bằng passkey")

@@ -5,36 +5,12 @@ import {
   type InternalAxiosRequestConfig
 } from 'axios'
 
+import { env } from '@/config/env'
+
 import { authTokenVault } from './authTokenVault'
 
-const LOCAL_ANDROID_API_URL = 'http://10.0.2.2:8080/api/v1'
-const appEnvironment = process.env.EXPO_PUBLIC_APP_ENV?.trim() || 'local'
-const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim()
-const apiUrl = (
-  configuredApiUrl ||
-  (appEnvironment === 'local' ? LOCAL_ANDROID_API_URL : undefined)
-)?.replace(/\/+$/, '')
-
-const getApiConfigurationError = () => {
-  if (appEnvironment !== 'local' && appEnvironment !== 'dev') {
-    return 'Ứng dụng chưa thể kết nối tới máy chủ. Vui lòng thử lại sau.'
-  }
-
-  if (!apiUrl) {
-    return 'Ứng dụng chưa thể kết nối tới máy chủ. Vui lòng thử lại sau.'
-  }
-
-  if (appEnvironment === 'dev' && !apiUrl.startsWith('https://')) {
-    return 'Ứng dụng chưa thể kết nối an toàn tới máy chủ.'
-  }
-
-  return null
-}
-
-const apiConfigurationError = getApiConfigurationError()
-
 const defaultConfig = {
-  baseURL: apiUrl,
+  baseURL: env.API_URL,
   headers: {
     'Content-Type': 'application/json'
   },
@@ -80,27 +56,16 @@ export const configureAuthLifecycle = (handlers: AuthLifecycleHandlers) => {
   }
 }
 
-const rejectMissingApiUrl = (config: InternalAxiosRequestConfig) => {
-  if (apiConfigurationError) {
-    return Promise.reject(new Error(apiConfigurationError))
-  }
-
-  return config
-}
-
-rawApiClient.interceptors.request.use(rejectMissingApiUrl)
-
 // Access token được đọc đồng bộ từ memory ngay trước khi gửi request.
-apiClient.interceptors.request.use(async (config) => {
-  const checkedConfig = await rejectMissingApiUrl(config)
+apiClient.interceptors.request.use((config) => {
   const accessToken = authTokenVault.getAccessToken()
 
   if (accessToken) {
-    checkedConfig.headers = AxiosHeaders.from(checkedConfig.headers)
-    checkedConfig.headers.set('Authorization', `Bearer ${accessToken}`)
+    config.headers = AxiosHeaders.from(config.headers)
+    config.headers.set('Authorization', `Bearer ${accessToken}`)
   }
 
-  return checkedConfig
+  return config
 })
 
 /**

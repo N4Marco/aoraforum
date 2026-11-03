@@ -1,79 +1,47 @@
-import * as WebBrowser from 'expo-web-browser'
+// Đăng nhập Google native trên Android và hoàn tất đăng nhập hoặc liên kết tại backend.
+import GoogleSignIn from '../../modules/google-sign-in'
 
 import type { OAuthCompleteResponse, OAuthProvider } from '@/types/auth'
 
 import { authApi, AuthFlowError } from './authApi'
 import { authTokenVault } from './authTokenVault'
 
-WebBrowser.maybeCompleteAuthSession()
-
-const DEFAULT_REDIRECT_URI = 'aoraforum://oauth'
-
-const getRedirectUri = () =>
-  process.env.EXPO_PUBLIC_OAUTH_REDIRECT_URI?.trim() || DEFAULT_REDIRECT_URI
-
-const receiveAuthorization = async (
-  authorizationUrl: string,
-  redirectUri: string
-) => {
-  const browserResult = await WebBrowser.openAuthSessionAsync(
-    authorizationUrl,
-    redirectUri
-  )
-
-  if (browserResult.type !== 'success' || !browserResult.url) {
-    throw new AuthFlowError('Bạn đã đóng cửa sổ đăng nhập.')
-  }
-
-  const callback = new URL(browserResult.url)
-  const error = callback.searchParams.get('error')
-  const code = callback.searchParams.get('code')
-  const state = callback.searchParams.get('state')
-
-  if (error === 'access_denied') {
-    throw new AuthFlowError('Bạn đã hủy đăng nhập.')
-  }
-
-  if (error || !code || !state) {
+const receiveIdToken = async (serverClientId: string, nonce: string) => {
+  try {
+    return await GoogleSignIn.signIn(serverClientId, nonce)
+  } catch (error) {
+    const code = (error as { code?: string }).code
+    if (code === 'ERR_GOOGLE_CANCELLED') {
+      throw new AuthFlowError('Bạn đã hủy đăng nhập Google.')
+    }
+    if (code === 'ERR_GOOGLE_NO_ACCOUNT') {
+      throw new AuthFlowError(
+        'Vui lòng thêm tài khoản Google trên thiết bị rồi thử lại.'
+      )
+    }
     throw new AuthFlowError(
-      'Không thể xác minh đăng nhập. Vui lòng thử lại hoặc chọn cách khác.'
+      'Không thể đăng nhập Google. Vui lòng thử lại hoặc chọn cách khác.'
     )
   }
-
-  return { code, state }
 }
 
 export const runOAuthSignIn = async (
   provider: OAuthProvider
 ): Promise<OAuthCompleteResponse> => {
-  const redirectUri = getRedirectUri()
-  const start = await authApi.startOAuth(provider, redirectUri)
-  const { code, state } = await receiveAuthorization(
-    start.authorizationUrl,
-    redirectUri
-  )
-
+  const start = await authApi.startOAuth(provider)
+  const idToken = await receiveIdToken(start.serverClientId, start.nonce)
   const installationId = await authTokenVault.getInstallationId()
   return authApi.completeOAuth(provider, {
-    code,
-    state,
-    redirectUri,
+    idToken,
+    state: start.state,
     installationId: installationId || undefined
   })
 }
 
 export const linkOAuthToCurrentAccount = async (provider: OAuthProvider) => {
-  const redirectUri = getRedirectUri()
-  const start = await authApi.startManagedOAuth(provider, redirectUri)
-  const { code, state } = await receiveAuthorization(
-    start.authorizationUrl,
-    redirectUri
-  )
-  await authApi.completeManagedOAuth(provider, {
-    code,
-    state,
-    redirectUri
-  })
+  const start = await authApi.startManagedOAuth(provider)
+  const idToken = await receiveIdToken(start.serverClientId, start.nonce)
+  await authApi.completeManagedOAuth(provider, { idToken, state: start.state })
 }
 
 export const completeOAuthLink = async (

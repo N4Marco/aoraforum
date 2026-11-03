@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -15,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { AuthFlowError, getAuthErrorMessage } from '@/api/authApi'
 import { completeOAuthLink, runOAuthSignIn } from '@/api/oauthFlow'
 import { authenticateWithPasskey } from '@/api/passkeyFlow'
-import { useAuthCapabilities } from '@/hooks/useAuthCapabilities'
+import AuthMethodOptions from '@/components/AuthMethodOptions'
 import { useAuthStore } from '@/store/authStore'
 import type { OAuthProvider } from '@/types/auth'
 
@@ -48,7 +46,6 @@ const validateForm = (email: string, password: string): FormErrors => {
 
 export default function SignInScreen() {
   const router = useRouter()
-  const capabilities = useAuthCapabilities()
   const status = useAuthStore((state) => state.status)
   const storeError = useAuthStore((state) => state.error)
   const signIn = useAuthStore((state) => state.signIn)
@@ -200,10 +197,7 @@ export default function SignInScreen() {
 
   return (
     <SafeAreaView className='flex-1 bg-primary'>
-      <KeyboardAvoidingView
-        className='flex-1'
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View className='flex-1'>
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
           keyboardShouldPersistTaps='handled'
@@ -374,58 +368,12 @@ export default function SignInScreen() {
               )}
             </Pressable>
 
-            {capabilities.googleOAuth ||
-            capabilities.appleOAuth ||
-            capabilities.passkey ? (
-              <View className='mt-6 gap-3'>
-                <View className='flex-row items-center gap-3'>
-                  <View className='h-px flex-1 bg-black-200' />
-                  <Text className='font-pregular text-xs text-gray-100'>
-                    hoặc
-                  </Text>
-                  <View className='h-px flex-1 bg-black-200' />
-                </View>
-
-                {capabilities.googleOAuth ? (
-                  <Pressable
-                    accessibilityRole='button'
-                    disabled={isSubmitting}
-                    onPress={() => void handleOAuth('google')}
-                    className='h-14 items-center justify-center rounded-2xl border border-black-200 bg-black-100'
-                  >
-                    <Text className='font-psemibold text-sm text-white'>
-                      Tiếp tục với Google
-                    </Text>
-                  </Pressable>
-                ) : null}
-
-                {capabilities.appleOAuth ? (
-                  <Pressable
-                    accessibilityRole='button'
-                    disabled={isSubmitting}
-                    onPress={() => void handleOAuth('apple')}
-                    className='h-14 items-center justify-center rounded-2xl border border-black-200 bg-black-100'
-                  >
-                    <Text className='font-psemibold text-sm text-white'>
-                      Tiếp tục với Apple
-                    </Text>
-                  </Pressable>
-                ) : null}
-
-                {capabilities.passkey ? (
-                  <Pressable
-                    accessibilityRole='button'
-                    disabled={isSubmitting}
-                    onPress={() => void handlePasskey()}
-                    className='h-14 items-center justify-center rounded-2xl border border-secondary/60 bg-black-100'
-                  >
-                    <Text className='font-psemibold text-sm text-secondary'>
-                      Đăng nhập bằng passkey
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
+            <AuthMethodOptions
+              mode='sign-in'
+              disabled={isSubmitting}
+              onOAuth={(provider) => void handleOAuth(provider)}
+              onPasskey={() => void handlePasskey()}
+            />
 
             <View className='mt-7 flex-row items-center justify-center'>
               <Text className='font-pregular text-sm text-gray-100'>
@@ -453,7 +401,7 @@ export default function SignInScreen() {
             </Link>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   )
 }

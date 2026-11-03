@@ -65,7 +65,6 @@ public class PasskeyService {
 
     @Transactional
     public PasskeyOptionsResponse startGuestRegistration(PasskeyRegistrationStartRequest request) {
-        assertEnabled();
         String email = emailPolicy.normalizeAndValidate(request.email());
         String username = usernamePolicy.normalizeAndValidate(request.username());
         if (userRepository.existsByEmailIgnoreCase(email)) {
@@ -89,7 +88,6 @@ public class PasskeyService {
 
     @Transactional
     public PasskeyOptionsResponse startAuthenticatedRegistration(UUID userId) {
-        assertEnabled();
         User user = userRepository.findById(userId).orElseThrow(this::invalidPasskey);
         return startRegistration(user, user.getId(), user.getEmail(), user.getUsername());
     }
@@ -111,7 +109,6 @@ public class PasskeyService {
 
     @Transactional
     public PasskeyOptionsResponse startAuthentication() {
-        assertEnabled();
         try {
             AssertionRequest assertionRequest = relyingParty.startAssertion(
                     StartAssertionOptions.builder()
@@ -149,7 +146,6 @@ public class PasskeyService {
 
     @Transactional(noRollbackFor = AuthException.class)
     public AuthSessionResponse completeAuthentication(PasskeyCompleteRequest request) {
-        assertEnabled();
         Instant now = Instant.now();
         AuthChallenge challenge = consumeChallenge(
                 request.transactionToken(),
@@ -235,7 +231,6 @@ public class PasskeyService {
             UUID expectedUserId,
             boolean guestFlow
     ) {
-        assertEnabled();
         Instant now = Instant.now();
         AuthChallenge challenge = consumeChallenge(
                 request.transactionToken(),
@@ -315,16 +310,6 @@ public class PasskeyService {
                 .putLong(id.getMostSignificantBits())
                 .putLong(id.getLeastSignificantBits())
                 .array();
-    }
-
-    private void assertEnabled() {
-        if (!applicationProperties.passkey().enabled()) {
-            throw new AuthException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "ERR_AUTH_PASSKEY_UNAVAILABLE",
-                    "Đăng nhập bằng passkey chưa khả dụng trong môi trường này."
-            );
-        }
     }
 
     private AuthException invalidPasskey() {

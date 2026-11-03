@@ -97,35 +97,21 @@ public record ApplicationProperties(
             long transactionExpirationMs,
             @Positive
             long linkTicketExpirationMs,
-            @NotEmpty
-            List<@NotBlank String> allowedRedirectUris,
             @NotNull
             @Valid
-            OAuthProvider google,
-            @NotNull
-            @Valid
-            OAuthProvider apple
+            OAuthProvider google
     ) {}
 
     public record OAuthProvider(
-            boolean enabled,
+            @NotBlank
             String clientId,
-            String clientSecret,
-            @NotBlank
-            String authorizationUri,
-            @NotBlank
-            String tokenUri,
             @NotBlank
             String jwkSetUri,
             @NotBlank
-            String issuer,
-            String callbackUri,
-            @NotEmpty
-            List<@NotBlank String> scopes
+            String issuer
     ) {}
 
     public record Passkey(
-            boolean enabled,
             @NotBlank
             String rpId,
             @NotBlank
@@ -136,6 +122,7 @@ public record ApplicationProperties(
             long challengeExpirationMs,
             @NotBlank
             String androidPackageName,
+            @NotEmpty
             List<@NotBlank String> androidSha256CertFingerprints
     ) {}
 

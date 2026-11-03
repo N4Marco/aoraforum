@@ -5,16 +5,12 @@ import jakarta.validation.constraints.Size;
 
 public record OAuthCompleteRequest(
         @NotBlank
-        @Size(max = 4096)
-        String code,
+        @Size(max = 8192)
+        String idToken,
 
         @NotBlank
         @Size(max = 256)
         String state,
-
-        @NotBlank
-        @Size(max = 500)
-        String redirectUri,
 
         @Size(max = 255)
         String installationId,
