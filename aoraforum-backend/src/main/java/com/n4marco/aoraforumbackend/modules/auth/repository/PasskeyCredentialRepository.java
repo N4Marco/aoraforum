@@ -12,6 +12,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface PasskeyCredentialRepository extends JpaRepository<PasskeyCredential, UUID> {
+    long countByUserIdAndRevokedAtIsNull(UUID userId);
+
+    void deleteByUserId(UUID userId);
 
     @Query("""
             SELECT credential
@@ -52,5 +55,4 @@ public interface PasskeyCredentialRepository extends JpaRepository<PasskeyCreden
             @Param("credentialId") byte[] credentialId
     );
 
-    boolean existsByUserIdAndRevokedAtIsNull(UUID userId);
 }

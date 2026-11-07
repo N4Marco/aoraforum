@@ -20,6 +20,10 @@ import java.util.UUID;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserDevice {
+    public void anonymize() {
+        label = null;
+        installationId = "deleted-" + id;
+    }
 
     private static final String ANDROID_PLATFORM = "ANDROID";
 

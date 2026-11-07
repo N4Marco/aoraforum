@@ -1,6 +1,5 @@
 const { z } = require('zod')
 
-// Validate một lần khi khởi tạo; cấu hình thiếu hoặc rỗng làm ứng dụng dừng ngay.
 const env = z
   .object({
     APP_ENV: z.enum(['local', 'dev']),

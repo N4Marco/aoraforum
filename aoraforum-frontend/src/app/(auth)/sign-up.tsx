@@ -1,8 +1,8 @@
+import RefreshScrollView from '@/components/RefreshScrollView'
 import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View
@@ -184,7 +184,8 @@ export default function SignUpScreen() {
   return (
     <SafeAreaView className='flex-1 bg-primary'>
       <View className='flex-1'>
-        <ScrollView
+        <RefreshScrollView
+          refreshDisabled={isSubmitting}
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
           keyboardShouldPersistTaps='handled'
         >
@@ -339,7 +340,7 @@ export default function SignUpScreen() {
               </Pressable>
             </Link>
           </View>
-        </ScrollView>
+        </RefreshScrollView>
       </View>
     </SafeAreaView>
   )

@@ -176,6 +176,14 @@ export const authApi = {
 }
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  ERR_PROFILE_USERNAME_TAKEN:
+    'Tên người dùng đã được sử dụng. Vui lòng chọn tên khác.',
+  ERR_PROFILE_USERNAME_COOLDOWN:
+    'Bạn chỉ có thể đổi tên người dùng một lần trong 30 ngày.',
+  ERR_MEDIA_INVALID_IMAGE:
+    'Ảnh đại diện phải là JPEG, PNG hoặc WebP và không vượt quá 5 MB.',
+  ERR_PROFILE_RATE_LIMITED:
+    'Bạn cập nhật quá nhanh. Vui lòng chờ một phút rồi thử lại.',
   ERR_AUTH_INVALID_CREDENTIALS: 'Email hoặc mật khẩu không chính xác.',
   ERR_AUTH_LOGIN_RATE_LIMITED:
     'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng chờ một lúc rồi thử lại.',

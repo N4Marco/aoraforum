@@ -6,9 +6,14 @@ import com.n4marco.aoraforumbackend.modules.auth.enums.AuthProvider;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.auth.repository.AuthIdentityRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
+import com.n4marco.aoraforumbackend.modules.notification.entity.NotificationPreference;
+import com.n4marco.aoraforumbackend.modules.notification.repository.NotificationPreferenceRepository;
+import com.n4marco.aoraforumbackend.modules.profile.entity.UserProfile;
+import com.n4marco.aoraforumbackend.modules.profile.entity.UserReputation;
+import com.n4marco.aoraforumbackend.modules.profile.repository.ProfileRepository;
+import com.n4marco.aoraforumbackend.modules.profile.repository.UserReputationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +28,9 @@ public class AccountProvisioningService {
 
     private final UserRepository userRepository;
     private final AuthIdentityRepository authIdentityRepository;
-    private final JdbcTemplate jdbcTemplate;
+    private final ProfileRepository profiles;
+    private final UserReputationRepository reputations;
+    private final NotificationPreferenceRepository notifications;
 
     @Transactional
     public User createPasswordAccount(
@@ -65,19 +72,9 @@ public class AccountProvisioningService {
 
     private User createCoreAccount(UUID id, String email, String username, Instant now) {
         User user = userRepository.saveAndFlush(User.createVerified(id, email, username, now));
-        jdbcTemplate.update(
-                "INSERT INTO user_profiles (user_id, display_name) VALUES (?, ?)",
-                user.getId(),
-                username
-        );
-        jdbcTemplate.update(
-                "INSERT INTO user_reputations (user_id, level_code, total_points) VALUES (?, 'LV1', 0)",
-                user.getId()
-        );
-        jdbcTemplate.update(
-                "INSERT INTO notification_preferences (user_id) VALUES (?)",
-                user.getId()
-        );
+        profiles.save(UserProfile.create(user));
+        reputations.save(UserReputation.create(user.getId()));
+        notifications.save(NotificationPreference.create(user.getId()));
         return user;
     }
 

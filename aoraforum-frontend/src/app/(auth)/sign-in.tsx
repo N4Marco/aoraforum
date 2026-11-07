@@ -1,8 +1,8 @@
+import RefreshScrollView from '@/components/RefreshScrollView'
 import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View
@@ -198,7 +198,8 @@ export default function SignInScreen() {
   return (
     <SafeAreaView className='flex-1 bg-primary'>
       <View className='flex-1'>
-        <ScrollView
+        <RefreshScrollView
+          refreshDisabled={isSubmitting}
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
           keyboardShouldPersistTaps='handled'
           showsVerticalScrollIndicator={false}
@@ -400,7 +401,13 @@ export default function SignInScreen() {
               </Pressable>
             </Link>
           </View>
-        </ScrollView>
+          <Link
+            href='/account-recovery'
+            className='mt-6 text-center text-sm text-gray-100'
+          >
+            Khôi phục tài khoản đang chờ xóa
+          </Link>
+        </RefreshScrollView>
       </View>
     </SafeAreaView>
   )

@@ -11,10 +11,8 @@ const defaultConfig = {
   timeout: 15_000
 }
 
-/** Client không gắn access token, dùng riêng cho login, refresh và logout. */
 export const rawApiClient = axios.create(defaultConfig)
 
-/** Client cho API cần đăng nhập; tự gắn access token và xử lý 401. */
 export const apiClient = axios.create(defaultConfig)
 
 interface RetriableRequestConfig extends InternalAxiosRequestConfig {
@@ -60,7 +58,6 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
-// Các request nhận 401 cùng lúc chờ chung một lần làm mới phiên.
 let isRefreshing = false
 
 interface FailedRequest {

@@ -12,7 +12,6 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
-/** Mở màn chọn tài khoản Google của Android và trả ID token gắn với nonce backend. */
 class GoogleSignInModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("AoraGoogleSignIn")

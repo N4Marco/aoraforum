@@ -2,6 +2,8 @@ import type { PropsWithChildren } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import RefreshScrollView from '@/components/RefreshScrollView'
+
 interface BlankPageProps extends PropsWithChildren {
   title: string
   description: string
@@ -19,7 +21,14 @@ const BlankPage = ({
   children
 }: BlankPageProps) => (
   <SafeAreaView className='flex-1 bg-primary'>
-    <View className='flex-1 items-center justify-center px-8'>
+    <RefreshScrollView
+      contentContainerStyle={{
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: 32,
+        paddingVertical: 24
+      }}
+    >
       <View className='w-full max-w-xl rounded-3xl border border-black-200 bg-black-100 px-6 py-8'>
         <View className='mb-6 h-12 w-12 items-center justify-center rounded-2xl bg-secondary'>
           <Text className='font-pbold text-xl text-primary'>A</Text>
@@ -52,7 +61,7 @@ const BlankPage = ({
           </Pressable>
         ) : null}
       </View>
-    </View>
+    </RefreshScrollView>
   </SafeAreaView>
 )
 
