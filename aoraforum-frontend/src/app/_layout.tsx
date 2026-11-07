@@ -78,11 +78,13 @@ export default function RootLayout() {
       <AuthBootstrap />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name='index' />
+        <Stack.Screen name='account-recovery' />
         <Stack.Protected guard={!isAuthenticated}>
           <Stack.Screen name='(auth)' />
         </Stack.Protected>
         <Stack.Protected guard={isAuthenticated}>
           <Stack.Screen name='security' />
+          <Stack.Screen name='edit-profile' />
         </Stack.Protected>
         <Stack.Screen name='(tabs)' />
       </Stack>

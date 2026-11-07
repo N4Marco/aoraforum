@@ -1,7 +1,7 @@
 package com.n4marco.aoraforumbackend.modules.auth.service;
 
 import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
-import com.n4marco.aoraforumbackend.core.services.security.OpaqueTokenService;
+import com.n4marco.aoraforumbackend.core.service.security.OpaqueTokenService;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

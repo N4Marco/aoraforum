@@ -17,6 +17,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...(config.plugins ?? []),
     ['expo-dev-client', { launchMode: 'most-recent' }],
     [
+      'expo-image-picker',
+      { microphonePermission: false, cameraPermission: false }
+    ],
+    [
       'expo-build-properties',
       { android: { usesCleartextTraffic: env.APP_ENV === 'local' } }
     ]

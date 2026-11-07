@@ -1,8 +1,8 @@
+import RefreshScrollView from '@/components/RefreshScrollView'
 import { useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View
@@ -86,7 +86,8 @@ export default function ForgotPasswordScreen() {
   return (
     <SafeAreaView className='flex-1 bg-primary'>
       <View className='flex-1'>
-        <ScrollView
+        <RefreshScrollView
+          refreshDisabled={isSubmitting}
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
           keyboardShouldPersistTaps='handled'
         >
@@ -230,7 +231,7 @@ export default function ForgotPasswordScreen() {
               </Link>
             ) : null}
           </View>
-        </ScrollView>
+        </RefreshScrollView>
       </View>
     </SafeAreaView>
   )

@@ -1,4 +1,3 @@
-// Cầu nối Google Sign-In native qua Android Credential Manager.
 plugins {
   id 'com.android.library'
   id 'expo-module-gradle-plugin'

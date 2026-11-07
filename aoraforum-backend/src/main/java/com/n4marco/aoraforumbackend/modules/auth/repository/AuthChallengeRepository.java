@@ -14,6 +14,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface AuthChallengeRepository extends JpaRepository<AuthChallenge, UUID> {
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM AuthChallenge c WHERE c.user.id = :userId OR c.provisionalUserId = :userId OR c.destination = :email")
+    void deleteIdentifyingChallenges(UUID userId, String email);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

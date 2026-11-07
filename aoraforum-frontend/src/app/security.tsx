@@ -1,9 +1,9 @@
+import RefreshScrollView from '@/components/RefreshScrollView'
 import { useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View
@@ -15,11 +15,17 @@ import { authApi, getAuthErrorMessage } from '@/api/authApi'
 import { linkOAuthToCurrentAccount } from '@/api/oauthFlow'
 import { addPasskeyToCurrentAccount } from '@/api/passkeyFlow'
 import AuthMethodOptions from '@/components/AuthMethodOptions'
+import AccountSessions, {
+  useAccountSessions
+} from '@/components/profile/AccountSessions'
+import useProfile from '@/hooks/useProfile'
 import { useAuthStore } from '@/store/authStore'
 import type { OAuthProvider } from '@/types/auth'
 
 export default function SecurityScreen() {
   const router = useRouter()
+  const accountSessions = useAccountSessions()
+  const { profile, reload: reloadProfile } = useProfile()
   const clearLocalSession = useAuthStore((state) => state.clearLocalSession)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -66,6 +72,7 @@ export default function SecurityScreen() {
     setError(null)
     try {
       await addPasskeyToCurrentAccount()
+      await reloadProfile()
       Alert.alert(
         'Đã thêm passkey',
         'Bạn có thể dùng passkey ở lần đăng nhập sau.'
@@ -82,6 +89,7 @@ export default function SecurityScreen() {
     setError(null)
     try {
       await linkOAuthToCurrentAccount(provider)
+      await reloadProfile()
       Alert.alert(
         'Đã liên kết tài khoản',
         'Bạn có thể đăng nhập bằng Google ở lần sau.'
@@ -110,7 +118,11 @@ export default function SecurityScreen() {
   return (
     <SafeAreaView className='flex-1 bg-primary'>
       <View className='flex-1'>
-        <ScrollView
+        <RefreshScrollView
+          refreshDisabled={isSubmitting}
+          onRefresh={async () => {
+            await Promise.all([accountSessions.reload(), reloadProfile()])
+          }}
           contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 40 }}
           keyboardShouldPersistTaps='handled'
         >
@@ -193,6 +205,17 @@ export default function SecurityScreen() {
             onPasskey={() => void addPasskey()}
           />
 
+          {profile ? (
+            <Text className='mt-4 text-sm leading-6 text-gray-100'>
+              Google:{' '}
+              {profile.providers.includes('GOOGLE')
+                ? 'Đã liên kết'
+                : 'Chưa liên kết'}{' '}
+              · Passkey: {profile.passkeyCount}
+            </Text>
+          ) : null}
+          <AccountSessions {...accountSessions} disabled={isSubmitting} />
+
           {error ? (
             <Text className='mt-5 font-pregular text-sm leading-5 text-red-300'>
               {error}
@@ -226,7 +249,22 @@ export default function SecurityScreen() {
               Đăng xuất trên mọi thiết bị
             </Text>
           </Pressable>
-        </ScrollView>
+          <Pressable
+            accessibilityRole='button'
+            disabled={isSubmitting}
+            onPress={() =>
+              router.push({
+                pathname: '/account-recovery',
+                params: { mode: 'delete' }
+              })
+            }
+            className='mt-5 items-center p-4'
+          >
+            <Text className='font-pmedium text-sm text-red-300'>
+              Yêu cầu xóa tài khoản
+            </Text>
+          </Pressable>
+        </RefreshScrollView>
       </View>
     </SafeAreaView>
   )

@@ -8,8 +8,6 @@ if (!['debug', 'release'].includes(variant)) {
   throw new Error('Chọn biến thể Gradle debug hoặc release.')
 }
 
-// Biến thể release đóng gói JavaScript trong APK, dùng cho kiểm thử nội bộ.
-// Nó không tạo thêm môi trường production của ứng dụng.
 const buildEnvironment = {
   ...process.env,
   NODE_ENV: variant === 'release' ? 'production' : 'development'

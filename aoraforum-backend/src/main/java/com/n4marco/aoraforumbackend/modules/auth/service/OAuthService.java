@@ -1,7 +1,8 @@
 package com.n4marco.aoraforumbackend.modules.auth.service;
 
 import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
-import com.n4marco.aoraforumbackend.core.services.security.OpaqueTokenService;
+import com.n4marco.aoraforumbackend.core.service.security.OpaqueTokenService;
+import com.n4marco.aoraforumbackend.modules.auth.dto.AuthSessionResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthCompleteRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthCompleteResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OAuthLinkRequest;
@@ -41,7 +42,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Xác thực Google ID token từ Android và xử lý đăng nhập, liên kết tài khoản. */
 @Slf4j
 @Service
 public class OAuthService {
@@ -104,7 +104,7 @@ public class OAuthService {
                 transactionKey(state), value,
                 Duration.ofMillis(applicationProperties.oauth().transactionExpirationMs())
         );
-        return new OAuthStartResponse(state, nonce, configuration.clientId());
+        return OAuthStartResponse.from(state, nonce, configuration.clientId());
     }
 
     @Transactional
@@ -116,7 +116,7 @@ public class OAuthService {
         if (existingIdentity.isPresent()) {
             AuthIdentity identity = existingIdentity.get();
             identity.markUsedAt(Instant.now());
-            return OAuthCompleteResponse.authenticated(authService.createSessionForUser(
+            return authenticated(authService.createSessionForUser(
                     identity.getUser().getId(),
                     request.installationId(),
                     request.deviceName()
@@ -128,7 +128,7 @@ public class OAuthService {
         Optional<User> existingUser = userRepository.findByEmailIgnoreCase(email);
         if (existingUser.isPresent()) {
             String linkTicket = issueLinkTicket(provider, subject, email, displayName);
-            return OAuthCompleteResponse.linkRequired(linkTicket, email);
+            return OAuthCompleteResponse.from(true, linkTicket, email, null);
         }
 
         Instant now = Instant.now();
@@ -139,7 +139,7 @@ public class OAuthService {
                 subject,
                 now
         );
-        return OAuthCompleteResponse.authenticated(authService.createSessionForUser(
+        return authenticated(authService.createSessionForUser(
                 user.getId(),
                 request.installationId(),
                 request.deviceName()
@@ -229,11 +229,19 @@ public class OAuthService {
                 Instant.now()
         ));
         redisTemplate.delete(linkKey(request.linkTicket()));
-        return OAuthCompleteResponse.authenticated(authService.createSessionForUser(
+        return authenticated(authService.createSessionForUser(
                 user.getId(),
                 request.installationId(),
                 request.deviceName()
         ));
+    }
+
+    private OAuthCompleteResponse authenticated(AuthSessionResponse session) {
+        return OAuthCompleteResponse.from(false, null, null, OAuthCompleteResponse.Session.from(
+                session.accessToken(), session.refreshToken(), session.tokenType(),
+                session.accessTokenExpiresInSeconds(), session.refreshTokenExpiresAt(), session.installationId(),
+                OAuthCompleteResponse.User.from(session.user().id(), session.user().email(),
+                        session.user().username(), session.user().roles())));
     }
 
     private OAuthProfile authorize(

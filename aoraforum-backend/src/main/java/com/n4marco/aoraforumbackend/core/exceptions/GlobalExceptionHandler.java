@@ -1,8 +1,10 @@
 package com.n4marco.aoraforumbackend.core.exceptions;
 
+import com.n4marco.aoraforumbackend.core.dto.ApiErrorResponse;
+import com.n4marco.aoraforumbackend.integration.media.validation.ValidImage;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
-import java.sql.SQLException;
-
+import jakarta.validation.ConstraintViolationException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
@@ -13,11 +15,9 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import jakarta.validation.ConstraintViolationException;
-import lombok.extern.slf4j.Slf4j;
+import java.sql.SQLException;
 
 @Slf4j
 @RestControllerAdvice
@@ -33,7 +33,7 @@ public class GlobalExceptionHandler {
 
         log.warn("Không tìm thấy tài nguyên: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(ApiErrorResponse.of(
+                .body(ApiErrorResponse.from(
                         HttpStatus.NOT_FOUND,
                         errorCode,
                         "Không tìm thấy nội dung bạn yêu cầu."
@@ -45,7 +45,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
         log.warn("Xác thực dữ liệu thất bại: violations={}", ex.getErrorCount());
 
-        return ResponseEntity.badRequest().body(ApiErrorResponse.of(
+        return ResponseEntity.badRequest().body(ApiErrorResponse.from(
                 HttpStatus.BAD_REQUEST,
                 "ERR_VALIDATION_FAILED",
                 "Một số thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại."
@@ -55,11 +55,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
         log.warn("Vi phạm ràng buộc: {}", ex.getMessage());
+        boolean invalidImage = ex.getConstraintViolations().stream().anyMatch(violation ->
+                violation.getConstraintDescriptor().getAnnotation().annotationType() == ValidImage.class);
         return ResponseEntity.badRequest()
-                .body(ApiErrorResponse.of(
+                .body(ApiErrorResponse.from(
                     HttpStatus.BAD_REQUEST,
-                    "ERR_CONSTRAINT_VIOLATION",
-                    "Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại."
+                    invalidImage ? "ERR_MEDIA_INVALID_IMAGE" : "ERR_CONSTRAINT_VIOLATION",
+                    invalidImage ? "Ảnh phải là JPEG, PNG hoặc WebP và không vượt quá 5 MB."
+                            : "Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại."
                 ));
     }
 
@@ -67,7 +70,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         log.warn("Sai kiểu tham số: name={}", ex.getName());
         return ResponseEntity.badRequest()
-                .body(ApiErrorResponse.of(
+                .body(ApiErrorResponse.from(
                     HttpStatus.BAD_REQUEST,
                     "ERR_TYPE_MISMATCH",
                     "Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại."
@@ -79,7 +82,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleBadRequest(BadRequestException ex) {
         log.warn("Yêu cầu không hợp lệ: {}", ex.getMessage());
         return ResponseEntity.badRequest()
-                .body(ApiErrorResponse.of(
+                .body(ApiErrorResponse.from(
                     HttpStatus.BAD_REQUEST,
                     "ERR_BAD_REQUEST",
                     "Không thể xử lý yêu cầu. Vui lòng kiểm tra và thử lại."
@@ -90,7 +93,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
         log.warn("Dữ liệu yêu cầu không hợp lệ: {}", ex.getMessage());
         return ResponseEntity.badRequest()
-                .body(ApiErrorResponse.of(
+                .body(ApiErrorResponse.from(
                     HttpStatus.BAD_REQUEST,
                     "ERR_BAD_REQUEST",
                     "Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại."
@@ -102,7 +105,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleDuplicateKey(DuplicateKeyException ex) {
         log.warn("Vi phạm unique key", ex);
         return ResponseEntity.status(HttpStatus.CONFLICT)
-            .body(ApiErrorResponse.of(
+            .body(ApiErrorResponse.from(
                 HttpStatus.CONFLICT,
                 "ERR_DUPLICATE_RESOURCE",
                 "Thông tin này đã tồn tại. Vui lòng sử dụng thông tin khác."
@@ -116,7 +119,7 @@ public class GlobalExceptionHandler {
         if (UNIQUE_VIOLATION_SQL_STATE.equals(sqlState)) {
             log.warn("Vi phạm unique với SQL state {}", sqlState);
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiErrorResponse.of(
+                .body(ApiErrorResponse.from(
                     HttpStatus.CONFLICT,
                     "ERR_DUPLICATE_RESOURCE",
                     "Thông tin này đã tồn tại. Vui lòng sử dụng thông tin khác."
@@ -125,7 +128,7 @@ public class GlobalExceptionHandler {
 
         log.warn("Vi phạm toàn vẹn dữ liệu: sqlState={} message={}", sqlState, ex.getMostSpecificCause().getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiErrorResponse.of(
+                .body(ApiErrorResponse.from(
                     HttpStatus.CONFLICT,
                     "ERR_DATA_INTEGRITY_VIOLATION",
                     "Không thể lưu thay đổi do thông tin đang xung đột. Vui lòng thử lại."
@@ -139,7 +142,7 @@ public class GlobalExceptionHandler {
         if (ex.getRetryAfterSeconds() != null) {
             response.header(HttpHeaders.RETRY_AFTER, ex.getRetryAfterSeconds().toString());
         }
-        return response.body(ApiErrorResponse.of(
+        return response.body(ApiErrorResponse.from(
                 ex.getStatus(),
                 ex.getErrorCode(),
                 ex.getMessage()
@@ -151,7 +154,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleAuthentication(AuthenticationException ex) {
         log.warn("Lỗi xác thực ngoài security filter chain: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-            .body(ApiErrorResponse.of(
+            .body(ApiErrorResponse.from(
                 HttpStatus.UNAUTHORIZED,
                 "ERR_UNAUTHORIZED",
                 "Cần đăng nhập để truy cập tài nguyên này."
@@ -163,7 +166,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleAccessDenied(AccessDeniedException ex) {
         log.warn("Từ chối truy cập ngoài security filter chain: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-            .body(ApiErrorResponse.of(
+            .body(ApiErrorResponse.from(
                 HttpStatus.FORBIDDEN,
                 "ERR_ACCESS_DENIED",
                 "Không có quyền truy cập tài nguyên này."
@@ -175,7 +178,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleGeneral(Exception ex) {
         log.error("Lỗi chưa được xử lý", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiErrorResponse.of(
+                .body(ApiErrorResponse.from(
                         HttpStatus.INTERNAL_SERVER_ERROR,
                         "ERR_INTERNAL_SERVER_ERROR",
                         "Hệ thống đang gặp sự cố. Vui lòng thử lại sau."

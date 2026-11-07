@@ -1,8 +1,5 @@
-// Đăng nhập Google native trên Android và hoàn tất đăng nhập hoặc liên kết tại backend.
 import GoogleSignIn from '../../modules/google-sign-in'
-
 import type { OAuthCompleteResponse, OAuthProvider } from '@/types/auth'
-
 import { authApi, AuthFlowError } from './authApi'
 import { authTokenVault } from './authTokenVault'
 

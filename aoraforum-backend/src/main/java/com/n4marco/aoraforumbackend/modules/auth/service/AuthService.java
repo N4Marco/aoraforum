@@ -2,10 +2,9 @@ package com.n4marco.aoraforumbackend.modules.auth.service;
 
 import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
 import com.n4marco.aoraforumbackend.core.security.JwtTokenProvider;
-import com.n4marco.aoraforumbackend.core.services.mail.EmailPolicy;
-import com.n4marco.aoraforumbackend.core.services.security.OpaqueTokenService;
+import com.n4marco.aoraforumbackend.integration.mail.validation.EmailPolicy;
+import com.n4marco.aoraforumbackend.core.service.security.OpaqueTokenService;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AuthSessionResponse;
-import com.n4marco.aoraforumbackend.modules.auth.dto.AuthUserResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.LoginRequest;
 import com.n4marco.aoraforumbackend.modules.auth.entity.AuthIdentity;
 import com.n4marco.aoraforumbackend.modules.auth.entity.AuthSession;
@@ -329,14 +328,14 @@ public class AuthService {
                 now
         );
 
-        return new AuthSessionResponse(
+        return AuthSessionResponse.from(
                 accessToken,
                 refreshToken,
                 TOKEN_TYPE,
                 jwtTokenProvider.getAccessTokenExpiresInSeconds(),
                 session.getIdleExpiresAt(),
                 session.getDevice().getInstallationId(),
-                new AuthUserResponse(
+                AuthSessionResponse.User.from(
                         user.getId(),
                         user.getEmail(),
                         user.getUsername(),

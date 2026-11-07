@@ -21,7 +21,6 @@ import type {
   RegistrationCompleteRequest,
   RegistrationStartRequest
 } from '@/types/auth'
-
 import { apiClient, rawApiClient } from './axios'
 
 export class AuthFlowError extends Error {
@@ -176,9 +175,15 @@ export const authApi = {
   }
 }
 
-// Chỉ các mã nghiệp vụ đã biết mới được chuyển thành nội dung hiển thị cho người dùng.
-// Không hiển thị trực tiếp error.message hoặc message tùy ý từ server.
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  ERR_PROFILE_USERNAME_TAKEN:
+    'Tên người dùng đã được sử dụng. Vui lòng chọn tên khác.',
+  ERR_PROFILE_USERNAME_COOLDOWN:
+    'Bạn chỉ có thể đổi tên người dùng một lần trong 30 ngày.',
+  ERR_MEDIA_INVALID_IMAGE:
+    'Ảnh đại diện phải là JPEG, PNG hoặc WebP và không vượt quá 5 MB.',
+  ERR_PROFILE_RATE_LIMITED:
+    'Bạn cập nhật quá nhanh. Vui lòng chờ một phút rồi thử lại.',
   ERR_AUTH_INVALID_CREDENTIALS: 'Email hoặc mật khẩu không chính xác.',
   ERR_AUTH_LOGIN_RATE_LIMITED:
     'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng chờ một lúc rồi thử lại.',
@@ -221,7 +226,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
     'Passkey chưa khả dụng trên thiết bị hoặc môi trường này.'
 }
 
-/** Chuyển lỗi kỹ thuật/API thành thông báo ngắn gọn và an toàn cho giao diện. */
+/** Chuyển lỗi kỹ thuật/API thành thông báo ngắn gọn cho giao diện. */
 export const getAuthErrorMessage = (error: unknown) => {
   if (error instanceof AuthFlowError) {
     return error.message
@@ -247,7 +252,7 @@ export const getAuthErrorMessage = (error: unknown) => {
   }
 
   if (error.response.status === 429) {
-    return 'Bạn thao tác quá nhanh. Vui lòng chờ một lúc rồi thử lại.'
+    return 'Thao tác quá nhanh. Vui lòng chờ một lúc rồi thử lại.'
   }
 
   if (error.response.status >= 500) {
