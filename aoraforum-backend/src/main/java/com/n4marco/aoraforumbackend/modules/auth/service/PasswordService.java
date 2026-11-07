@@ -1,11 +1,11 @@
 package com.n4marco.aoraforumbackend.modules.auth.service;
 
 import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
-import com.n4marco.aoraforumbackend.core.services.mail.EmailPolicy;
-import com.n4marco.aoraforumbackend.core.services.mail.OtpMailPurpose;
-import com.n4marco.aoraforumbackend.core.services.mail.OtpMailService;
-import com.n4marco.aoraforumbackend.core.services.otp.OtpChallengeService;
-import com.n4marco.aoraforumbackend.core.services.otp.OtpRateLimiter;
+import com.n4marco.aoraforumbackend.integration.mail.validation.EmailPolicy;
+import com.n4marco.aoraforumbackend.integration.mail.enums.OtpMailPurpose;
+import com.n4marco.aoraforumbackend.integration.mail.service.OtpMailService;
+import com.n4marco.aoraforumbackend.core.service.otp.OtpChallengeService;
+import com.n4marco.aoraforumbackend.core.service.otp.OtpRateLimiter;
 import com.n4marco.aoraforumbackend.modules.auth.dto.ChangePasswordRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OtpChallengeResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.PasswordResetCompleteRequest;
@@ -71,7 +71,7 @@ public class PasswordService {
             otpMailService.sendOtp(email, issuedOtp.otp(), OtpMailPurpose.RESET_PASSWORD, validMinutes);
         }
 
-        return new OtpChallengeResponse(
+        return OtpChallengeResponse.from(
                 issuedOtp.transactionToken(),
                 Duration.ofMillis(applicationProperties.auth().otpExpirationMs()).toSeconds(),
                 "Nếu email phù hợp với một tài khoản, mã xác minh đã được gửi."

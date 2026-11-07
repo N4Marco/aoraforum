@@ -59,6 +59,8 @@ public class SecurityConfig {
                         // Các endpoint này tự xác thực credential hoặc challenge trong request body.
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/login",
+                                "/api/v1/auth/account/restore/start",
+                                "/api/v1/auth/account/restore/complete",
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/logout",
                                 "/api/v1/auth/register/start",
@@ -85,7 +87,8 @@ public class SecurityConfig {
                                 "/api/v1/codes/**",
                                 "/api/v1/search/**",
                                 "/api/v1/banners/**",
-                                "/api/v1/game-versions/**"
+                                "/api/v1/game-versions/**",
+                                "/api/v1/profiles/public/*"
                         ).permitAll()
                         // Quyền quản trị lấy lại từ role assignment hiện hành.
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

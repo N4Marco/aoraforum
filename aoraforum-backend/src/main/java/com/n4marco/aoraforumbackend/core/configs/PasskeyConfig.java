@@ -1,6 +1,6 @@
 package com.n4marco.aoraforumbackend.core.configs;
 
-import com.n4marco.aoraforumbackend.core.services.passkey.PasskeyCredentialAdapter;
+import com.n4marco.aoraforumbackend.core.service.passkey.PasskeyCredentialAdapter;
 import com.yubico.webauthn.RelyingParty;
 import com.yubico.webauthn.data.RelyingPartyIdentity;
 import lombok.RequiredArgsConstructor;
