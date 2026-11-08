@@ -79,6 +79,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/views/**").permitAll()
                         // Endpoint GET công khai
                         .requestMatchers(HttpMethod.GET,
+                                "/api/v1/categories",
+                                "/api/v1/tags",
                                 "/api/v1/characters/**",
                                 "/api/v1/weapons/**",
                                 "/api/v1/echoes/**",

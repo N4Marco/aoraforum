@@ -54,4 +54,15 @@ public class RoleAssignment {
 
     @Column(name = "revoked_at")
     private Instant revokedAt;
+
+    public static RoleAssignment createGlobal(User user, Role role, User assignedBy, Instant now) {
+        RoleAssignment assignment = new RoleAssignment();
+        assignment.id = UUID.randomUUID();
+        assignment.user = user;
+        assignment.role = role;
+        assignment.assignedBy = assignedBy;
+        assignment.scopeType = RoleScopeType.GLOBAL;
+        assignment.validFrom = now;
+        return assignment;
+    }
 }

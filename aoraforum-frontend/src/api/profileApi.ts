@@ -1,26 +1,9 @@
-import type { AppRole } from '@/types/auth'
+import { File } from 'expo-file-system'
+import { fetch } from 'expo/fetch'
 
+import type { Profile, ProfileUpdate } from '@/types/profile'
+import { AuthFlowError } from './authApi'
 import { apiClient } from './axios'
-
-export interface Profile {
-  id: string
-  username: string
-  displayName: string
-  bio: string | null
-  avatarUrl: string | null
-  email: string | null
-  dateOfBirth: string | null
-  gender: 'MALE' | 'FEMALE' | 'OTHER' | 'UNDISCLOSED' | null
-  usernameChangedAt: string | null
-  roles: AppRole[]
-  providers: string[]
-  passkeyCount: number
-}
-
-export type ProfileUpdate = Pick<
-  Profile,
-  'username' | 'displayName' | 'bio' | 'dateOfBirth' | 'gender'
->
 
 export const profileApi = {
   async me(): Promise<Profile> {
@@ -30,19 +13,56 @@ export const profileApi = {
     return (await apiClient.put<Profile>('/profiles/me', request)).data
   },
   async uploadAvatar(uri: string, mime: string): Promise<Profile> {
+    let bytes: ArrayBuffer
+    try {
+      const file = new File(uri)
+      if (!file.exists || file.size === 0) {
+        throw new AuthFlowError(
+          'Không đọc được ảnh đã chọn. Vui lòng chọn lại ảnh.'
+        )
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        throw new AuthFlowError('Ảnh đại diện không được vượt quá 5 MB.')
+      }
+      bytes = await file.arrayBuffer()
+    } catch (error) {
+      if (error instanceof AuthFlowError) throw error
+      throw new AuthFlowError(
+        'Không đọc được ảnh đã chọn. Vui lòng chọn lại ảnh.'
+      )
+    }
     const { data: intent } = await apiClient.post<{
       id: string
       uploadUrl: string
-    }>('/profiles/me/avatar/start', { mime })
-    const local = await fetch(uri)
-    const blob = await local.blob()
-    const response = await fetch(intent.uploadUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': mime },
-      body: blob
+    }>('/profiles/me/avatar/start', {
+      mime
     })
-    if (!response.ok)
-      throw new Error('Không thể tải ảnh lên. Vui lòng thử lại.')
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 60_000)
+    try {
+      const response = await fetch(intent.uploadUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': mime
+        },
+        body: bytes,
+        signal: controller.signal
+      })
+      if (!response.ok) {
+        throw new AuthFlowError(
+          response.status === 403
+            ? 'Liên kết tải ảnh bị từ chối hoặc đã hết hạn. Vui lòng chọn lại ảnh và thử lại.'
+            : 'Không thể tải ảnh lên. Vui lòng thử lại.'
+        )
+      }
+    } catch (error) {
+      if (error instanceof AuthFlowError) throw error
+      throw new AuthFlowError(
+        'Không thể tải ảnh lên. Vui lòng kiểm tra kết nối mạng và thử lại.'
+      )
+    } finally {
+      clearTimeout(timeout)
+    }
     return (
       await apiClient.post<Profile>(`/profiles/me/avatar/${intent.id}/finalize`)
     ).data

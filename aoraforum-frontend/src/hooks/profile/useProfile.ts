@@ -2,8 +2,9 @@ import { useCallback, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 
 import { getAuthErrorMessage } from '@/api/authApi'
-import { profileApi, type Profile } from '@/api/profileApi'
+import { profileApi } from '@/api/profileApi'
 import { useAuthStore } from '@/store/authStore'
+import type { Profile } from '@/types/profile'
 
 export function syncProfileUser(profile: Profile) {
   const current = useAuthStore.getState()
