@@ -1,5 +1,3 @@
-import RefreshScrollView from '@/components/RefreshScrollView'
-import { useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -7,88 +5,40 @@ import {
   TextInput,
   View
 } from 'react-native'
-import { Link, useRouter } from 'expo-router'
+import { Link } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { authApi, getAuthErrorMessage } from '@/api/authApi'
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+import RefreshScrollView from '@/components/RefreshScrollView'
+import useForgotPassword from '@/hooks/auth/useForgotPassword'
 
 export default function ForgotPasswordScreen() {
-  const router = useRouter()
-  const [email, setEmail] = useState('')
-  const [transactionToken, setTransactionToken] = useState<string | null>(null)
-  const [otp, setOtp] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isComplete, setIsComplete] = useState(false)
-
-  const sendOtp = async () => {
-    const normalizedEmail = email.trim()
-    if (!EMAIL_PATTERN.test(normalizedEmail) || normalizedEmail.length > 320) {
-      setError('Vui lòng nhập email hợp lệ.')
-      return
-    }
-
-    setIsSubmitting(true)
-    setError(null)
-    try {
-      const response = await authApi.forgotPassword({ email: normalizedEmail })
-      setTransactionToken(response.transactionToken)
-    } catch (requestError) {
-      setError(getAuthErrorMessage(requestError))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  const resetPassword = async () => {
-    if (!transactionToken) {
-      return
-    }
-    if (!/^\d{6}$/.test(otp)) {
-      setError('Mã xác minh gồm 6 chữ số.')
-      return
-    }
-    if (
-      newPassword.length < 8 ||
-      !/\p{L}/u.test(newPassword) ||
-      !/\d/.test(newPassword)
-    ) {
-      setError('Mật khẩu cần có ít nhất 8 ký tự, gồm chữ và số.')
-      return
-    }
-    if (newPassword !== confirmPassword) {
-      setError('Mật khẩu nhập lại chưa khớp.')
-      return
-    }
-
-    setIsSubmitting(true)
-    setError(null)
-    try {
-      await authApi.resetPassword({
-        transactionToken,
-        otp,
-        newPassword
-      })
-      setNewPassword('')
-      setConfirmPassword('')
-      setIsComplete(true)
-    } catch (requestError) {
-      setError(getAuthErrorMessage(requestError))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
+  const {
+    router,
+    email,
+    setEmail,
+    transactionToken,
+    otp,
+    setOtp,
+    newPassword,
+    setNewPassword,
+    confirmPassword,
+    setConfirmPassword,
+    error,
+    setError,
+    isSubmitting,
+    isComplete,
+    sendOtp,
+    resetPassword
+  } = useForgotPassword()
   return (
     <SafeAreaView className='flex-1 bg-primary'>
       <View className='flex-1'>
         <RefreshScrollView
           refreshDisabled={isSubmitting}
-          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: 'center'
+          }}
           keyboardShouldPersistTaps='handled'
         >
           <View className='px-6 py-10'>
