@@ -13,18 +13,14 @@ public class PasswordPolicy {
     private static final int MAX_BCRYPT_BYTES = 72;
 
     public void validate(String password) {
-        boolean hasLetter = password.codePoints().anyMatch(Character::isLetter);
-        boolean hasDigit = password.codePoints().anyMatch(Character::isDigit);
         int utf8Bytes = password.getBytes(StandardCharsets.UTF_8).length;
 
         if (password.length() < MIN_CHARACTERS
-                || utf8Bytes > MAX_BCRYPT_BYTES
-                || !hasLetter
-                || !hasDigit) {
+                || utf8Bytes > MAX_BCRYPT_BYTES) {
             throw new AuthException(
                     HttpStatus.BAD_REQUEST,
                     "ERR_AUTH_WEAK_PASSWORD",
-                    "Mật khẩu cần có ít nhất 8 ký tự, gồm cả chữ và số."
+                    "Mật khẩu cần có ít nhất 8 ký tự."
             );
         }
     }

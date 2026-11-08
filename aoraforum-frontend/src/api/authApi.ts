@@ -200,7 +200,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   ERR_AUTH_USERNAME_ALREADY_EXISTS:
     'Tên người dùng này đã được sử dụng. Vui lòng chọn tên khác.',
   ERR_AUTH_INVALID_USERNAME: 'Tên người dùng cần có từ 3 đến 50 ký tự.',
-  ERR_AUTH_WEAK_PASSWORD: 'Mật khẩu cần có ít nhất 8 ký tự, gồm chữ và số.',
+  ERR_AUTH_WEAK_PASSWORD: 'Mật khẩu cần có ít nhất 8 ký tự.',
   ERR_AUTH_INVALID_OTP:
     'Mã xác minh không đúng hoặc đã hết hạn. Vui lòng yêu cầu mã mới.',
   ERR_AUTH_OTP_RATE_LIMITED:

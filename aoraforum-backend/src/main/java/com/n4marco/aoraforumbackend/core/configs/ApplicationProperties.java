@@ -35,8 +35,20 @@ public record ApplicationProperties(
         Cors cors,
         @NotNull
         @Valid
-        R2 r2
+        R2 r2,
+        @NotNull
+        @Valid
+        SeedAdmin seedAdmin
 ) {
+
+    public record SeedAdmin(
+            @NotBlank
+            String email,
+            @NotBlank
+            String username,
+            @NotBlank
+            String password
+    ) {}
 
     public record Jwt(
             @NotBlank

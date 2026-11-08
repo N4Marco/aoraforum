@@ -8,7 +8,7 @@ import {
 
 import { getAuthErrorMessage } from '@/api/authApi'
 import { profileApi } from '@/api/profileApi'
-import { syncProfileUser } from '@/hooks/useProfile'
+import { syncProfileUser } from '@/hooks/profile/useProfile'
 import { useAuthStore } from '@/store/authStore'
 
 interface Props extends ScrollViewProps {
@@ -39,7 +39,12 @@ export default function RefreshScrollView({
   return (
     <ScrollView
       {...props}
-      contentContainerStyle={[{ flexGrow: 1 }, contentContainerStyle]}
+      contentContainerStyle={[
+        {
+          flexGrow: 1
+        },
+        contentContainerStyle
+      ]}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}

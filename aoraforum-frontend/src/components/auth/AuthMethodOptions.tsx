@@ -1,5 +1,5 @@
-import { Ionicons } from '@expo/vector-icons'
 import { Pressable, Text, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 
 import { getPasskeyUnavailableReason } from '@/api/passkeyFlow'
 import type { OAuthProvider } from '@/types/auth'
@@ -39,7 +39,6 @@ export default function AuthMethodOptions({
       onPress: onPasskey
     }
   ]
-
   return (
     <View className='mt-6 gap-3'>
       <View className='flex-row items-center gap-3'>
@@ -56,7 +55,9 @@ export default function AuthMethodOptions({
           <Pressable
             key={option.key}
             accessibilityRole='button'
-            accessibilityState={{ disabled: isDisabled }}
+            accessibilityState={{
+              disabled: isDisabled
+            }}
             accessibilityHint={option.reason ?? undefined}
             disabled={isDisabled}
             onPress={option.onPress}
