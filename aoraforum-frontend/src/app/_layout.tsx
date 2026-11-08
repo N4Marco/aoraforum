@@ -72,6 +72,10 @@ const AuthLoadingOverlay = () => {
 export default function RootLayout() {
   const isAuthenticated =
     useAuthStore((state) => state.status) === 'authenticated'
+  const isAdmin = useAuthStore(
+    (state) =>
+      state.status === 'authenticated' && !!state.user?.roles.includes('ADMIN')
+  )
 
   return (
     <SafeAreaProvider>
@@ -79,6 +83,9 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name='index' />
         <Stack.Screen name='account-recovery' />
+        <Stack.Protected guard={isAdmin}>
+          <Stack.Screen name='taxonomy' />
+        </Stack.Protected>
         <Stack.Protected guard={!isAuthenticated}>
           <Stack.Screen name='(auth)' />
         </Stack.Protected>

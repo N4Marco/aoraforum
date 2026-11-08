@@ -1,206 +1,42 @@
-import RefreshScrollView from '@/components/RefreshScrollView'
-import { useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  Pressable,
-  Text,
-  TextInput,
-  View
-} from 'react-native'
-import { Link, useRouter } from 'expo-router'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { Link } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { AuthFlowError, getAuthErrorMessage } from '@/api/authApi'
-import { completeOAuthLink, runOAuthSignIn } from '@/api/oauthFlow'
-import { authenticateWithPasskey } from '@/api/passkeyFlow'
-import AuthMethodOptions from '@/components/AuthMethodOptions'
-import { useAuthStore } from '@/store/authStore'
-import type { OAuthProvider } from '@/types/auth'
-
-interface FormErrors {
-  email?: string
-  password?: string
-}
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-const validateForm = (email: string, password: string): FormErrors => {
-  const errors: FormErrors = {}
-  const normalizedEmail = email.trim()
-
-  if (!normalizedEmail) {
-    errors.email = 'Vui lòng nhập email.'
-  } else if (
-    normalizedEmail.length > 320 ||
-    !EMAIL_PATTERN.test(normalizedEmail)
-  ) {
-    errors.email = 'Email không đúng định dạng.'
-  }
-
-  if (!password) {
-    errors.password = 'Vui lòng nhập mật khẩu.'
-  }
-
-  return errors
-}
+import AuthMethodOptions from '@/components/auth/AuthMethodOptions'
+import OAuthLinkForm from '@/components/auth/OAuthLinkForm'
+import SignInForm from '@/components/auth/SignInForm'
+import RefreshScrollView from '@/components/RefreshScrollView'
+import useSignIn from '@/hooks/auth/useSignIn'
 
 export default function SignInScreen() {
-  const router = useRouter()
-  const status = useAuthStore((state) => state.status)
-  const storeError = useAuthStore((state) => state.error)
-  const signIn = useAuthStore((state) => state.signIn)
-  const acceptSession = useAuthStore((state) => state.acceptSession)
-  const clearStoreError = useAuthStore((state) => state.clearError)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [isPasswordVisible, setIsPasswordVisible] = useState(false)
-  const [errors, setErrors] = useState<FormErrors>({})
-  const [formError, setFormError] = useState<string | null>(null)
-  const [externalSubmitting, setExternalSubmitting] = useState<
-    OAuthProvider | 'passkey' | 'link' | null
-  >(null)
-  const [pendingLink, setPendingLink] = useState<{
-    provider: OAuthProvider
-    ticket: string
-    email: string
-  } | null>(null)
-  const [linkPassword, setLinkPassword] = useState('')
-  const isSubmitting = status === 'signing-in' || externalSubmitting !== null
-  const displayedError = formError ?? storeError
-
-  useEffect(() => {
-    if (status === 'authenticated') {
-      router.replace('/home')
-    }
-  }, [router, status])
-
-  const resetError = (field: keyof FormErrors) => {
-    setErrors((currentErrors) => ({ ...currentErrors, [field]: undefined }))
-    setFormError(null)
-    clearStoreError()
-  }
-
-  const handleSubmit = async () => {
-    if (isSubmitting) {
-      return
-    }
-
-    const nextErrors = validateForm(email, password)
-    setErrors(nextErrors)
-    setFormError(null)
-    clearStoreError()
-
-    if (Object.keys(nextErrors).length > 0) {
-      return
-    }
-
-    try {
-      const signedIn = await signIn({
-        email: email.trim(),
-        password
-      })
-
-      if (signedIn) {
-        router.replace('/home')
-      }
-    } catch (error) {
-      setFormError(getAuthErrorMessage(error))
-    }
-  }
-
-  const handleOAuth = async (provider: OAuthProvider) => {
-    if (isSubmitting) {
-      return
-    }
-
-    setExternalSubmitting(provider)
-    setFormError(null)
-    setPendingLink(null)
-    setLinkPassword('')
-
-    try {
-      const response = await runOAuthSignIn(provider)
-      if (response.linkRequired) {
-        if (!response.linkTicket || !response.email) {
-          throw new AuthFlowError(
-            'Không thể xác minh đăng nhập. Vui lòng thử lại.'
-          )
-        }
-        setPendingLink({
-          provider,
-          ticket: response.linkTicket,
-          email: response.email
-        })
-        return
-      }
-
-      if (!response.session || !(await acceptSession(response.session))) {
-        throw new AuthFlowError(
-          'Không thể hoàn tất đăng nhập. Vui lòng thử lại.'
-        )
-      }
-      router.replace('/home')
-    } catch (error) {
-      setFormError(getAuthErrorMessage(error))
-    } finally {
-      setExternalSubmitting(null)
-    }
-  }
-
-  const handleOAuthLink = async () => {
-    if (!pendingLink || !linkPassword || isSubmitting) {
-      return
-    }
-
-    setExternalSubmitting('link')
-    setFormError(null)
-    try {
-      const response = await completeOAuthLink(
-        pendingLink.provider,
-        pendingLink.ticket,
-        linkPassword
-      )
-      if (!response.session || !(await acceptSession(response.session))) {
-        throw new AuthFlowError(
-          'Không thể hoàn tất đăng nhập. Vui lòng thử lại.'
-        )
-      }
-      router.replace('/home')
-    } catch (error) {
-      setFormError(getAuthErrorMessage(error))
-    } finally {
-      setExternalSubmitting(null)
-    }
-  }
-
-  const handlePasskey = async () => {
-    if (isSubmitting) {
-      return
-    }
-
-    setExternalSubmitting('passkey')
-    setFormError(null)
-    try {
-      const session = await authenticateWithPasskey()
-      if (!(await acceptSession(session))) {
-        throw new AuthFlowError(
-          'Không thể hoàn tất đăng nhập. Vui lòng thử lại.'
-        )
-      }
-      router.replace('/home')
-    } catch (error) {
-      setFormError(getAuthErrorMessage(error))
-    } finally {
-      setExternalSubmitting(null)
-    }
-  }
-
+  const {
+    email,
+    setEmail,
+    password,
+    setPassword,
+    isPasswordVisible,
+    setIsPasswordVisible,
+    errors,
+    pendingLink,
+    linkPassword,
+    setLinkPassword,
+    isSubmitting,
+    displayedError,
+    resetError,
+    handleSubmit,
+    handleOAuth,
+    handleOAuthLink,
+    handlePasskey
+  } = useSignIn()
   return (
     <SafeAreaView className='flex-1 bg-primary'>
       <View className='flex-1'>
         <RefreshScrollView
           refreshDisabled={isSubmitting}
-          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: 'center'
+          }}
           keyboardShouldPersistTaps='handled'
           showsVerticalScrollIndicator={false}
         >
@@ -215,130 +51,34 @@ export default function SignInScreen() {
               </Text>
             </View>
 
-            <View className='gap-5'>
-              <View>
-                <Text className='mb-2 font-pmedium text-sm text-white'>
-                  Email
-                </Text>
-                <TextInput
-                  value={email}
-                  onChangeText={(value) => {
-                    setEmail(value)
-                    resetError('email')
-                  }}
-                  editable={!isSubmitting}
-                  autoCapitalize='none'
-                  autoComplete='email'
-                  autoCorrect={false}
-                  keyboardType='email-address'
-                  maxLength={320}
-                  placeholder='ban@example.com'
-                  placeholderTextColor='#74748A'
-                  returnKeyType='next'
-                  textContentType='emailAddress'
-                  className={`h-14 rounded-2xl border bg-black-100 px-4 font-pregular text-base text-white ${
-                    errors.email ? 'border-red-500' : 'border-black-200'
-                  }`}
-                />
-                {errors.email ? (
-                  <Text className='mt-2 font-pregular text-xs text-red-400'>
-                    {errors.email}
-                  </Text>
-                ) : null}
-              </View>
-
-              <View>
-                <Text className='mb-2 font-pmedium text-sm text-white'>
-                  Mật khẩu
-                </Text>
-                <View
-                  className={`h-14 flex-row items-center rounded-2xl border bg-black-100 ${
-                    errors.password ? 'border-red-500' : 'border-black-200'
-                  }`}
-                >
-                  <TextInput
-                    value={password}
-                    onChangeText={(value) => {
-                      setPassword(value)
-                      resetError('password')
-                    }}
-                    editable={!isSubmitting}
-                    autoCapitalize='none'
-                    autoComplete='current-password'
-                    autoCorrect={false}
-                    maxLength={72}
-                    placeholder='Nhập mật khẩu'
-                    placeholderTextColor='#74748A'
-                    returnKeyType='done'
-                    secureTextEntry={!isPasswordVisible}
-                    textContentType='password'
-                    onSubmitEditing={() => void handleSubmit()}
-                    className='h-full flex-1 px-4 font-pregular text-base text-white'
-                  />
-                  <Pressable
-                    accessibilityRole='button'
-                    accessibilityLabel={
-                      isPasswordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'
-                    }
-                    disabled={isSubmitting}
-                    hitSlop={8}
-                    onPress={() => setIsPasswordVisible((current) => !current)}
-                    className='h-full justify-center px-4'
-                  >
-                    <Text className='font-pmedium text-xs text-secondary'>
-                      {isPasswordVisible ? 'Ẩn' : 'Hiện'}
-                    </Text>
-                  </Pressable>
-                </View>
-                {errors.password ? (
-                  <Text className='mt-2 font-pregular text-xs text-red-400'>
-                    {errors.password}
-                  </Text>
-                ) : null}
-
-                <Link href='/forgot-password' asChild>
-                  <Pressable
-                    accessibilityRole='link'
-                    disabled={isSubmitting}
-                    className='mt-3 self-end py-1'
-                  >
-                    <Text className='font-pmedium text-sm text-secondary'>
-                      Quên mật khẩu?
-                    </Text>
-                  </Pressable>
-                </Link>
-              </View>
-            </View>
+            <SignInForm
+              email={email}
+              password={password}
+              errors={errors}
+              disabled={isSubmitting}
+              isPasswordVisible={isPasswordVisible}
+              onEmailChange={(value) => {
+                setEmail(value)
+                resetError('email')
+              }}
+              onPasswordChange={(value) => {
+                setPassword(value)
+                resetError('password')
+              }}
+              onTogglePassword={() =>
+                setIsPasswordVisible((current) => !current)
+              }
+              onSubmit={() => void handleSubmit()}
+            />
 
             {pendingLink ? (
-              <View className='mt-5 rounded-2xl border border-secondary/40 bg-black-100 p-4'>
-                <Text className='font-pmedium text-sm leading-5 text-white'>
-                  Email {pendingLink.email} đã có tài khoản. Nhập mật khẩu hiện
-                  tại để liên kết an toàn.
-                </Text>
-                <TextInput
-                  value={linkPassword}
-                  onChangeText={setLinkPassword}
-                  editable={!isSubmitting}
-                  autoCapitalize='none'
-                  autoComplete='current-password'
-                  maxLength={72}
-                  placeholder='Mật khẩu hiện tại'
-                  placeholderTextColor='#74748A'
-                  secureTextEntry
-                  className='mt-4 h-12 rounded-xl border border-black-200 bg-primary px-4 font-pregular text-white'
-                />
-                <Pressable
-                  accessibilityRole='button'
-                  disabled={!linkPassword || isSubmitting}
-                  onPress={() => void handleOAuthLink()}
-                  className='mt-3 h-12 items-center justify-center rounded-xl bg-secondary'
-                >
-                  <Text className='font-pbold text-sm text-primary'>
-                    Xác nhận liên kết
-                  </Text>
-                </Pressable>
-              </View>
+              <OAuthLinkForm
+                email={pendingLink.email}
+                password={linkPassword}
+                disabled={isSubmitting}
+                onPasswordChange={setLinkPassword}
+                onSubmit={() => void handleOAuthLink()}
+              />
             ) : null}
 
             {displayedError ? (
@@ -356,9 +96,7 @@ export default function SignInScreen() {
               accessibilityRole='button'
               disabled={isSubmitting}
               onPress={() => void handleSubmit()}
-              className={`mt-7 h-14 items-center justify-center rounded-2xl ${
-                isSubmitting ? 'bg-secondary/60' : 'bg-secondary'
-              }`}
+              className={`mt-7 h-14 items-center justify-center rounded-2xl ${isSubmitting ? 'bg-secondary/60' : 'bg-secondary'}`}
             >
               {isSubmitting ? (
                 <ActivityIndicator color='#161622' />

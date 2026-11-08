@@ -1,120 +1,39 @@
-import RefreshScrollView from '@/components/RefreshScrollView'
-import { useState } from 'react'
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   Text,
   TextInput,
   View
 } from 'react-native'
-import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { authApi, getAuthErrorMessage } from '@/api/authApi'
-import { linkOAuthToCurrentAccount } from '@/api/oauthFlow'
-import { addPasskeyToCurrentAccount } from '@/api/passkeyFlow'
-import AuthMethodOptions from '@/components/AuthMethodOptions'
-import AccountSessions, {
-  useAccountSessions
-} from '@/components/profile/AccountSessions'
-import useProfile from '@/hooks/useProfile'
-import { useAuthStore } from '@/store/authStore'
-import type { OAuthProvider } from '@/types/auth'
+import AuthMethodOptions from '@/components/auth/AuthMethodOptions'
+import AccountSessions from '@/components/auth/AccountSessions'
+import RefreshScrollView from '@/components/RefreshScrollView'
+import useAccountSecurity from '@/hooks/auth/useAccountSecurity'
+import ConfirmationModal from '@/components/ConfirmationModal'
+import useConfirmation from '@/hooks/useConfirmation'
 
 export default function SecurityScreen() {
-  const router = useRouter()
-  const accountSessions = useAccountSessions()
-  const { profile, reload: reloadProfile } = useProfile()
-  const clearLocalSession = useAuthStore((state) => state.clearLocalSession)
-  const [currentPassword, setCurrentPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const changePassword = async () => {
-    if (
-      newPassword.length < 8 ||
-      !/\p{L}/u.test(newPassword) ||
-      !/\d/.test(newPassword)
-    ) {
-      setError('Mật khẩu mới cần có ít nhất 8 ký tự, gồm chữ và số.')
-      return
-    }
-    if (newPassword !== confirmPassword) {
-      setError('Mật khẩu nhập lại chưa khớp.')
-      return
-    }
-
-    setIsSubmitting(true)
-    setError(null)
-    try {
-      await authApi.changePassword({
-        currentPassword: currentPassword || undefined,
-        newPassword
-      })
-      await clearLocalSession()
-      Alert.alert(
-        'Đã cập nhật mật khẩu',
-        'Các phiên đăng nhập đã được kết thúc. Vui lòng đăng nhập lại.'
-      )
-      router.replace('/sign-in')
-    } catch (requestError) {
-      setError(getAuthErrorMessage(requestError))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  const addPasskey = async () => {
-    setIsSubmitting(true)
-    setError(null)
-    try {
-      await addPasskeyToCurrentAccount()
-      await reloadProfile()
-      Alert.alert(
-        'Đã thêm passkey',
-        'Bạn có thể dùng passkey ở lần đăng nhập sau.'
-      )
-    } catch (requestError) {
-      setError(getAuthErrorMessage(requestError))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  const linkOAuth = async (provider: OAuthProvider) => {
-    setIsSubmitting(true)
-    setError(null)
-    try {
-      await linkOAuthToCurrentAccount(provider)
-      await reloadProfile()
-      Alert.alert(
-        'Đã liên kết tài khoản',
-        'Bạn có thể đăng nhập bằng Google ở lần sau.'
-      )
-    } catch (requestError) {
-      setError(getAuthErrorMessage(requestError))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  const logoutEverywhere = async () => {
-    setIsSubmitting(true)
-    setError(null)
-    try {
-      await authApi.logoutAll()
-      await clearLocalSession()
-      router.replace('/sign-in')
-    } catch (requestError) {
-      setError(getAuthErrorMessage(requestError))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
+  const { requestConfirmation, confirmationProps } = useConfirmation()
+  const {
+    router,
+    accountSessions,
+    profile,
+    reloadProfile,
+    currentPassword,
+    setCurrentPassword,
+    newPassword,
+    setNewPassword,
+    confirmPassword,
+    setConfirmPassword,
+    error,
+    isSubmitting,
+    changePassword,
+    addPasskey,
+    linkOAuth,
+    logoutEverywhere
+  } = useAccountSecurity()
   return (
     <SafeAreaView className='flex-1 bg-primary'>
       <View className='flex-1'>
@@ -123,7 +42,10 @@ export default function SecurityScreen() {
           onRefresh={async () => {
             await Promise.all([accountSessions.reload(), reloadProfile()])
           }}
-          contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 40 }}
+          contentContainerStyle={{
+            paddingHorizontal: 24,
+            paddingVertical: 40
+          }}
           keyboardShouldPersistTaps='handled'
         >
           <Pressable
@@ -230,18 +152,13 @@ export default function SecurityScreen() {
             accessibilityRole='button'
             disabled={isSubmitting}
             onPress={() =>
-              Alert.alert(
-                'Đăng xuất trên mọi thiết bị',
-                'Tất cả phiên đăng nhập hiện tại sẽ kết thúc.',
-                [
-                  { text: 'Hủy', style: 'cancel' },
-                  {
-                    text: 'Đăng xuất tất cả',
-                    style: 'destructive',
-                    onPress: () => void logoutEverywhere()
-                  }
-                ]
-              )
+              requestConfirmation({
+                title: 'Đăng xuất trên mọi thiết bị?',
+                message: 'Tất cả phiên đăng nhập hiện tại sẽ kết thúc.',
+                confirmLabel: 'Đăng xuất tất cả',
+                destructive: true,
+                onConfirm: logoutEverywhere
+              })
             }
             className='mt-7 h-14 items-center justify-center rounded-2xl border border-red-500/60'
           >
@@ -255,7 +172,9 @@ export default function SecurityScreen() {
             onPress={() =>
               router.push({
                 pathname: '/account-recovery',
-                params: { mode: 'delete' }
+                params: {
+                  mode: 'delete'
+                }
               })
             }
             className='mt-5 items-center p-4'
@@ -266,6 +185,7 @@ export default function SecurityScreen() {
           </Pressable>
         </RefreshScrollView>
       </View>
+      <ConfirmationModal {...confirmationProps} />
     </SafeAreaView>
   )
 }

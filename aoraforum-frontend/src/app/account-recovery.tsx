@@ -1,94 +1,33 @@
-import { useState } from 'react'
-import { Alert, Pressable, Text, TextInput, View } from 'react-native'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { Pressable, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-
 import { Ionicons } from '@expo/vector-icons'
 
-import { getAuthErrorMessage } from '@/api/authApi'
-import { authTokenVault } from '@/api/authTokenVault'
-import { apiClient, rawApiClient } from '@/api/axios'
 import RefreshScrollView from '@/components/RefreshScrollView'
-import { useAuthStore } from '@/store/authStore'
-import type { AuthSessionResponse, OtpChallengeResponse } from '@/types/auth'
+import useAccountRecovery from '@/hooks/auth/useAccountRecovery'
 
 export default function AccountRecoveryScreen() {
-  const { mode } = useLocalSearchParams<{ mode?: string }>()
-  const router = useRouter()
-  const status = useAuthStore((state) => state.status)
-  const deletion = mode === 'delete' && status === 'authenticated'
-  const [email, setEmail] = useState('')
-  const [token, setToken] = useState<string | null>(null)
-  const [otp, setOtp] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const send = async () => {
-    if (!deletion && !email.trim()) {
-      setError('Vui lòng nhập email tài khoản.')
-      return
-    }
-    setBusy(true)
-    setError(null)
-    try {
-      const response = deletion
-        ? await apiClient.post<OtpChallengeResponse>(
-            '/auth/account/delete/start'
-          )
-        : await rawApiClient.post<OtpChallengeResponse>(
-            '/auth/account/restore/start',
-            { email: email.trim() }
-          )
-      setToken(response.data.transactionToken)
-      setOtp('')
-      Alert.alert('Kiểm tra email', response.data.message)
-    } catch (failure) {
-      setError(getAuthErrorMessage(failure))
-    } finally {
-      setBusy(false)
-    }
-  }
-  const complete = async () => {
-    if (!/^\d{6}$/.test(otp)) {
-      setError('Vui lòng nhập mã xác minh gồm 6 chữ số.')
-      return
-    }
-    setBusy(true)
-    setError(null)
-    try {
-      if (deletion) {
-        await apiClient.post('/auth/account/delete/complete', {
-          transactionToken: token,
-          otp
-        })
-        await useAuthStore.getState().clearLocalSession()
-        Alert.alert(
-          'Đã ghi nhận yêu cầu',
-          'Bạn có 30 ngày để khôi phục trước khi tài khoản được xóa.'
-        )
-        router.replace('/sign-in')
-      } else {
-        const installationId = await authTokenVault.getInstallationId()
-        const { data } = await rawApiClient.post<AuthSessionResponse>(
-          '/auth/account/restore/complete',
-          { transactionToken: token, otp, installationId }
-        )
-        if (await useAuthStore.getState().acceptSession(data)) {
-          Alert.alert('Đã khôi phục tài khoản')
-          router.replace('/profile')
-        }
-      }
-    } catch (failure) {
-      setError(getAuthErrorMessage(failure))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const {
+    router,
+    deletion,
+    email,
+    setEmail,
+    token,
+    setToken,
+    otp,
+    setOtp,
+    busy,
+    error,
+    send,
+    complete
+  } = useAccountRecovery()
   return (
     <SafeAreaView className='flex-1 bg-primary'>
       <RefreshScrollView
         refreshDisabled={busy}
         keyboardShouldPersistTaps='handled'
-        contentContainerStyle={{ padding: 24 }}
+        contentContainerStyle={{
+          padding: 24
+        }}
       >
         <Pressable
           accessibilityRole='button'
