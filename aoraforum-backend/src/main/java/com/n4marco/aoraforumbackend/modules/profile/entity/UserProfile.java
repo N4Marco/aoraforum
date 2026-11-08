@@ -54,7 +54,6 @@ public class UserProfile {
     public static UserProfile create(User user) {
         UserProfile profile = new UserProfile();
         profile.user = user;
-        profile.userId = user.getId();
         profile.displayName = user.getUsername();
         return profile;
     }
