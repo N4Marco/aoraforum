@@ -8,6 +8,8 @@ import java.util.UUID;
 
 public interface TagRepository extends JpaRepository<TagEntity, UUID> {
     
-    List<TagEntity> findAllByOrderBySortOrderAsc();
+    List<TagEntity> findAllByOrderByCreatedAtAscIdAsc();
+
+    boolean existsByGroup_Id(UUID groupId);
 }
 

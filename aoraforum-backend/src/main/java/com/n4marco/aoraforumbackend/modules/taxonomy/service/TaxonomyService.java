@@ -14,10 +14,12 @@ import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TransferCategoryRequest
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TransferCategoryResponse;
 import com.n4marco.aoraforumbackend.modules.taxonomy.entity.CategoryEntity;
 import com.n4marco.aoraforumbackend.modules.taxonomy.entity.TagEntity;
+import com.n4marco.aoraforumbackend.modules.taxonomy.entity.TagGroupEntity;
 import com.n4marco.aoraforumbackend.modules.taxonomy.enums.SortDirection;
 import com.n4marco.aoraforumbackend.modules.taxonomy.enums.TaxonomyStatus;
 import com.n4marco.aoraforumbackend.modules.taxonomy.repository.CategoryRepository;
 import com.n4marco.aoraforumbackend.modules.taxonomy.repository.TagRepository;
+import com.n4marco.aoraforumbackend.modules.taxonomy.repository.TagGroupRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -37,6 +39,7 @@ public class TaxonomyService {
 
     private final CategoryRepository categories;
     private final TagRepository tags;
+    private final TagGroupRepository tagGroups;
     private final AuditLogRepository audits;
     private final PostCategoryAssignmentRepository posts;
 
@@ -47,7 +50,7 @@ public class TaxonomyService {
     }
 
     public List<TagResponse> tags() {
-        return tags.findAllByOrderBySortOrderAsc().stream()
+        return tags.findAllByOrderByCreatedAtAscIdAsc().stream()
                 .map(TagResponse::from)
                 .toList();
     }
@@ -60,9 +63,9 @@ public class TaxonomyService {
     }
 
     public void assertTagInteractive(UUID id) {
-        if (requireTag(id).getStatus() == TaxonomyStatus.ARCHIVED) {
+        if (!requireTag(id).isInteractive()) {
             throw new AuthException(HttpStatus.CONFLICT, "ERR_TAG_ARCHIVED",
-                    "Thẻ đã được lưu trữ, không thể gắn vào nội dung mới.");
+                    "Thẻ hoặc nhóm thẻ đã được lưu trữ, không thể gắn vào nội dung mới.");
         }
     }
 
@@ -175,37 +178,14 @@ public class TaxonomyService {
     public TagResponse saveTag(UUID id, TagRequest request, UUID actor) {
         boolean create = id == null;
         TagEntity entity = create ? TagEntity.create(UUID.randomUUID()) : requireTag(id);
-        if (tags.findAllByOrderBySortOrderAsc().stream().anyMatch(sibling ->
-                !sibling.getId().equals(entity.getId()) && sibling.getSortOrder() == request.sortOrder())) {
-            throw new AuthException(HttpStatus.CONFLICT, "ERR_TAXONOMY_ORDER_CONFLICT",
-                    "Thứ tự thẻ đã được sử dụng.");
-        }
+        TagGroupEntity group = tagGroups.findById(request.groupId())
+                .orElseThrow(() -> new ResourceNotFoundException("tagGroup", request.groupId().toString()));
         Map<String, Object> before = create ? null : snapshot(TagResponse.from(entity));
-        entity.update(request.name().trim(), request.slug(), request.status(), request.sortOrder());
+        entity.update(request.name().trim(), request.slug(), request.status(), group);
         tags.saveAndFlush(entity);
         TagResponse response = TagResponse.from(entity);
         audit(actor, create ? "tag:create" : "tag:update", "TAG", entity.getId(), before, snapshot(response));
         return response;
-    }
-
-    @Transactional
-    public List<TagResponse> reorderTag(UUID id, SortDirection direction, UUID actor) {
-        TagEntity entity = requireTag(id);
-        List<TagEntity> siblings = tags.findAllByOrderBySortOrderAsc();
-        int index = siblings.indexOf(entity);
-        int nextIndex = index + (direction == SortDirection.UP ? -1 : 1);
-        if (nextIndex >= 0 && nextIndex < siblings.size()) {
-            TagEntity neighbor = siblings.get(nextIndex);
-            Map<String, Object> before = snapshot(TagResponse.from(entity));
-            Map<String, Object> neighborBefore = snapshot(TagResponse.from(neighbor));
-            int previousOrder = entity.getSortOrder();
-            entity.changeOrder(neighbor.getSortOrder());
-            neighbor.changeOrder(previousOrder);
-            tags.flush();
-            audit(actor, "tag:reorder", "TAG", id, before, snapshot(TagResponse.from(entity)));
-            audit(actor, "tag:reorder", "TAG", neighbor.getId(), neighborBefore, snapshot(TagResponse.from(neighbor)));
-        }
-        return tags();
     }
 
     @Transactional
@@ -257,7 +237,8 @@ public class TaxonomyService {
         result.put("name", value.name());
         result.put("slug", value.slug());
         result.put("status", value.status().name());
-        result.put("sortOrder", value.sortOrder());
+        result.put("groupId", value.groupId().toString());
+        result.put("createdAt", value.createdAt().toString());
         return result;
     }
 
