@@ -1,11 +1,11 @@
 package com.n4marco.aoraforumbackend.modules.taxonomy.service;
 
 import com.n4marco.aoraforumbackend.core.entity.AuditLog;
-import com.n4marco.aoraforumbackend.core.repository.AuditLogRepository;
 import com.n4marco.aoraforumbackend.core.exceptions.BadRequestException;
 import com.n4marco.aoraforumbackend.core.exceptions.ResourceNotFoundException;
+import com.n4marco.aoraforumbackend.core.repository.AuditLogRepository;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
-import com.n4marco.aoraforumbackend.modules.content.repository.PostCategoryAssignmentRepository;
+import com.n4marco.aoraforumbackend.modules.content.repository.PostRepository;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.CategoryRequest;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.CategoryResponse;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TagRequest;
@@ -16,10 +16,9 @@ import com.n4marco.aoraforumbackend.modules.taxonomy.entity.CategoryEntity;
 import com.n4marco.aoraforumbackend.modules.taxonomy.entity.TagEntity;
 import com.n4marco.aoraforumbackend.modules.taxonomy.entity.TagGroupEntity;
 import com.n4marco.aoraforumbackend.modules.taxonomy.enums.SortDirection;
-import com.n4marco.aoraforumbackend.modules.taxonomy.enums.TaxonomyStatus;
 import com.n4marco.aoraforumbackend.modules.taxonomy.repository.CategoryRepository;
-import com.n4marco.aoraforumbackend.modules.taxonomy.repository.TagRepository;
 import com.n4marco.aoraforumbackend.modules.taxonomy.repository.TagGroupRepository;
+import com.n4marco.aoraforumbackend.modules.taxonomy.repository.TagRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -41,7 +40,7 @@ public class TaxonomyService {
     private final TagRepository tags;
     private final TagGroupRepository tagGroups;
     private final AuditLogRepository audits;
-    private final PostCategoryAssignmentRepository posts;
+    private final PostRepository posts;
 
     public List<CategoryResponse> categories() {
         return categories.findAllByOrderBySortOrderAsc().stream()
