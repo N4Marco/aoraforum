@@ -17,12 +17,27 @@ export interface Tag {
   name: string
   slug: string
   status: TaxonomyStatus
+  groupId: string
+  createdAt: string
+  interactive: boolean
+}
+
+export interface TagGroup {
+  id: string
+  name: string
+  status: TaxonomyStatus
   sortOrder: number
   interactive: boolean
 }
 
+export interface TagSelection {
+  groupId: string
+  action: 'edit' | 'delete'
+}
+
 export type CategoryRequest = Omit<Category, 'id' | 'interactive'>
-export type TagRequest = Omit<Tag, 'id' | 'interactive'>
+export type TagRequest = Omit<Tag, 'id' | 'interactive' | 'createdAt'>
+export type TagGroupRequest = Omit<TagGroup, 'id' | 'interactive'>
 
 export interface TransferCategoryRequest {
   movePosts: boolean

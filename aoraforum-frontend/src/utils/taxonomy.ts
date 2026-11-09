@@ -1,4 +1,4 @@
-import type { Category, Tag } from '@/types/taxonomy'
+import type { Category, TagGroup } from '@/types/taxonomy'
 
 export function toSlug(value: string): string {
   return value
@@ -12,7 +12,7 @@ export function toSlug(value: string): string {
     .replace(/-$/, '')
 }
 
-export function sortTaxonomy<T extends Category | Tag>(items: T[]): T[] {
+export function sortTaxonomy<T extends Category | TagGroup>(items: T[]): T[] {
   return [...items].sort(
     (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id)
   )
