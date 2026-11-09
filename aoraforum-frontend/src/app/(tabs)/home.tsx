@@ -1,10 +1,5 @@
-import BlankPage from '@/components/BlankPage'
+import PostList from '@/components/content/PostList'
 
 export default function HomeScreen() {
-  return (
-    <BlankPage
-      title='Trang chủ'
-      description='Bảng tin cộng đồng đang được hoàn thiện và sẽ được cập nhật trong thời gian tới.'
-    />
-  )
+  return <PostList mode='public' title='Bài viết mới' />
 }
