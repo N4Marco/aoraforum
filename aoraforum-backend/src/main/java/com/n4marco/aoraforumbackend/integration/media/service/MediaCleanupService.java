@@ -28,6 +28,12 @@ public class MediaCleanupService {
     public void cleanup() {
         var page = PageRequest.of(0, 50);
         Instant now = Instant.now();
+
+        for (var asset : assets.findByStatusAndReferenceCountAndUploadedAtBefore(
+                "ACTIVE", 0, now.minus(Duration.ofDays(1)), page)) {
+            asset.markPendingDelete(now);
+        }
+
         for (var intent : intents.findFinalizedTemporary(now, page)) {
             try {
                 storage.deleteObject(intent.getObjectKey());
