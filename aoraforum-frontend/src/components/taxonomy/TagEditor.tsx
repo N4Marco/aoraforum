@@ -1,24 +1,28 @@
 import useTagEditor from '@/hooks/taxonomy/useTagEditor'
-import type { Tag } from '@/types/taxonomy'
+import type { Tag, TagGroup } from '@/types/taxonomy'
 import ConfirmationModal from '@/components/ConfirmationModal'
 
 import StatusField from './StatusField'
 import TaxonomyField from './TaxonomyField'
 import TaxonomyModal from './TaxonomyModal'
+import CategoryChoice from './CategoryChoice'
 
 export default function TagEditor({
   tag,
-  tags,
+  groupId,
+  groups,
   onClose,
   onSaved
 }: {
   tag: Tag | null
-  tags: Tag[]
+  groupId: string
+  groups: TagGroup[]
   onClose: () => void
   onSaved: (tag: Tag) => void
 }) {
   const { form, busy, error, change, close, save, confirmationProps } =
-    useTagEditor({ tag, tags, onClose, onSaved })
+    useTagEditor({ tag, groupId, onClose, onSaved })
+
   return (
     <TaxonomyModal
       title={tag ? 'Sửa thẻ' : 'Tạo thẻ'}
@@ -47,6 +51,16 @@ export default function TagEditor({
         value={form.status}
         disabled={busy}
         onChange={(status) => change({ status })}
+      />
+      <CategoryChoice
+        label='Nhóm thẻ'
+        value={form.groupId}
+        options={groups}
+        emptyLabel='Chọn nhóm thẻ'
+        disabled={busy}
+        onChange={(id) => {
+          if (id) change({ groupId: id })
+        }}
       />
       <ConfirmationModal {...confirmationProps} />
     </TaxonomyModal>

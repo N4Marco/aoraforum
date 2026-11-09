@@ -5,6 +5,8 @@ import type {
   CategoryRequest,
   Tag,
   TagRequest,
+  TagGroup,
+  TagGroupRequest,
   SortDirection,
   TransferCategoryRequest,
   TransferCategoryResponse
@@ -25,6 +27,33 @@ export const taxonomyApi = {
   },
   async adminTags(): Promise<Tag[]> {
     return (await apiClient.get<Tag[]>('/admin/tags')).data
+  },
+  async tagGroups(): Promise<TagGroup[]> {
+    return (await apiClient.get<TagGroup[]>('/tag-groups')).data
+  },
+  async adminTagGroups(): Promise<TagGroup[]> {
+    return (await apiClient.get<TagGroup[]>('/admin/tag-groups')).data
+  },
+  async saveTagGroup(
+    id: string | null,
+    request: TagGroupRequest
+  ): Promise<TagGroup> {
+    return id
+      ? (await apiClient.put<TagGroup>(`/admin/tag-groups/${id}`, request)).data
+      : (await apiClient.post<TagGroup>('/admin/tag-groups', request)).data
+  },
+  async deleteTagGroup(id: string): Promise<void> {
+    await apiClient.delete(`/admin/tag-groups/${id}`)
+  },
+  async reorderTagGroup(
+    id: string,
+    direction: SortDirection
+  ): Promise<TagGroup[]> {
+    return (
+      await apiClient.post<TagGroup[]>(`/admin/tag-groups/${id}/order`, {
+        direction
+      })
+    ).data
   },
   async saveCategory(
     id: string | null,
@@ -65,15 +94,12 @@ export const taxonomyApi = {
   },
   async deleteTag(id: string): Promise<void> {
     await apiClient.delete(`/admin/tags/${id}`)
-  },
-  async reorderTag(id: string, direction: SortDirection): Promise<Tag[]> {
-    return (
-      await apiClient.post<Tag[]>(`/admin/tags/${id}/order`, { direction })
-    ).data
   }
 }
 
 const errors: Record<string, string> = {
+  ERR_TAG_GROUP_NOT_EMPTY:
+    'Nhóm còn thẻ. Hãy chuyển hoặc xóa các thẻ trước khi xóa nhóm.',
   ERR_TAXONOMY_ORDER_CONFLICT:
     'Danh sách đã thay đổi. Hãy tải lại để cập nhật thứ tự rồi lưu lại.',
   ERR_CATEGORY_NOT_EMPTY:
@@ -82,7 +108,8 @@ const errors: Record<string, string> = {
     'Chọn chuyên mục đích để chuyển bài viết.',
   ERR_CATEGORY_ARCHIVED:
     'Chuyên mục hoặc chuyên mục cha đang lưu trữ, không thể tương tác.',
-  ERR_TAG_ARCHIVED: 'Thẻ đang lưu trữ, không thể gắn vào nội dung mới.',
+  ERR_TAG_ARCHIVED:
+    'Thẻ hoặc nhóm thẻ đang lưu trữ, không thể gắn vào nội dung mới.',
   ERR_DUPLICATE_RESOURCE:
     'Tên hoặc slug đã được sử dụng. Vui lòng chọn giá trị khác.'
 }

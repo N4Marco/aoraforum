@@ -57,10 +57,7 @@ export default function useCategoryEditor({
       category && category.parentId === form.parentId
         ? category.sortOrder
         : nextCategoryOrder(categories, form.parentId)
-    if (
-      !form.name.trim() ||
-      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug)
-    ) {
+    if (!form.name.trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug)) {
       setError(
         'Nhập tên và slug gồm chữ thường không dấu, số và dấu gạch nối giữa các từ.'
       )

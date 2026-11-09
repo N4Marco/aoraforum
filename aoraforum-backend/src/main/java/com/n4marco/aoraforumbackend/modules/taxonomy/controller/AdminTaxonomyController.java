@@ -78,13 +78,6 @@ public class AdminTaxonomyController {
         return service.reorderCategory(id, request.direction(), actor.userId());
     }
 
-    @PostMapping("/tags/{id}/order")
-    public List<TagResponse> reorderTag(@PathVariable UUID id,
-                                       @Valid @RequestBody ReorderTaxonomyRequest request,
-                                       @AuthenticationPrincipal AuthPrincipal actor) {
-        return service.reorderTag(id, request.direction(), actor.userId());
-    }
-
     @PostMapping("/tags")
     @ResponseStatus(HttpStatus.CREATED)
     public TagResponse createTag(@Valid @RequestBody TagRequest request,

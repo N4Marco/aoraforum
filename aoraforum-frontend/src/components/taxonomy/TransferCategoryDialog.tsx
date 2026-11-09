@@ -25,6 +25,7 @@ export default function TransferCategoryDialog({
     onTransferred
   )
   const { requestConfirmation, confirmationProps } = useConfirmation()
+
   return (
     <TaxonomyModal
       title='Chuyển dữ liệu chuyên mục'

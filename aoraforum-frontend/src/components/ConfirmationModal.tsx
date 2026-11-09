@@ -27,6 +27,7 @@ export default function ConfirmationModal({
   onCancel
 }: ConfirmationModalProps) {
   if (!visible) return null
+
   return (
     <Modal transparent visible animationType='fade' onRequestClose={onCancel}>
       <View className='flex-1 items-center justify-center bg-black/70 px-6'>
@@ -42,7 +43,9 @@ export default function ConfirmationModal({
         >
           <View className='mb-4 h-12 w-12 items-center justify-center rounded-2xl bg-black-100'>
             <Ionicons
-              name={destructive ? 'alert-circle-outline' : 'help-circle-outline'}
+              name={
+                destructive ? 'alert-circle-outline' : 'help-circle-outline'
+              }
               size={28}
               color={destructive ? '#FCA5A5' : '#FF9C01'}
             />
@@ -53,7 +56,9 @@ export default function ConfirmationModal({
           >
             {title}
           </Text>
-          <Text className='mt-2 text-sm leading-6 text-gray-100'>{message}</Text>
+          <Text className='mt-2 text-sm leading-6 text-gray-100'>
+            {message}
+          </Text>
           {error ? (
             <Text
               accessibilityRole='alert'

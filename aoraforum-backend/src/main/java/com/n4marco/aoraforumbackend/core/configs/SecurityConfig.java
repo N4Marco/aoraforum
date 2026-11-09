@@ -81,6 +81,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/categories",
                                 "/api/v1/tags",
+                                "/api/v1/tag-groups",
                                 "/api/v1/characters/**",
                                 "/api/v1/weapons/**",
                                 "/api/v1/echoes/**",

@@ -36,6 +36,7 @@ export default function RefreshScrollView({
       setRefreshing(false)
     }
   }
+
   return (
     <ScrollView
       {...props}
