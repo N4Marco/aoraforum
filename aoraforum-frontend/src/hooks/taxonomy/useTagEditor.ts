@@ -7,12 +7,12 @@ import useConfirmation from '@/hooks/useConfirmation'
 
 export default function useTagEditor({
   tag,
-  tags,
+  groupId,
   onClose,
   onSaved
 }: {
   tag: Tag | null
-  tags: Tag[]
+  groupId: string
   onClose: () => void
   onSaved: (tag: Tag) => void
 }) {
@@ -20,8 +20,7 @@ export default function useTagEditor({
     name: tag?.name ?? '',
     slug: tag?.slug ?? '',
     status: tag?.status ?? 'ACTIVE',
-    sortOrder:
-      tag?.sortOrder ?? Math.max(-1, ...tags.map((item) => item.sortOrder)) + 1
+    groupId: tag?.groupId ?? groupId
   })
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -51,16 +50,10 @@ export default function useTagEditor({
   }
   const save = async () => {
     if (saving.current) return
-    const sortOrder =
-      tag?.sortOrder ?? Math.max(-1, ...tags.map((item) => item.sortOrder)) + 1
     if (!form.name.trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug)) {
       setError(
         'Nhập tên và slug gồm chữ thường không dấu, số và dấu gạch nối giữa các từ.'
       )
-      return
-    }
-    if (sortOrder > 2147483647) {
-      setError('Thẻ đã đạt giới hạn thứ tự hiển thị.')
       return
     }
     saving.current = true
@@ -70,8 +63,7 @@ export default function useTagEditor({
       onSaved(
         await taxonomyApi.saveTag(tag?.id ?? null, {
           ...form,
-          name: form.name.trim(),
-          sortOrder
+          name: form.name.trim()
         })
       )
     } catch (failure) {
