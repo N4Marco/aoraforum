@@ -1,12 +1,12 @@
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 
-import type { Category, Tag, SortDirection } from '@/types/taxonomy'
+import type { Category, SortDirection } from '@/types/taxonomy'
 
 import CategoryTreeConnector from './CategoryTreeConnector'
 
 interface TaxonomyListItemProps {
-  item: Category | Tag
+  item: Category
   depth: number
   branches: boolean[]
   isLast: boolean
@@ -37,6 +37,7 @@ export default function TaxonomyListItem({
   onReorder
 }: TaxonomyListItemProps) {
   const archived = item.interactive === false || item.status === 'ARCHIVED'
+
   return (
     <View className='flex-row pb-2'>
       <CategoryTreeConnector
@@ -51,7 +52,7 @@ export default function TaxonomyListItem({
               <Text className='font-psemibold text-base text-white'>
                 {item.name}
               </Text>
-              {'parentId' in item && item.description ? (
+              {item.description ? (
                 <Text
                   numberOfLines={3}
                   className='mt-1 text-xs leading-5 text-gray-100'
@@ -103,19 +104,15 @@ export default function TaxonomyListItem({
                 Chỉnh sửa
               </Text>
             </Pressable>
-            {'parentId' in item ? (
-              <Pressable
-                accessibilityRole='button'
-                accessibilityLabel={`Chuyển dữ liệu ${item.name}`}
-                disabled={disabled}
-                onPress={onTransfer}
-                className='min-h-10 justify-center'
-              >
-                <Text className='font-pmedium text-xs text-blue-300'>
-                  Chuyển
-                </Text>
-              </Pressable>
-            ) : null}
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel={`Chuyển dữ liệu ${item.name}`}
+              disabled={disabled}
+              onPress={onTransfer}
+              className='min-h-10 justify-center'
+            >
+              <Text className='font-pmedium text-xs text-blue-300'>Chuyển</Text>
+            </Pressable>
             <Pressable
               accessibilityRole='button'
               accessibilityLabel={`Xóa ${item.name}`}
