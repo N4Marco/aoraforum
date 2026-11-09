@@ -10,6 +10,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -24,6 +25,16 @@ import java.sql.SQLException;
 public class GlobalExceptionHandler {
 
     private static final String UNIQUE_VIOLATION_SQL_STATE = "23505";
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ApiErrorResponse> handleConcurrentEdit(Exception ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.from(
+                        HttpStatus.CONFLICT,
+                        "ERR_POST_VERSION",
+                        "Nội dung đã thay đổi ở một phiên khác. Hãy tải bản mới trước khi lưu."
+                ));
+    }
 
     // 404 Not Found
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -61,7 +72,7 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.from(
                     HttpStatus.BAD_REQUEST,
                     invalidImage ? "ERR_MEDIA_INVALID_IMAGE" : "ERR_CONSTRAINT_VIOLATION",
-                    invalidImage ? "Ảnh phải là JPEG, PNG hoặc WebP và không vượt quá 5 MB."
+                    invalidImage ? "Ảnh phải là JPEG, PNG hoặc WebP và không vượt quá giới hạn dung lượng của thao tác."
                             : "Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại."
                 ));
     }

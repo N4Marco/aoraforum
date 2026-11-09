@@ -77,11 +77,19 @@ public class SecurityConfig {
                                 "/api/v1/auth/passkeys/authenticate/complete"
                         ).permitAll()
                         .requestMatchers("/api/v1/views/**").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/posts/mine",
+                                "/api/v1/posts/review-queue",
+                                "/api/v1/posts/media/**"
+                        ).authenticated()
                         // Endpoint GET công khai
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/categories",
                                 "/api/v1/tags",
                                 "/api/v1/tag-groups",
+                                "/api/v1/posts",
+                                "/api/v1/posts/*",
+                                "/api/v1/posts/*/revisions",
                                 "/api/v1/characters/**",
                                 "/api/v1/weapons/**",
                                 "/api/v1/echoes/**",
