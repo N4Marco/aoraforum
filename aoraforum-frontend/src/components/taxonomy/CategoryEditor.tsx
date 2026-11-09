@@ -23,6 +23,7 @@ export default function CategoryEditor({
 }) {
   const { form, busy, error, change, close, save, confirmationProps } =
     useCategoryEditor({ category, categories, onClose, onSaved })
+
   return (
     <TaxonomyModal
       title={category ? 'Sửa chuyên mục' : 'Tạo chuyên mục'}
