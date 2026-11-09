@@ -15,7 +15,7 @@ export default function CategoryChoice({
 }: {
   label: string
   value: string | null
-  options: Category[]
+  options: Pick<Category, 'id' | 'name'>[]
   emptyLabel: string
   disabled: boolean
   onChange: (id: string | null) => void
@@ -31,6 +31,7 @@ export default function CategoryChoice({
     setExpanded(false)
     setQuery('')
   }
+
   return (
     <View className='mb-5'>
       <Text className='mb-2 font-pmedium text-sm text-white'>{label}</Text>
@@ -60,7 +61,7 @@ export default function CategoryChoice({
             <Ionicons name='search' size={18} color='#74748A' />
             <TextInput
               accessibilityLabel={`Tìm ${label.toLocaleLowerCase('vi')}`}
-              placeholder='Gõ để tìm chuyên mục'
+              placeholder={`Gõ để tìm ${label.toLocaleLowerCase('vi')}`}
               placeholderTextColor='#74748A'
               value={query}
               onChangeText={setQuery}
@@ -83,7 +84,9 @@ export default function CategoryChoice({
                 className='min-h-12 flex-row items-center gap-3 px-4 py-3'
               >
                 <Ionicons
-                  name={value === item.id ? 'radio-button-on' : 'radio-button-off'}
+                  name={
+                    value === item.id ? 'radio-button-on' : 'radio-button-off'
+                  }
                   size={20}
                   color={value === item.id ? '#FF9C01' : '#74748A'}
                 />
