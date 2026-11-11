@@ -34,7 +34,10 @@ export default function PostScreen() {
 
   return (
     <SafeAreaView className='flex-1 bg-primary'>
-      <View className='flex-row items-center px-4 py-3'>
+      <View
+        className='w-full flex-row items-center px-4 py-3'
+        style={{ maxWidth: 920, alignSelf: 'center' }}
+      >
         <Pressable
           accessibilityRole='button'
           accessibilityLabel='Quay lại'
@@ -48,12 +51,19 @@ export default function PostScreen() {
       <RefreshScrollView
         onRefresh={detail.load}
         refreshDisabled={disabled}
-        contentContainerStyle={{ padding: 24, paddingBottom: 60 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 60
+        }}
         keyboardShouldPersistTaps='handled'
       >
         {detail.loading ? <ActivityIndicator color='#FF9C01' /> : null}
         {detail.error ? (
-          <View className='mb-5 gap-3'>
+          <View
+            className='mb-5 w-full gap-3'
+            style={{ maxWidth: 880, alignSelf: 'center' }}
+          >
             <Text accessibilityRole='alert' className='text-red-300'>
               {detail.error}
             </Text>
@@ -61,8 +71,11 @@ export default function PostScreen() {
           </View>
         ) : null}
         {post && revision ? (
-          <View>
-            <View className='mb-4 flex-row items-center gap-3'>
+          <View
+            className='w-full'
+            style={{ maxWidth: 880, alignSelf: 'center' }}
+          >
+            <View className='mb-5 flex-row items-center gap-3'>
               <Avatar
                 src={post.author.avatarUrl}
                 name={post.author.displayName}
@@ -78,7 +91,7 @@ export default function PostScreen() {
                 </Text>
               </View>
             </View>
-            <Text className='mb-5 font-pbold text-2xl text-white'>
+            <Text className='mb-5 font-pbold text-2xl leading-9 text-white'>
               {revision.title || 'Bản nháp chưa có tiêu đề'}
             </Text>
             {post.pendingRevision && post.publishedRevision ? (
@@ -90,7 +103,7 @@ export default function PostScreen() {
                 onPress={() => detail.setShowPending(!detail.showPending)}
               />
             ) : null}
-            <View className='mt-5'>
+            <View className='mt-4'>
               <PostBodyView
                 key={revision.id}
                 blocks={revision.body.blocks}
@@ -120,7 +133,7 @@ export default function PostScreen() {
                 Nội dung hiện không mở tương tác công khai.
               </Text>
             ) : null}
-            <View className='mt-6 gap-3'>
+            <View className='mt-8 gap-3 border-t border-black-200 pt-5'>
               {post.canFeature ? (
                 <PostButton
                   title={
