@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState, BackHandler } from 'react-native'
-import { useFocusEffect, useRouter } from 'expo-router'
+import { AppState } from 'react-native'
+import { useRouter } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
 import Toast from 'react-native-toast-message'
 import { isAxiosError } from 'axios'
@@ -11,7 +11,6 @@ import { postDraftStorage } from '@/storage/postDraftStorage'
 import { useAuthStore } from '@/store/authStore'
 import type {
   LocalPostDraft,
-  PostBlock,
   PostDetail,
   PostLimits,
   PostPayload,
@@ -172,22 +171,6 @@ export default function usePostEditor(id?: string, recovery?: string) {
     }
   }, [persist])
 
-  useFocusEffect(
-    useCallback(() => {
-      const subscription = BackHandler.addEventListener(
-        'hardwareBackPress',
-        () => {
-          if (!writing.current && persist()) {
-            router.back()
-          }
-
-          return true
-        }
-      )
-      return () => subscription.remove()
-    }, [persist, router])
-  )
-
   const change = (patch: Partial<PostPayload>) => {
     if (writing.current) {
       return
@@ -203,53 +186,7 @@ export default function usePostEditor(id?: string, recovery?: string) {
     setError(null)
   }
 
-  const changeBlock = (blockId: string, patch: Partial<PostBlock>) => {
-    change({
-      body: {
-        blocks: current.current.payload.body.blocks.map((block) =>
-          block.id === blockId ? { ...block, ...patch } : block
-        )
-      }
-    })
-  }
-
-  const addBlock = (type: PostBlock['type']) => {
-    if (current.current.payload.body.blocks.length >= 200) {
-      setError('Tối đa 200 đoạn nội dung.')
-      return
-    }
-
-    change({
-      body: {
-        blocks: [...current.current.payload.body.blocks, emptyBlock(type)]
-      }
-    })
-  }
-
-  const removeBlock = (blockId: string) => {
-    change({
-      body: {
-        blocks: current.current.payload.body.blocks.filter(
-          (block) => block.id !== blockId
-        )
-      }
-    })
-  }
-
-  const moveBlock = (index: number, direction: -1 | 1) => {
-    const blocks = [...current.current.payload.body.blocks]
-    const target = index + direction
-    if (target < 0 || target >= blocks.length) {
-      return
-    }
-
-    const block = blocks[index]
-    blocks[index] = blocks[target]
-    blocks[target] = block
-    change({ body: { blocks } })
-  }
-
-  const chooseMedia = async () => {
+  const chooseMedia = async (afterId?: string) => {
     if (writing.current || busy || !userId) {
       return
     }
@@ -281,6 +218,10 @@ export default function usePostEditor(id?: string, recovery?: string) {
       }
 
       const blocks = current.current.payload.body.blocks
+      if (blocks.length >= 199) {
+        throw new Error('Tối đa 200 đoạn nội dung.')
+      }
+
       const count = blocks.filter((block) => block.mediaId).length
       if (
         count >= (limits?.maxCount ?? 10) ||
@@ -305,12 +246,25 @@ export default function usePostEditor(id?: string, recovery?: string) {
         mediaId,
         asset.uri
       )
-      const block = { ...emptyBlock(video ? 'video' : 'image'), mediaId }
+      const block = {
+        ...emptyBlock(video ? 'video' : 'image'),
+        mediaId,
+        align: 'center' as const,
+        width: video ? 100 : 75
+      }
+      const nextBlocks = [...blocks]
+      const index = blocks.findIndex((item) => item.id === afterId)
+      const position = index < 0 ? blocks.length : index + 1
+      nextBlocks.splice(position, 0, block)
+      if (position === blocks.length) {
+        nextBlocks.push(emptyBlock())
+      }
+
       replace({
         ...current.current,
         payload: {
           ...current.current.payload,
-          body: { blocks: [...blocks, block] }
+          body: { blocks: nextBlocks }
         },
         media: {
           ...current.current.media,
@@ -525,10 +479,6 @@ export default function usePostEditor(id?: string, recovery?: string) {
     preview,
     setPreview,
     change,
-    changeBlock,
-    addBlock,
-    removeBlock,
-    moveBlock,
     chooseMedia,
     save,
     back,
