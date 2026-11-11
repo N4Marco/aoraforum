@@ -67,7 +67,10 @@ export default function PostList({
 
   return (
     <SafeAreaView className='flex-1 bg-primary'>
-      <View className='flex-row items-center gap-2 px-6 py-4'>
+      <View
+        className='w-full flex-row items-center gap-2 px-5 py-4'
+        style={{ maxWidth: 1200, alignSelf: 'center' }}
+      >
         {back ? (
           <Pressable
             accessibilityRole='button'
@@ -92,7 +95,13 @@ export default function PostList({
         onRefresh={() => void list.reload()}
         onEndReached={list.more}
         onEndReachedThreshold={0.4}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingBottom: 40,
+          width: '100%',
+          maxWidth: 1200,
+          alignSelf: 'center'
+        }}
         ListHeaderComponent={
           <View>
             {header}
