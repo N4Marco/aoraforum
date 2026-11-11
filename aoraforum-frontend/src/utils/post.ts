@@ -118,7 +118,11 @@ export function diffPostBlocks(before: PostBlock[], after: PostBlock[]) {
       block.bold,
       block.italic,
       block.url,
-      block.mediaId
+      block.mediaId,
+      block.spans,
+      block.align,
+      block.level,
+      block.width
     ])
   const beforeKeys = before.map(key)
   const afterKeys = after.map(key)

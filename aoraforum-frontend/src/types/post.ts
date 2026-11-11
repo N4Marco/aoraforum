@@ -5,7 +5,27 @@ export type PostListMode = 'public' | 'mine' | 'review'
 export type PostAction = 'lock' | 'unlock' | 'delete'
 
 export type PostBlockType =
-  'text' | 'heading' | 'quote' | 'bullet' | 'link' | 'image' | 'video'
+  | 'text'
+  | 'heading'
+  | 'quote'
+  | 'bullet'
+  | 'ordered'
+  | 'link'
+  | 'image'
+  | 'video'
+  | 'youtube'
+  | 'divider'
+
+export interface PostTextSpan {
+  text: string
+  bold: boolean
+  italic: boolean
+  underline: boolean
+  strike: boolean
+  color?: string | null
+  fontSize?: number | null
+  url?: string | null
+}
 
 export interface PostBlock {
   id: string
@@ -15,6 +35,10 @@ export interface PostBlock {
   italic: boolean
   url: string | null
   mediaId: string | null
+  spans?: PostTextSpan[] | null
+  align?: 'left' | 'center' | 'right' | null
+  level?: number | null
+  width?: number | null
 }
 
 export interface PostMedia {
@@ -93,6 +117,8 @@ export interface PostSummary {
   createdAt: string
   publishedAt: string | null
   revisionStatus: string
+  thumbnail: (Omit<PostMedia, 'id'> & { id: string | null }) | null
+  mediaCount: number
 }
 
 export interface PostPage {
