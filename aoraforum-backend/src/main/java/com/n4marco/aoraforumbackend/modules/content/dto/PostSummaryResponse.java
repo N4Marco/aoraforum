@@ -15,5 +15,7 @@ public record PostSummaryResponse(
         PostAuthorResponse author,
         Instant createdAt,
         Instant publishedAt,
-        String revisionStatus
+        String revisionStatus,
+        PostMediaResponse thumbnail,
+        int mediaCount
 ) {}

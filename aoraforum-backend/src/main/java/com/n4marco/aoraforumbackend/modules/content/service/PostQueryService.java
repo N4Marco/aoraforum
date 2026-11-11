@@ -4,6 +4,8 @@ import com.n4marco.aoraforumbackend.core.exceptions.ResourceNotFoundException;
 import com.n4marco.aoraforumbackend.core.repository.SystemConfigRepository;
 import com.n4marco.aoraforumbackend.integration.media.service.MediaService;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostAuthorResponse;
+import com.n4marco.aoraforumbackend.modules.content.dto.PostBlock;
+import com.n4marco.aoraforumbackend.modules.content.dto.PostMediaResponse;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostPageResponse;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostResponse;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostRevisionResponse;
@@ -14,6 +16,7 @@ import com.n4marco.aoraforumbackend.modules.content.repository.ContentReviewRepo
 import com.n4marco.aoraforumbackend.modules.content.repository.FeaturedPostRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRevisionRepository;
+import com.n4marco.aoraforumbackend.modules.content.utils.PostUrls;
 import com.n4marco.aoraforumbackend.modules.profile.repository.ProfileRepository;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TagResponse;
 import com.n4marco.aoraforumbackend.modules.taxonomy.entity.CategoryEntity;
@@ -212,6 +215,11 @@ public class PostQueryService {
                 .trim();
         String excerpt = text.substring(0, Math.min(180, text.length()));
         String categoryName = categories.findById(revision.getCategoryId()).orElseThrow().getName();
+        List<PostMediaResponse> attachments = media.forRevision(revision.getId());
+        List<PostBlock> videos = revision.getBody().blocks().stream()
+                .filter(block -> block.type().equals("youtube") && PostUrls.youtubeId(block.url()) != null)
+                .toList();
+        PostMediaResponse thumbnail = revision.isSpoiler() ? null : thumbnail(attachments, videos);
 
         return new PostSummaryResponse(
                 post.getId(),
@@ -225,8 +233,28 @@ public class PostQueryService {
                 author(post),
                 post.getContent().getCreatedAt(),
                 post.getPublishedAt(),
-                revision.getStatus()
+                revision.getStatus(),
+                thumbnail,
+                attachments.size() + videos.size()
         );
+    }
+
+    private PostMediaResponse thumbnail(List<PostMediaResponse> attachments, List<PostBlock> videos) {
+        PostMediaResponse image = attachments.stream()
+                .filter(attachment -> attachment.type().equals("IMAGE"))
+                .findFirst()
+                .orElse(null);
+        if (image != null) {
+            return image;
+        }
+
+        if (!videos.isEmpty()) {
+            String id = PostUrls.youtubeId(videos.get(0).url());
+            return new PostMediaResponse(null, "VIDEO", "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg",
+                    "image/jpeg", 0);
+        }
+
+        return attachments.stream().findFirst().orElse(null);
     }
 
     private PostAuthorResponse author(Post post) {
