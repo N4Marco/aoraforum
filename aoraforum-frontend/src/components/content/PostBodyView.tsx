@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { Linking, Pressable, Text, View } from 'react-native'
+import { Linking, Text, View } from 'react-native'
 import type { TextStyle } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
 
 import PreviewImage from '@/components/PreviewImage'
 import type { PostBlock, PostMedia, PostTextSpan } from '@/types/post'
@@ -35,6 +34,12 @@ function textSpans(block: PostBlock): PostTextSpan[] {
       url: block.type === 'link' ? block.url : null
     }
   ]
+}
+
+function emptyParagraph(block: PostBlock) {
+  return (
+    block.type === 'text' && textSpans(block).every((span) => !span.text.trim())
+  )
 }
 
 function spanStyle(span: PostTextSpan, heading: boolean): TextStyle {
@@ -104,10 +109,12 @@ function PostText({ block, list }: { block: PostBlock; list: boolean }) {
 
 function PostImage({
   attachment,
-  caption
+  caption,
+  blurred = false
 }: {
   attachment: PostMedia
   caption: string
+  blurred?: boolean
 }) {
   const [ratio, setRatio] = useState(16 / 9)
   const [failed, setFailed] = useState(false)
@@ -126,6 +133,7 @@ function PostImage({
       accessibilityLabel={caption || 'Ảnh bài viết'}
       style={{ width: '100%', aspectRatio: ratio, borderRadius: 12 }}
       resizeMode='contain'
+      blurRadius={blurred ? 24 : 0}
       onLoad={({ nativeEvent }) => {
         const { width, height } = nativeEvent.source
         if (width > 0 && height > 0) {
@@ -146,26 +154,19 @@ export default function PostBodyView({
   media: Record<string, PostMedia>
   spoiler?: boolean
 }) {
-  const [revealed, setRevealed] = useState(!spoiler)
-
-  if (spoiler && !revealed) {
-    return (
-      <Pressable
-        accessibilityRole='button'
-        onPress={() => setRevealed(true)}
-        className='my-4 items-center rounded-2xl bg-black-200 p-8'
-      >
-        <Ionicons name='eye-off-outline' size={30} color='#CDCDE0' />
-        <Text className='mt-3 text-center text-sm text-gray-100'>
-          Nội dung có spoiler. Nhấn để xem.
-        </Text>
-      </Pressable>
-    )
+  let start = 0
+  let end = blocks.length
+  while (start < end && emptyParagraph(blocks[start])) {
+    start++
   }
+  while (end > start && emptyParagraph(blocks[end - 1])) {
+    end--
+  }
+  const content = blocks.slice(start, end)
 
   return (
     <View>
-      {blocks.map((block, index) => {
+      {content.map((block, index) => {
         if (block.type === 'divider') {
           return (
             <View
@@ -173,7 +174,8 @@ export default function PostBodyView({
               style={{
                 height: 1,
                 width: '75%',
-                marginVertical: 28,
+                marginTop: index === 0 ? 0 : 28,
+                marginBottom: 28,
                 alignSelf: 'center',
                 backgroundColor: '#454559'
               }}
@@ -196,6 +198,7 @@ export default function PostBodyView({
               attachment={attachment}
               url={block.url}
               title={block.text}
+              blurred={spoiler}
             />
           )
           if (block.type === 'image') {
@@ -204,6 +207,7 @@ export default function PostBodyView({
                 key={attachment.url}
                 attachment={attachment}
                 caption={block.text}
+                blurred={spoiler}
               />
             ) : (
               <Text className='py-6 text-center text-gray-100'>
@@ -213,11 +217,14 @@ export default function PostBodyView({
           }
 
           return (
-            <View key={block.id} style={{ marginVertical: 24 }}>
+            <View
+              key={block.id}
+              style={{ marginTop: index === 0 ? 0 : 24, marginBottom: 24 }}
+            >
               <View style={{ width: `${width}%`, alignSelf }}>{visual}</View>
               {block.text ? (
                 <Text className='mt-2 text-center text-[13px] text-gray-100'>
-                  {block.text}
+                  {spoiler ? 'Spoiler' : block.text}
                 </Text>
               ) : null}
             </View>
@@ -225,13 +232,13 @@ export default function PostBodyView({
         }
 
         const list = block.type === 'bullet' || block.type === 'ordered'
-        const continuesList = list && blocks[index + 1]?.type === block.type
+        const continuesList = list && content[index + 1]?.type === block.type
         const quote = block.type === 'quote'
         const heading = block.type === 'heading'
         let marginTop = 0
-        if (heading) {
+        if (heading && index > 0) {
           marginTop = 28
-        } else if (quote) {
+        } else if (quote && index > 0) {
           marginTop = 16
         }
 
@@ -266,10 +273,14 @@ export default function PostBodyView({
               >
                 {block.type === 'bullet'
                   ? '•'
-                  : `${orderedNumber(blocks, index)}.`}
+                  : `${orderedNumber(content, index)}.`}
               </Text>
             ) : null}
-            <PostText block={block} list={list} />
+            {spoiler ? (
+              <Text className='text-sm text-red-500'>Spoiler</Text>
+            ) : (
+              <PostText block={block} list={list} />
+            )}
           </View>
         )
       })}

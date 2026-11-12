@@ -26,6 +26,7 @@ import { richEditorScript } from './richEditorScript'
 
 export interface RichPostEditorHandle {
   flush: () => Promise<void>
+  blurOutside: (pageX: number, pageY: number) => void
 }
 
 interface Props {
@@ -73,7 +74,10 @@ const colors = [
   '#ff9c01',
   '#f87171',
   '#4ade80',
-  '#c084fc'
+  '#c084fc',
+  '#ea580c',
+  '#dc2626',
+  '#00a86b'
 ]
 
 const editorStyles = `${postStyles}#article{min-height:280px;padding:12px 0;outline:0;caret-color:#ff9c01;}#article:has(>p:only-child>br:only-child):before{content:'Viết nội dung bài viết...';position:absolute;color:#74748a;pointer-events:none;}`
@@ -133,6 +137,7 @@ export default function RichPostEditor({
   const web = useRef<WebView>(null)
   const container = useRef<View>(null)
   const emitted = useRef(JSON.stringify(blocks))
+  const localChanges = useRef(new WeakSet<PostBlock[]>())
   const flushing = useRef<{
     resolve: () => void
     reject: (error: Error) => void
@@ -166,6 +171,16 @@ export default function RichPostEditor({
   }
 
   useImperativeHandle(ref, () => ({
+    blurOutside: (pageX, pageY) => {
+      container.current?.measureInWindow((x, y, width, height) => {
+        if (pageX < x || pageX > x + width || pageY < y || pageY > y + height) {
+          inject('blurPostEditor')
+          if (!TextInput.State.currentlyFocusedInput()) {
+            Keyboard.dismiss()
+          }
+        }
+      })
+    },
     flush: () => {
       if (!ready) {
         return Promise.resolve()
@@ -201,7 +216,7 @@ export default function RichPostEditor({
       return
     }
     const next = JSON.stringify(blocks)
-    if (emitted.current !== next) {
+    if (!localChanges.current.has(blocks) && emitted.current !== next) {
       emitted.current = next
       web.current?.injectJavaScript(
         `window.setPostContent(${JSON.stringify(postBlocksHtml(blocks, media))});true;`
@@ -252,6 +267,7 @@ export default function RichPostEditor({
           const next = JSON.stringify(message.blocks)
           if (emitted.current !== next) {
             emitted.current = next
+            localChanges.current.add(message.blocks)
             onChange(message.blocks)
           }
         }
@@ -350,6 +366,7 @@ export default function RichPostEditor({
 
   return (
     <View
+      ref={container}
       className='mb-5'
       onLayout={(event) => setRootTop(event.nativeEvent.layout.y)}
     >
@@ -436,6 +453,11 @@ export default function RichPostEditor({
                 }
                 disabled={textDisabled}
                 onPress={() => format('formatBlock', 'p')}
+              />
+              <Tool
+                label='Đoạn mới'
+                disabled={textDisabled}
+                onPress={() => format('insertParagraph')}
               />
               {[1, 2, 3].map((level) => (
                 <Tool
@@ -581,7 +603,7 @@ export default function RichPostEditor({
           </View>
         ) : null}
       </Animated.View>
-      <View ref={container}>
+      <View>
         <WebView
           ref={web}
           source={source}
@@ -606,10 +628,6 @@ export default function RichPostEditor({
       {!dialog && error ? (
         <Text className='mt-2 text-sm text-red-300'>{error}</Text>
       ) : null}
-      <Text className='mt-2 text-xs leading-5 text-gray-100'>
-        Bôi đen chữ để định dạng. Chạm ảnh hoặc video để đổi độ rộng, căn lề và
-        chú thích.
-      </Text>
       <Modal
         visible={dialog !== null}
         transparent

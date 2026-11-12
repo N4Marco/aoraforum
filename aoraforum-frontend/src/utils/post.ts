@@ -1,5 +1,5 @@
 import type {
-  LocalPostDraft,
+  PostDraft,
   PostBlock,
   PostBlockType,
   PostDetail,
@@ -13,6 +13,15 @@ export const postStatusLabels: Record<string, string> = {
   REJECTED: 'Bị từ chối',
   LOCKED: 'Đã khóa',
   DELETED: 'Đã xóa'
+}
+
+export const postStatusColors: Record<string, string> = {
+  DRAFT: '#64748b',
+  REVIEWING: '#b45309',
+  PUBLISHED: '#15803d',
+  REJECTED: '#b91c1c',
+  LOCKED: '#7e22ce',
+  DELETED: '#374151'
 }
 
 export function postId() {
@@ -34,8 +43,9 @@ export function emptyBlock(type: PostBlockType = 'text'): PostBlock {
   }
 }
 
-export function emptyDraft(id: string): LocalPostDraft {
+export function emptyDraft(id: string): PostDraft {
   return {
+    savedAt: null,
     draftId: id,
     baseVersion: 0,
     updatedAt: new Date().toISOString(),
@@ -48,12 +58,11 @@ export function emptyDraft(id: string): LocalPostDraft {
       changeSummary: ''
     },
     media: {},
-    dirty: false,
-    storageKey: id
+    dirty: false
   }
 }
 
-export function draftFromPost(post: PostDetail): LocalPostDraft {
+export function draftFromPost(post: PostDetail): PostDraft {
   const revision = post.pendingRevision ?? post.publishedRevision
   if (!revision) {
     return emptyDraft(post.id)
@@ -61,6 +70,7 @@ export function draftFromPost(post: PostDetail): LocalPostDraft {
 
   return {
     draftId: post.id,
+    savedAt: post.updatedAt,
     baseVersion: post.version,
     updatedAt: new Date().toISOString(),
     payload: {
@@ -74,16 +84,15 @@ export function draftFromPost(post: PostDetail): LocalPostDraft {
       changeSummary: revision.changeSummary ?? ''
     },
     media: Object.fromEntries(revision.media.map((media) => [media.id, media])),
-    dirty: false,
-    storageKey: post.id
+    dirty: false
   }
 }
 
 export function replaceDraftMedia(
-  draft: LocalPostDraft,
+  draft: PostDraft,
   mediaId: string,
   attachment: PostMedia
-): LocalPostDraft {
+): PostDraft {
   const media = { ...draft.media }
   delete media[mediaId]
   media[attachment.id] = attachment
@@ -101,7 +110,7 @@ export function replaceDraftMedia(
   }
 }
 
-export function hasPostContent(draft: LocalPostDraft) {
+export function hasPostContent(draft: PostDraft) {
   return (
     !!draft.payload.title.trim() ||
     draft.payload.body.blocks.some(

@@ -18,11 +18,13 @@ function openExternal(url: string) {
 export default function PostVideo({
   attachment,
   url,
-  title
+  title,
+  blurred = false
 }: {
   attachment?: PostMedia
   url?: string | null
   title?: string
+  blurred?: boolean
 }) {
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -112,6 +114,7 @@ export default function PostVideo({
               source={{ uri: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` }}
               style={{ position: 'absolute', width: '100%', height: '100%' }}
               contentFit='cover'
+              blurRadius={blurred ? 24 : 0}
             />
           ) : null}
           <View

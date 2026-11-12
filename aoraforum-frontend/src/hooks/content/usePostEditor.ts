@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState } from 'react-native'
 import { useRouter } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
 import Toast from 'react-native-toast-message'
@@ -7,10 +6,9 @@ import { isAxiosError } from 'axios'
 
 import { postApi, postError } from '@/api/postApi'
 import { taxonomyApi } from '@/api/taxonomyApi'
-import { postDraftStorage } from '@/storage/postDraftStorage'
 import { useAuthStore } from '@/store/authStore'
 import type {
-  LocalPostDraft,
+  PostDraft,
   PostDetail,
   PostLimits,
   PostPayload,
@@ -26,7 +24,7 @@ import {
   replaceDraftMedia
 } from '@/utils/post'
 
-export default function usePostEditor(id?: string, recovery?: string) {
+export default function usePostEditor(id?: string) {
   const router = useRouter()
   const userId = useAuthStore((state) => state.user?.id)
   const [draftId] = useState(() => id ?? postId())
@@ -42,34 +40,16 @@ export default function usePostEditor(id?: string, recovery?: string) {
   const [error, setError] = useState<string | null>(null)
   const [conflict, setConflict] = useState<{
     server: PostDetail
-    local: LocalPostDraft
+    local: PostDraft
   } | null>(null)
   const [preview, setPreview] = useState(false)
+  const [postDate, setPostDate] = useState<string | null>(null)
   const writing = useRef(false)
 
-  const replace = useCallback((next: LocalPostDraft) => {
+  const replace = useCallback((next: PostDraft) => {
     current.current = next
     setDraft(next)
   }, [])
-
-  const persist = useCallback(
-    (value = current.current) => {
-      if (!userId || !value.dirty) {
-        return true
-      }
-
-      try {
-        postDraftStorage.save(userId, value)
-        return true
-      } catch {
-        setError(
-          'Chưa lưu được nháp trên thiết bị. Vui lòng giữ màn hình này và thử lưu server.'
-        )
-        return false
-      }
-    },
-    [userId]
-  )
 
   useEffect(() => {
     let active = true
@@ -79,10 +59,7 @@ export default function usePostEditor(id?: string, recovery?: string) {
         return
       }
 
-      let cached: LocalPostDraft | null = null
-
       try {
-        cached = await postDraftStorage.read(userId, recovery ?? draftId)
         const [nextCategories, nextTags, nextGroups, nextLimits] =
           await Promise.all([
             taxonomyApi.categories(),
@@ -100,7 +77,7 @@ export default function usePostEditor(id?: string, recovery?: string) {
         setLimits(nextLimits)
 
         if (!id) {
-          replace(cached ?? emptyDraft(draftId))
+          replace(emptyDraft(draftId))
           return
         }
 
@@ -109,30 +86,24 @@ export default function usePostEditor(id?: string, recovery?: string) {
           return
         }
 
+        setPostDate(server.publishedAt ?? server.createdAt)
         setBlocked(!server.canEdit)
         if (!server.canEdit) {
-          setError('Bài này hiện không cho phép chỉnh sửa.')
+          setError(
+            server.pendingRevision?.status === 'REVIEWING'
+              ? 'Bài viết đang chờ duyệt, không thể chỉnh sửa đến khi có kết quả.'
+              : 'Bài này hiện không cho phép chỉnh sửa.'
+          )
         }
 
-        if (cached?.dirty) {
-          replace(cached)
-          if (cached.baseVersion !== server.version || recovery) {
-            setConflict({ server, local: cached })
-          }
-        } else {
-          replace(draftFromPost(server))
-        }
+        replace(draftFromPost(server))
       } catch (failure) {
         if (!active) {
           return
         }
 
-        if (cached) {
-          replace(cached)
-        }
-
         setError(postError(failure))
-        if (!cached && id) {
+        if (id) {
           setBlocked(true)
         }
       } finally {
@@ -147,29 +118,7 @@ export default function usePostEditor(id?: string, recovery?: string) {
     return () => {
       active = false
     }
-  }, [draftId, id, recovery, replace, userId])
-
-  useEffect(() => {
-    if (loading || !draft.dirty) {
-      return
-    }
-
-    const timer = setTimeout(() => persist(), 700)
-    return () => clearTimeout(timer)
-  }, [draft, loading, persist])
-
-  useEffect(() => {
-    const listener = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') {
-        persist()
-      }
-    })
-
-    return () => {
-      listener.remove()
-      persist()
-    }
-  }, [persist])
+  }, [draftId, id, replace, userId])
 
   const change = (patch: Partial<PostPayload>) => {
     if (writing.current) {
@@ -240,12 +189,7 @@ export default function usePostEditor(id?: string, recovery?: string) {
       }
 
       const mediaId = postId()
-      const localUri = postDraftStorage.copyMedia(
-        userId,
-        draftId,
-        mediaId,
-        asset.uri
-      )
+      const localUri = asset.uri
       const block = {
         ...emptyBlock(video ? 'video' : 'image'),
         mediaId,
@@ -327,7 +271,6 @@ export default function usePostEditor(id?: string, recovery?: string) {
             localUri: attachment.localUri
           })
         )
-        persist()
       }
 
       const value = current.current
@@ -342,24 +285,13 @@ export default function usePostEditor(id?: string, recovery?: string) {
               requestId: postId()
             }
       replace({ ...value, request: { kind, payload: request } })
-      persist()
 
       const saved = await postApi.write(draftId, request, submit)
+      setPostDate(saved.publishedAt ?? saved.createdAt)
       const next = draftFromPost(saved)
       replace(next)
 
-      try {
-        postDraftStorage.save(userId, next)
-        if (recovery) {
-          postDraftStorage.remove(userId, recovery)
-        }
-      } catch {
-        setError(
-          'Nội dung đã lưu server, nhưng chưa cập nhật được nháp trên thiết bị.'
-        )
-      }
-
-      let message = 'Đã lưu nháp trên server'
+      let message = 'Đã lưu nháp'
       if (submit) {
         message =
           saved.status === 'PUBLISHED' && !saved.pendingRevision
@@ -396,12 +328,10 @@ export default function usePostEditor(id?: string, recovery?: string) {
         replace(restored)
       }
 
-      persist()
       if (isAxiosError(failure) && failure.response?.status === 409) {
         try {
           const server = await postApi.get(draftId)
           setConflict({ server, local: current.current })
-          postDraftStorage.backup(userId, current.current)
         } catch {
           setError(postError(failure))
         }
@@ -421,20 +351,10 @@ export default function usePostEditor(id?: string, recovery?: string) {
 
     setError(null)
 
-    try {
-      postDraftStorage.backup(userId, conflict.local)
-    } catch {
-      setError(
-        'Chưa giữ được bản khôi phục. Kiểm tra dung lượng trống rồi thử lại.'
-      )
-      return
-    }
-
     if (keepLocal) {
       replace({
         ...conflict.local,
         baseVersion: conflict.server.version,
-        storageKey: draftId,
         dirty: true,
         request: undefined,
         updatedAt: new Date().toISOString()
@@ -442,27 +362,17 @@ export default function usePostEditor(id?: string, recovery?: string) {
     } else {
       const next = draftFromPost(conflict.server)
       replace(next)
-      try {
-        postDraftStorage.save(userId, next)
-      } catch {
-        setError('Đã tải bản server nhưng chưa cập nhật được cache nháp.')
-      }
     }
 
     setBlocked(!conflict.server.canEdit)
+    setPostDate(conflict.server.publishedAt ?? conflict.server.createdAt)
     setConflict(null)
   }
 
   const back = () => {
-    if (writing.current || busy || !persist()) {
-      return
+    if (!writing.current && !busy) {
+      router.back()
     }
-
-    if (current.current.dirty && hasPostContent(current.current)) {
-      Toast.show({ type: 'info', text1: 'Đã giữ nháp trên thiết bị' })
-    }
-
-    router.back()
   }
 
   return {
@@ -477,6 +387,7 @@ export default function usePostEditor(id?: string, recovery?: string) {
     error,
     conflict,
     preview,
+    postDate,
     setPreview,
     change,
     chooseMedia,

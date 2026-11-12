@@ -21,13 +21,15 @@ export default function PostTagPicker({
   groups,
   selected,
   disabled,
-  onChange
+  onChange,
+  allowArchived = false
 }: {
   tags: Tag[]
   groups: TagGroup[]
   selected: string[]
   disabled: boolean
   onChange: (ids: string[]) => void
+  allowArchived?: boolean
 }) {
   const insets = useSafeAreaInsets()
   const [visible, setVisible] = useState(false)
@@ -86,7 +88,11 @@ export default function PostTagPicker({
 
     if (selected.includes(id)) {
       onChange(selected.filter((value) => value !== id))
-    } else if (selected.length < 30 && tagById.get(id)?.interactive) {
+    } else if (
+      selected.length < 30 &&
+      tagById.has(id) &&
+      (allowArchived || tagById.get(id)?.interactive)
+    ) {
       onChange([...selected, id])
     }
   }
@@ -315,7 +321,9 @@ export default function PostTagPicker({
               renderItem={({ item }) => {
                 const chosen = selected.includes(item.id)
                 const blocked =
-                  !chosen && (!item.interactive || selected.length >= 30)
+                  !chosen &&
+                  ((!allowArchived && !item.interactive) ||
+                    selected.length >= 30)
 
                 return (
                   <Pressable

@@ -174,8 +174,16 @@ export const richEditorScript = String.raw`
           return
         }
         const paragraph = document.createElement('p')
+        const selection = window.getSelection()
+        const anchor = selection?.anchorNode
+        const anchorOffset = selection?.anchorOffset
+        const focus = selection?.focusNode
+        const focusOffset = selection?.focusOffset
         element.replaceWith(paragraph)
         paragraph.appendChild(element)
+        if (anchor?.isConnected && focus?.isConnected) {
+          selection.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset)
+        }
         element = paragraph
       }
       if (element.nodeType !== Node.ELEMENT_NODE) {
@@ -503,6 +511,21 @@ export const richEditorScript = String.raw`
     clearMedia()
     changed()
   })
+  function lineBreak(event) {
+    if (
+      (event.key === 'Enter' || event.inputType === 'insertParagraph') &&
+      !event.isComposing &&
+      !composing
+    ) {
+      const block = currentBlock()
+      if (block && ['P', 'DIV'].includes(block.tagName)) {
+        event.preventDefault()
+        document.execCommand('insertLineBreak', false)
+      }
+    }
+  }
+  listen(article, 'keydown', lineBreak)
+  listen(article, 'beforeinput', lineBreak)
   listen(article, 'paste', function (event) {
     event.preventDefault()
     document.execCommand(

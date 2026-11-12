@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 
-import type { LocalPostDraft, PostDetail } from '@/types/post'
+import type { PostDraft, PostDetail } from '@/types/post'
 import PostBodyView from './PostBodyView'
 import PostButton from './PostButton'
 
@@ -10,7 +10,7 @@ export default function PostConflictView({
   local
 }: {
   server: PostDetail
-  local: LocalPostDraft
+  local: PostDraft
 }) {
   const [expanded, setExpanded] = useState(false)
   const revision = server.pendingRevision ?? server.publishedRevision

@@ -19,21 +19,19 @@ import { Ionicons } from '@expo/vector-icons'
 
 import CategoryChoice from '@/components/taxonomy/CategoryChoice'
 import usePostEditor from '@/hooks/content/usePostEditor'
-import PostBodyView from './PostBodyView'
+import PostArticle from './PostArticle'
+import useProfile from '@/hooks/profile/useProfile'
+import { useAuthStore } from '@/store/authStore'
 import PostButton from './PostButton'
 import PostConflictView from './PostConflictView'
 import PostTagPicker from './PostTagPicker'
 import RichPostEditor from './RichPostEditor'
 import type { RichPostEditorHandle } from './RichPostEditor'
 
-export default function PostEditor({
-  id,
-  recovery
-}: {
-  id?: string
-  recovery?: string
-}) {
-  const editor = usePostEditor(id, recovery)
+export default function PostEditor({ id }: { id?: string }) {
+  const editor = usePostEditor(id)
+  const { profile } = useProfile()
+  const user = useAuthStore((state) => state.user)
   const richEditor = useRef<RichPostEditorHandle>(null)
   const scroll = useRef<ScrollView>(null)
   const scrollOffset = useRef(0)
@@ -98,11 +96,17 @@ export default function PostEditor({
   }
 
   return (
-    <SafeAreaView className='flex-1 bg-primary'>
+    <SafeAreaView
+      className='flex-1 bg-primary'
+      onTouchStart={(event) => {
+        const { pageX, pageY } = event.nativeEvent
+        richEditor.current?.blurOutside(pageX, pageY)
+      }}
+    >
       <View className='flex-row items-center gap-3 px-4 py-3'>
         <Pressable
           accessibilityRole='button'
-          accessibilityLabel='Quay lại và giữ nháp'
+          accessibilityLabel='Quay lại'
           disabled={editor.busy || syncing}
           onPress={() => void perform(editor.back)}
           className='h-12 w-12 items-center justify-center'
@@ -154,6 +158,12 @@ export default function PostEditor({
           )}
         >
           {editor.loading ? <ActivityIndicator color='#FF9C01' /> : null}
+          {!editor.preview && editor.draft.savedAt ? (
+            <Text className='mb-4 text-xs text-gray-100'>
+              Lần cuối sửa:{' '}
+              {new Date(editor.draft.savedAt).toLocaleString('vi-VN')}
+            </Text>
+          ) : null}
           {editor.conflict ? (
             <View className='mb-5 gap-3 rounded-2xl border border-secondary/40 p-4'>
               <Text className='font-psemibold text-white'>
@@ -187,15 +197,28 @@ export default function PostEditor({
             </Text>
           ) : null}
           {editor.preview ? (
-            <View>
-              <Text className='mb-5 font-pbold text-2xl text-white'>
-                {payload.title || 'Chưa có tiêu đề'}
-              </Text>
-              <PostBodyView
-                blocks={payload.body.blocks}
-                media={editor.draft.media}
-              />
-            </View>
+            <PostArticle
+              author={{
+                id: user?.id ?? null,
+                displayName: profile?.displayName ?? user?.username ?? 'Bạn',
+                avatarUrl: profile?.avatarUrl ?? null
+              }}
+              categoryName={
+                editor.categories.find(
+                  (category) => category.id === payload.categoryId
+                )?.name ?? 'Chưa chọn chuyên mục'
+              }
+              date={editor.postDate}
+              title={payload.title}
+              blocks={payload.body.blocks}
+              media={editor.draft.media}
+              tags={payload.tagIds.map((id) => ({
+                id,
+                name:
+                  editor.tags.find((tag) => tag.id === id)?.name ??
+                  'Thẻ không còn tồn tại'
+              }))}
+            />
           ) : (
             <View onLayout={(event) => setFormTop(event.nativeEvent.layout.y)}>
               <CategoryChoice
@@ -218,7 +241,7 @@ export default function PostEditor({
                 multiline
                 placeholder='Tiêu đề bài viết'
                 placeholderTextColor='#74748A'
-                className='mb-5 rounded-2xl border border-black-200 bg-black-100 p-4 text-xl text-white'
+                className='mb-5 rounded-2xl border border-black-200 bg-black-100 p-4 text-base text-white'
               />
               {!editor.loading ? (
                 <RichPostEditor
@@ -244,18 +267,6 @@ export default function PostEditor({
                   trackColor={{ false: '#74748A', true: '#FF9C01' }}
                 />
               </View>
-              <TextInput
-                accessibilityLabel='Tóm tắt thay đổi'
-                value={payload.changeSummary}
-                onChangeText={(changeSummary) =>
-                  editor.change({ changeSummary })
-                }
-                editable={!disabled}
-                maxLength={1000}
-                placeholder='Tóm tắt thay đổi (nếu sửa bài)'
-                placeholderTextColor='#74748A'
-                className='mb-5 rounded-xl border border-black-200 p-4 text-white'
-              />
               <PostTagPicker
                 tags={editor.tags}
                 groups={editor.groups}
