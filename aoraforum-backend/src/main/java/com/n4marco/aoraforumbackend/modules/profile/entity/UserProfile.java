@@ -14,7 +14,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -48,9 +47,6 @@ public class UserProfile {
     @JoinColumn(name = "avatar_media_id", unique = true)
     private MediaAsset avatar;
 
-    @Column(name = "username_changed_at")
-    private Instant usernameChangedAt;
-
     public static UserProfile create(User user) {
         UserProfile profile = new UserProfile();
         profile.user = user;
@@ -63,10 +59,6 @@ public class UserProfile {
         this.bio = bio;
         this.dateOfBirth = dateOfBirth;
         this.gender = gender;
-    }
-
-    public void markUsernameChanged(Instant now) {
-        this.usernameChangedAt = now;
     }
 
     public void changeAvatar(MediaAsset avatar) {

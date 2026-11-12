@@ -104,10 +104,6 @@ public class JwtTokenProvider {
         return new AccessTokenClaims(userId, sessionId, number.longValue());
     }
 
-    public long getAccessTokenExpiresInSeconds() {
-        return Math.max(1L, accessTokenExpirationMs / 1_000L);
-    }
-
     private PrivateKey parsePrivateKey(String encodedKey) {
         try {
             byte[] keyBytes = Base64.getDecoder().decode(normalizeKey(encodedKey));

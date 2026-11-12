@@ -5,10 +5,8 @@ import type {
   PasskeyGetRequest
 } from 'react-native-passkey'
 
-import type {
-  PasskeyOptionsResponse,
-  PasskeyRegistrationStartRequest
-} from '@/types/auth'
+import type { PasskeyOptionsResponse } from '@/modules/auth/dto/PasskeyOptionsResponse'
+import type { PasskeyRegistrationStartRequest } from '@/modules/auth/dto/PasskeyRegistrationStartRequest'
 
 import { authApi, AuthFlowError } from './authApi'
 import { authTokenVault } from './authTokenVault'
@@ -34,6 +32,28 @@ const mapNativePasskeyError = (error: unknown): never => {
     typeof error === 'object' && error !== null && 'error' in error
       ? String(error.error)
       : ''
+  const nativeMessage =
+    typeof error === 'object' && error !== null && 'message' in error
+      ? String(error.message)
+      : ''
+
+  if (__DEV__) {
+    console.warn('[Passkey]', errorCode, nativeMessage)
+  }
+
+  if (
+    nativeMessage.includes('50152') ||
+    /RP ID cannot be validated/i.test(nativeMessage)
+  ) {
+    throw new AuthFlowError(
+      'Không thể xác minh tên miền passkey của ứng dụng. Vui lòng dùng cách đăng nhập khác.'
+    )
+  }
+  if (errorCode === 'BadConfiguration' || errorCode === 'NotConfigured') {
+    throw new AuthFlowError(
+      'Passkey chưa được cấu hình đúng trên ứng dụng hoặc thiết bị này.'
+    )
+  }
 
   if (errorCode === 'UserCancelled') {
     throw new AuthFlowError('Bạn đã hủy thao tác passkey.')

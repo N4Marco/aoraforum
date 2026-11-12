@@ -6,12 +6,8 @@ import com.n4marco.aoraforumbackend.modules.auth.enums.AuthProvider;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.auth.repository.AuthIdentityRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
-import com.n4marco.aoraforumbackend.modules.notification.entity.NotificationPreference;
-import com.n4marco.aoraforumbackend.modules.notification.repository.NotificationPreferenceRepository;
 import com.n4marco.aoraforumbackend.modules.profile.entity.UserProfile;
-import com.n4marco.aoraforumbackend.modules.profile.entity.UserReputation;
 import com.n4marco.aoraforumbackend.modules.profile.repository.ProfileRepository;
-import com.n4marco.aoraforumbackend.modules.profile.repository.UserReputationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,8 +25,6 @@ public class AccountProvisioningService {
     private final UserRepository userRepository;
     private final AuthIdentityRepository authIdentityRepository;
     private final ProfileRepository profiles;
-    private final UserReputationRepository reputations;
-    private final NotificationPreferenceRepository notifications;
 
     @Transactional
     public User createPasswordAccount(
@@ -73,8 +67,6 @@ public class AccountProvisioningService {
     private User createCoreAccount(UUID id, String email, String username, Instant now) {
         User user = userRepository.saveAndFlush(User.createVerified(id, email, username, now));
         profiles.save(UserProfile.create(user));
-        reputations.save(UserReputation.create(user.getId()));
-        notifications.save(NotificationPreference.create(user.getId()));
         return user;
     }
 

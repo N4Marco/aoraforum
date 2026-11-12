@@ -8,6 +8,8 @@ interface ConfirmationOptions {
   confirmLabel?: string
   cancelLabel?: string
   destructive?: boolean
+  hideCancel?: boolean
+  onCancel?: () => void
   onConfirm: () => void | Promise<void>
 }
 
@@ -23,7 +25,10 @@ export default function useConfirmation() {
     setOptions(next)
   }
   const onCancel = () => {
-    if (!confirming.current) setOptions(null)
+    if (!confirming.current) {
+      setOptions(null)
+      options?.onCancel?.()
+    }
   }
   const onConfirm = async () => {
     if (!options || confirming.current) return
@@ -51,6 +56,7 @@ export default function useConfirmation() {
     confirmLabel: options?.confirmLabel ?? 'Xác nhận',
     cancelLabel: options?.cancelLabel ?? 'Hủy',
     destructive: options?.destructive ?? false,
+    hideCancel: options?.hideCancel ?? false,
     busy,
     error,
     onCancel,

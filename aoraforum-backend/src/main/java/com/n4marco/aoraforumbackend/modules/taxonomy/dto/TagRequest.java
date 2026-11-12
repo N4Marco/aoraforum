@@ -2,10 +2,11 @@ package com.n4marco.aoraforumbackend.modules.taxonomy.dto;
 
 import com.n4marco.aoraforumbackend.modules.taxonomy.enums.TaxonomyStatus;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import java.util.UUID;
 
 public record TagRequest(
 
@@ -21,6 +22,6 @@ public record TagRequest(
         @NotNull 
         TaxonomyStatus status,
 
-        @Min(0) 
-        int sortOrder
+        @NotNull
+        UUID groupId
 ) {}

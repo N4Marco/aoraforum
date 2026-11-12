@@ -4,9 +4,9 @@ import { useFocusEffect } from 'expo-router'
 import { getAuthErrorMessage } from '@/api/authApi'
 import { profileApi } from '@/api/profileApi'
 import { useAuthStore } from '@/store/authStore'
-import type { Profile } from '@/types/profile'
+import type { ProfileResponse } from '@/modules/profile/dto/ProfileResponse'
 
-export function syncProfileUser(profile: Profile) {
+export function syncProfileUser(profile: ProfileResponse) {
   const current = useAuthStore.getState()
   if (current.status === 'authenticated' && current.user?.id === profile.id) {
     useAuthStore.setState({
@@ -21,7 +21,7 @@ export function syncProfileUser(profile: Profile) {
 
 export default function useProfile() {
   const userId = useAuthStore((state) => state.user?.id)
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const [profile, setProfile] = useState<ProfileResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const reload = useCallback(async () => {

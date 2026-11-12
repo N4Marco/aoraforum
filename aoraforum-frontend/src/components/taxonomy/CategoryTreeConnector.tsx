@@ -12,6 +12,7 @@ export default function CategoryTreeConnector({
   if (!depth) return null
   const step = 18
   const left = (depth - 1) * step + 6
+
   return (
     <View pointerEvents='none' style={{ width: depth * step + 4 }}>
       {branches.map((continues, index) =>

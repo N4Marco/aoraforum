@@ -38,8 +38,20 @@ public record ApplicationProperties(
         R2 r2,
         @NotNull
         @Valid
-        SeedAdmin seedAdmin
+        SeedAdmin seedAdmin,
+        @NotNull
+        @Valid
+        Fcm fcm
 ) {
+
+    public record Fcm(
+            @NotBlank
+            String projectId,
+            @NotBlank
+            String serviceAccountFile,
+            @NotBlank
+            String tokenEncryptionKey
+    ) {}
 
     public record SeedAdmin(
             @NotBlank

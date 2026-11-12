@@ -34,8 +34,10 @@ export default function TaxonomyToolbar({
             key={value}
             accessibilityRole='tab'
             accessibilityState={{
-              selected: tab === value
+              selected: tab === value,
+              disabled
             }}
+            disabled={disabled}
             onPress={() => onTabChange(value)}
             className={`flex-1 items-center rounded-xl px-3 py-3 ${tab === value ? 'bg-secondary' : 'bg-black-100'}`}
           >
@@ -54,6 +56,7 @@ export default function TaxonomyToolbar({
         placeholder='Tìm chuyên mục hoặc thẻ'
         placeholderTextColor='#74748A'
         value={search}
+        editable={!disabled}
         onChangeText={onSearchChange}
         className='rounded-2xl border border-black-200 bg-black-100 px-4 py-3 text-white'
       />
@@ -62,6 +65,7 @@ export default function TaxonomyToolbar({
         <Switch
           accessibilityLabel='Hiện cả mục lưu trữ'
           value={includeArchived}
+          disabled={disabled}
           onValueChange={onArchivedChange}
           trackColor={{
             false: '#74748A',
@@ -77,7 +81,7 @@ export default function TaxonomyToolbar({
       >
         <Ionicons name='add' size={22} color='#161622' />
         <Text className='font-psemibold text-primary'>
-          {tab === 'categories' ? 'Tạo chuyên mục' : 'Tạo thẻ'}
+          {tab === 'categories' ? 'Tạo chuyên mục' : 'Tạo nhóm thẻ'}
         </Text>
       </Pressable>
     </View>

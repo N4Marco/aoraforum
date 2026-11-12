@@ -49,6 +49,16 @@ export default function useProfileMenu({
   const authenticated = status === 'authenticated'
   const options = authenticated
     ? [
+        ...(user?.roles.includes('ADMIN')
+          ? [
+              {
+                label: 'Cấu hình hệ thống',
+                description: 'Giới hạn media, bài nổi bật và ngưỡng báo cáo',
+                icon: 'settings-outline' as const,
+                action: () => router.push('/admin-system-settings')
+              }
+            ]
+          : []),
         {
           label: 'Chỉnh sửa hồ sơ',
           description: 'Thông tin cá nhân và tiểu sử',
@@ -60,6 +70,12 @@ export default function useProfileMenu({
           description: 'Mật khẩu, Google, passkey và phiên đăng nhập',
           icon: 'shield-checkmark-outline' as const,
           action: () => router.push('/security')
+        },
+        {
+          label: 'Báo cáo và khiếu nại',
+          description: 'Lịch sử xử lý và giải trình của bạn',
+          icon: 'flag-outline' as const,
+          action: () => router.push('/moderation-history')
         },
         {
           label: 'Đăng xuất',

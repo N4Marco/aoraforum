@@ -15,6 +15,16 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface MediaAssetRepository extends JpaRepository<MediaAsset, UUID> {
+
+    Optional<MediaAsset> findByUploadIntentId(UUID uploadIntentId);
+
+    List<MediaAsset> findByStatusAndReferenceCountAndUploadedAtBefore(
+            String status,
+            int referenceCount,
+            Instant before,
+            Pageable page
+    );
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT m FROM MediaAsset m WHERE m.id = :id AND m.status = 'PENDING_DELETE' AND m.referenceCount = 0")
     Optional<MediaAsset> findPendingForUpdate(UUID id);

@@ -1,18 +1,18 @@
 import { useState } from 'react'
-import { Alert } from 'react-native'
+import { Keyboard } from 'react-native'
 import { useRouter } from 'expo-router'
 
 import { getAuthErrorMessage } from '@/api/authApi'
 import { profileApi } from '@/api/profileApi'
 import useProfile, { syncProfileUser } from '@/hooks/profile/useProfile'
-import type { ProfileUpdate } from '@/types/profile'
+import type { UpdateProfileRequest } from '@/modules/profile/dto/UpdateProfileRequest'
 import useConfirmation from '@/hooks/useConfirmation'
 
 export default function useEditProfile() {
   const router = useRouter()
   const { requestConfirmation, confirmationProps } = useConfirmation()
   const { profile, loading, reload, error } = useProfile()
-  const [draft, setForm] = useState<ProfileUpdate | null>(null)
+  const [draft, setForm] = useState<UpdateProfileRequest | null>(null)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const form =
@@ -27,8 +27,7 @@ export default function useEditProfile() {
         }
       : null)
   const dirty = draft !== null
-  const [openedAt] = useState(() => Date.now())
-  const change = (patch: Partial<ProfileUpdate>) => {
+  const change = (patch: Partial<UpdateProfileRequest>) => {
     setMessage(null)
     setForm(
       form
@@ -63,8 +62,15 @@ export default function useEditProfile() {
     try {
       syncProfileUser(await profileApi.update(form))
       setForm(null)
-      Alert.alert('Đã lưu hồ sơ', 'Thông tin của bạn đã được cập nhật.')
-      router.back()
+      Keyboard.dismiss()
+      requestConfirmation({
+        title: 'Đã lưu hồ sơ',
+        message: 'Thông tin của bạn đã được cập nhật.',
+        confirmLabel: 'Đóng',
+        hideCancel: true,
+        onConfirm: () => router.back(),
+        onCancel: () => router.back()
+      })
     } catch (failure) {
       setMessage(getAuthErrorMessage(failure))
     } finally {
@@ -85,9 +91,6 @@ export default function useEditProfile() {
       onConfirm: () => router.back()
     })
   }
-  const usernameLocked =
-    !!profile?.usernameChangedAt &&
-    new Date(profile.usernameChangedAt).valueOf() + 30 * 86400000 > openedAt
   return {
     profile,
     loading,
@@ -99,7 +102,6 @@ export default function useEditProfile() {
     change,
     save,
     back,
-    usernameLocked,
     confirmationProps
   }
 }

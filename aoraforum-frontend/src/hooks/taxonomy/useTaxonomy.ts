@@ -3,15 +3,12 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import Toast from 'react-native-toast-message'
 
 import { getTaxonomyErrorMessage, taxonomyApi } from '@/api/taxonomyApi'
-import { useAuthStore } from '@/store/authStore'
-import type {
-  Category,
-  Tag,
-  SortDirection,
-  TransferCategoryResponse
-} from '@/types/taxonomy'
-import { categoryRows, sortTaxonomy } from '@/utils/taxonomy'
 import useConfirmation from '@/hooks/useConfirmation'
+import { useAuthStore } from '@/store/authStore'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
+import type { SortDirection } from '@/types/taxonomy'
+import type { TransferCategoryResponse } from '@/modules/taxonomy/dto/TransferCategoryResponse'
+import { categoryRows, sortTaxonomy } from '@/utils/taxonomy'
 
 export default function useTaxonomy() {
   const router = useRouter()
@@ -19,8 +16,7 @@ export default function useTaxonomy() {
     (state) =>
       state.status === 'authenticated' && !!state.user?.roles.includes('ADMIN')
   )
-  const [categories, setCategories] = useState<Category[]>([])
-  const [tags, setTags] = useState<Tag[]>([])
+  const [categories, setCategories] = useState<CategoryResponse[]>([])
   const [tab, setTab] = useState<'categories' | 'tags'>('categories')
   const [search, setSearch] = useState('')
   const [includeArchived, setIncludeArchived] = useState(true)
@@ -28,30 +24,25 @@ export default function useTaxonomy() {
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [categoryEditor, setCategoryEditor] = useState<{
-    category: Category | null
+    category: CategoryResponse | null
   } | null>(null)
-  const [tagEditor, setTagEditor] = useState<{ tag: Tag | null } | null>(null)
-  const [transferCategory, setTransferCategory] = useState<Category | null>(
-    null
-  )
+  const [transferCategory, setTransferCategory] =
+    useState<CategoryResponse | null>(null)
   const [mutatingId, setMutatingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const mutation = useRef(false)
   const requestVersion = useRef(0)
   const { requestConfirmation, confirmationProps } = useConfirmation()
+
   const load = useCallback(async () => {
     if (!isAdmin) return
     const version = ++requestVersion.current
     setLoading(true)
     setError(null)
     try {
-      const [nextCategories, nextTags] = await Promise.all([
-        taxonomyApi.adminCategories(),
-        taxonomyApi.adminTags()
-      ])
+      const next = await taxonomyApi.adminCategories()
       if (version !== requestVersion.current) return
-      setCategories(sortTaxonomy(nextCategories))
-      setTags(sortTaxonomy(nextTags))
+      setCategories(sortTaxonomy(next))
       setLoaded(true)
     } catch (failure) {
       if (version === requestVersion.current)
@@ -69,9 +60,7 @@ export default function useTaxonomy() {
     }, [load])
   )
 
-  const notify = (message: string) =>
-    Toast.show({ type: 'success', text1: message })
-  const removeCategory = async (category: Category) => {
+  const removeCategory = async (category: CategoryResponse) => {
     if (mutation.current) return
     mutation.current = true
     setMutatingId(category.id)
@@ -79,7 +68,7 @@ export default function useTaxonomy() {
     try {
       await taxonomyApi.deleteCategory(category.id)
       await load()
-      notify('Đã xóa chuyên mục')
+      Toast.show({ type: 'success', text1: 'Đã xóa chuyên mục' })
     } catch (failure) {
       throw new Error(getTaxonomyErrorMessage(failure))
     } finally {
@@ -88,34 +77,17 @@ export default function useTaxonomy() {
       setDeletingId(null)
     }
   }
-  const removeTag = async (tag: Tag) => {
+  const reorder = async (
+    category: CategoryResponse,
+    direction: SortDirection
+  ) => {
     if (mutation.current) return
     mutation.current = true
-    setMutatingId(tag.id)
-    setDeletingId(tag.id)
+    setMutatingId(category.id)
     try {
-      await taxonomyApi.deleteTag(tag.id)
-      setTags((current) => current.filter((item) => item.id !== tag.id))
-      notify('Đã xóa thẻ')
-    } catch (failure) {
-      throw new Error(getTaxonomyErrorMessage(failure))
-    } finally {
-      mutation.current = false
-      setMutatingId(null)
-      setDeletingId(null)
-    }
-  }
-  const reorder = async (item: Category | Tag, direction: SortDirection) => {
-    if (mutation.current) return
-    mutation.current = true
-    setMutatingId(item.id)
-    try {
-      if ('parentId' in item)
-        setCategories(
-          sortTaxonomy(await taxonomyApi.reorderCategory(item.id, direction))
-        )
-      else
-        setTags(sortTaxonomy(await taxonomyApi.reorderTag(item.id, direction)))
+      setCategories(
+        sortTaxonomy(await taxonomyApi.reorderCategory(category.id, direction))
+      )
     } catch (failure) {
       throw new Error(getTaxonomyErrorMessage(failure))
     } finally {
@@ -123,14 +95,11 @@ export default function useTaxonomy() {
       setMutatingId(null)
     }
   }
-  const orderActions = (item: Category | Tag) => {
-    const siblings =
-      'parentId' in item
-        ? sortTaxonomy(
-            categories.filter((category) => category.parentId === item.parentId)
-          )
-        : sortTaxonomy(tags)
-    const index = siblings.findIndex((sibling) => sibling.id === item.id)
+  const orderActions = (category: CategoryResponse) => {
+    const siblings = sortTaxonomy(
+      categories.filter((item) => item.parentId === category.parentId)
+    )
+    const index = siblings.findIndex((item) => item.id === category.id)
     return {
       showOrder: siblings.length > 1,
       canMoveUp: index > 0,
@@ -138,68 +107,51 @@ export default function useTaxonomy() {
     }
   }
   const query = search.trim().toLocaleLowerCase('vi')
-  const matches = (item: Category | Tag) =>
-    (includeArchived || item.interactive) &&
-    (!query ||
-      item.name.toLocaleLowerCase('vi').includes(query) ||
-      item.slug.includes(query) ||
-      ('parentId' in item &&
-        item.description?.toLocaleLowerCase('vi').includes(query)))
-  const rows = categoryRows(categories).filter(({ category }) =>
-    matches(category)
+  const rows = categoryRows(categories).filter(
+    ({ category }) =>
+      (includeArchived || category.interactive) &&
+      (!query ||
+        category.name.toLocaleLowerCase('vi').includes(query) ||
+        category.slug.includes(query) ||
+        category.description?.toLocaleLowerCase('vi').includes(query))
   )
-  const filteredTags = sortTaxonomy(tags).filter(matches)
-  const modalOpen =
-    !!categoryEditor || !!tagEditor || !!transferCategory || confirmationProps.visible
-  const disabled = loading || mutatingId !== null
-
   const categorySaved = () => {
     setCategoryEditor(null)
-    notify('Đã lưu chuyên mục')
-    void load()
-  }
-  const tagSaved = () => {
-    setTagEditor(null)
-    notify('Đã lưu thẻ')
+    Toast.show({ type: 'success', text1: 'Đã lưu chuyên mục' })
     void load()
   }
   const categoryTransferred = (result: TransferCategoryResponse) => {
     setTransferCategory(null)
-    notify(
-      `Đã chuyển ${result.postsMoved} bài viết và ${result.categoriesMoved} chuyên mục con`
-    )
+    Toast.show({
+      type: 'success',
+      text1: `Đã chuyển ${result.postsMoved} bài viết và ${result.categoriesMoved} chuyên mục con`
+    })
     void load()
   }
-  const editItem = (item: Category | Tag) => {
-    if ('parentId' in item) setCategoryEditor({ category: item })
-    else setTagEditor({ tag: item })
-  }
-  const deleteItem = (item: Category | Tag) => {
-    const category = 'parentId' in item
+  const deleteItem = (category: CategoryResponse) => {
     requestConfirmation({
-      title: category ? 'Xóa chuyên mục?' : 'Xóa thẻ?',
-      message: category
-        ? `Xóa “${item.name}”. Nếu còn bài viết hoặc chuyên mục con, hãy dùng Chuyển trước.`
-        : `Gỡ thẻ “${item.name}” khỏi mọi bài viết. Bài viết vẫn được giữ lại.`,
+      title: 'Xóa chuyên mục?',
+      message: `Xóa “${category.name}”. Nếu còn bài viết hoặc chuyên mục con, hãy dùng Chuyển trước.`,
       confirmLabel: 'Xóa',
       destructive: true,
-      onConfirm: () =>
-        'parentId' in item ? removeCategory(item) : removeTag(item)
+      onConfirm: () => removeCategory(category)
     })
   }
-  const confirmReorder = (item: Category | Tag, direction: SortDirection) => {
+  const confirmReorder = (
+    category: CategoryResponse,
+    direction: SortDirection
+  ) => {
     requestConfirmation({
       title: 'Đổi thứ tự hiển thị?',
-      message: `Chuyển “${item.name}” ${direction === 'UP' ? 'lên trên' : 'xuống dưới'} một vị trí?`,
+      message: `Chuyển “${category.name}” ${direction === 'UP' ? 'lên trên' : 'xuống dưới'} một vị trí?`,
       confirmLabel: direction === 'UP' ? 'Chuyển lên' : 'Chuyển xuống',
-      onConfirm: () => reorder(item, direction)
+      onConfirm: () => reorder(category, direction)
     })
   }
   return {
     router,
     isAdmin,
     categories,
-    tags,
     tab,
     setTab,
     search,
@@ -211,20 +163,16 @@ export default function useTaxonomy() {
     error,
     categoryEditor,
     setCategoryEditor,
-    tagEditor,
-    setTagEditor,
     transferCategory,
     setTransferCategory,
     deletingId,
     load,
     rows,
-    filteredTags,
-    modalOpen,
-    disabled,
+    modalOpen:
+      !!categoryEditor || !!transferCategory || confirmationProps.visible,
+    disabled: loading || mutatingId !== null,
     categorySaved,
-    tagSaved,
     categoryTransferred,
-    editItem,
     deleteItem,
     reorder: confirmReorder,
     confirmationProps,

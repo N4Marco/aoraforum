@@ -8,47 +8,30 @@ import RefreshScrollView from '@/components/RefreshScrollView'
 import CategoryEditor from '@/components/taxonomy/CategoryEditor'
 import TransferCategoryDialog from '@/components/taxonomy/TransferCategoryDialog'
 import TagEditor from '@/components/taxonomy/TagEditor'
+import TagGroupCard from '@/components/taxonomy/TagGroupCard'
+import TagGroupEditor from '@/components/taxonomy/TagGroupEditor'
 import TaxonomyListItem from '@/components/taxonomy/TaxonomyListItem'
 import TaxonomyToolbar from '@/components/taxonomy/TaxonomyToolbar'
+import useTagGroups from '@/hooks/taxonomy/useTagGroups'
 import useTaxonomy from '@/hooks/taxonomy/useTaxonomy'
 
 export default function TaxonomyScreen() {
-  const {
-    router,
-    isAdmin,
-    categories,
-    tags,
-    tab,
-    setTab,
-    search,
-    setSearch,
-    includeArchived,
-    setIncludeArchived,
-    loading,
-    loaded,
-    error,
-    categoryEditor,
-    setCategoryEditor,
-    tagEditor,
-    setTagEditor,
-    transferCategory,
-    setTransferCategory,
-    deletingId,
-    load,
-    rows,
-    filteredTags,
-    modalOpen,
-    disabled,
-    categorySaved,
-    tagSaved,
-    categoryTransferred,
-    editItem,
-    deleteItem,
-    reorder,
-    confirmationProps,
-    orderActions
-  } = useTaxonomy()
-  if (!isAdmin) {
+  const taxonomy = useTaxonomy()
+  const groups = useTagGroups(
+    taxonomy.isAdmin,
+    taxonomy.search,
+    taxonomy.includeArchived
+  )
+  const tagTab = taxonomy.tab === 'tags'
+  const loading = tagTab ? groups.loading : taxonomy.loading
+  const loaded = tagTab ? groups.loaded : taxonomy.loaded
+  const error = tagTab ? groups.error : taxonomy.error
+  const load = tagTab ? groups.load : taxonomy.load
+  const selecting = groups.selection !== null
+  const busy = taxonomy.disabled || groups.loading || groups.busy
+  const modalOpen = taxonomy.modalOpen || groups.modalOpen
+
+  if (!taxonomy.isAdmin) {
     return (
       <BlankPage
         title='Quản lý chuyên mục và thẻ'
@@ -61,8 +44,11 @@ export default function TaxonomyScreen() {
       <View className='flex-row items-center px-4 py-3'>
         <Pressable
           accessibilityRole='button'
-          accessibilityLabel='Quay lại'
-          onPress={() => router.back()}
+          accessibilityLabel={selecting ? 'Về Chuyên mục và thẻ' : 'Quay lại'}
+          disabled={groups.busy || taxonomy.confirmationProps.busy}
+          onPress={() =>
+            selecting ? groups.cancelSelection() : taxonomy.router.back()
+          }
           className='h-12 w-12 items-center justify-center'
         >
           <Ionicons name='arrow-back' size={25} color='white' />
@@ -75,36 +61,29 @@ export default function TaxonomyScreen() {
         </Text>
       </View>
       <TaxonomyToolbar
-        tab={tab}
-        search={search}
-        includeArchived={includeArchived}
-        categoryCount={categories.length}
-        tagCount={tags.length}
-        disabled={disabled}
+        tab={taxonomy.tab}
+        search={taxonomy.search}
+        includeArchived={taxonomy.includeArchived}
+        categoryCount={taxonomy.categories.length}
+        tagCount={groups.tags.length}
+        disabled={busy || selecting || modalOpen}
         loaded={loaded}
-        onTabChange={(value) => {
-          setTab(value)
-          setSearch('')
+        onTabChange={(tab) => {
+          taxonomy.setTab(tab)
+          taxonomy.setSearch('')
         }}
-        onSearchChange={setSearch}
-        onArchivedChange={setIncludeArchived}
+        onSearchChange={taxonomy.setSearch}
+        onArchivedChange={taxonomy.setIncludeArchived}
         onCreate={() =>
-          tab === 'categories'
-            ? setCategoryEditor({
-                category: null
-              })
-            : setTagEditor({
-                tag: null
-              })
+          tagTab
+            ? groups.setGroupEditor({ group: null })
+            : taxonomy.setCategoryEditor({ category: null })
         }
       />
       <RefreshScrollView
         onRefresh={load}
-        refreshDisabled={disabled || modalOpen}
-        contentContainerStyle={{
-          paddingHorizontal: 24,
-          paddingBottom: 32
-        }}
+        refreshDisabled={busy || selecting || modalOpen}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 32 }}
       >
         {loading ? (
           <ActivityIndicator className='my-4' color='#FF9C01' />
@@ -116,7 +95,7 @@ export default function TaxonomyScreen() {
             </Text>
             <Pressable
               accessibilityRole='button'
-              disabled={disabled}
+              disabled={busy || selecting}
               onPress={() => void load()}
               className='mt-2 py-2'
             >
@@ -126,70 +105,97 @@ export default function TaxonomyScreen() {
         ) : null}
         {!loading &&
         loaded &&
-        !(tab === 'categories' ? rows.length : filteredTags.length) ? (
+        !(tagTab ? groups.visibleGroups.length : taxonomy.rows.length) ? (
           <Text className='py-10 text-center leading-6 text-gray-100'>
-            {search || !includeArchived
+            {taxonomy.search.trim() || !taxonomy.includeArchived
               ? 'Không có kết quả phù hợp.'
               : 'Chưa có dữ liệu. Bấm nút tạo ở trên để bắt đầu.'}
           </Text>
         ) : null}
-        {(tab === 'categories'
-          ? rows.map(({ category, depth, branches, isLast }) => ({
-              item: category,
-              depth,
-              branches,
-              isLast
-            }))
-          : filteredTags.map((tag) => ({
-              item: tag,
-              depth: 0,
-              branches: [],
-              isLast: true
-            }))
-        ).map(({ item, depth, branches, isLast }) => (
-          <TaxonomyListItem
-            key={item.id}
-            item={item}
-            depth={depth}
-            branches={branches}
-            isLast={isLast}
-            disabled={disabled}
-            deleting={deletingId === item.id}
-            {...orderActions(item)}
-            onEdit={() => editItem(item)}
-            onDelete={() => deleteItem(item)}
-            onTransfer={() => {
-              if ('parentId' in item) setTransferCategory(item)
-            }}
-            onReorder={(direction) => void reorder(item, direction)}
-          />
-        ))}
+        {tagTab
+          ? groups.visibleGroups.map(({ group, tags }) => {
+              const index = groups.groups.findIndex(
+                (item) => item.id === group.id
+              )
+              return (
+                <TagGroupCard
+                  key={group.id}
+                  group={group}
+                  tags={tags}
+                  selection={groups.selection}
+                  disabled={busy}
+                  showOrder={groups.groups.length > 1}
+                  canMoveUp={index > 0}
+                  canMoveDown={index < groups.groups.length - 1}
+                  onEditGroup={() => groups.setGroupEditor({ group })}
+                  onCreateTag={() =>
+                    groups.setTagEditor({ tag: null, groupId: group.id })
+                  }
+                  onToggleSelection={(action) => {
+                    if (!groups.selection) {
+                      taxonomy.setSearch('')
+                      taxonomy.setIncludeArchived(true)
+                    }
+                    groups.toggleSelection(group, action)
+                  }}
+                  onSelectTag={groups.selectTag}
+                  onReorder={(direction) => groups.reorder(group, direction)}
+                />
+              )
+            })
+          : taxonomy.rows.map(({ category, depth, branches, isLast }) => (
+              <TaxonomyListItem
+                key={category.id}
+                item={category}
+                depth={depth}
+                branches={branches}
+                isLast={isLast}
+                disabled={busy || selecting}
+                deleting={taxonomy.deletingId === category.id}
+                {...taxonomy.orderActions(category)}
+                onEdit={() => taxonomy.setCategoryEditor({ category })}
+                onDelete={() => taxonomy.deleteItem(category)}
+                onTransfer={() => taxonomy.setTransferCategory(category)}
+                onReorder={(direction) => taxonomy.reorder(category, direction)}
+              />
+            ))}
       </RefreshScrollView>
-      {categoryEditor ? (
+      {taxonomy.categoryEditor ? (
         <CategoryEditor
-          category={categoryEditor.category}
-          categories={categories}
-          onClose={() => setCategoryEditor(null)}
-          onSaved={categorySaved}
+          category={taxonomy.categoryEditor.category}
+          categories={taxonomy.categories}
+          onClose={() => taxonomy.setCategoryEditor(null)}
+          onSaved={taxonomy.categorySaved}
         />
       ) : null}
-      {tagEditor ? (
-        <TagEditor
-          tag={tagEditor.tag}
-          tags={tags}
-          onClose={() => setTagEditor(null)}
-          onSaved={tagSaved}
-        />
-      ) : null}
-      {transferCategory ? (
+      {taxonomy.transferCategory ? (
         <TransferCategoryDialog
-          category={transferCategory}
-          categories={categories}
-          onClose={() => setTransferCategory(null)}
-          onTransferred={categoryTransferred}
+          category={taxonomy.transferCategory}
+          categories={taxonomy.categories}
+          onClose={() => taxonomy.setTransferCategory(null)}
+          onTransferred={taxonomy.categoryTransferred}
         />
       ) : null}
-      <ConfirmationModal {...confirmationProps} />
+      {groups.groupEditor ? (
+        <TagGroupEditor
+          group={groups.groupEditor.group}
+          groups={groups.groups}
+          onClose={() => groups.setGroupEditor(null)}
+          onSaved={groups.groupSaved}
+          onDeleted={groups.groupDeleted}
+        />
+      ) : null}
+      {groups.tagEditor ? (
+        <TagEditor
+          tag={groups.tagEditor.tag}
+          groupId={groups.tagEditor.groupId}
+          groups={groups.groups}
+          onClose={() => groups.setTagEditor(null)}
+          onSaved={groups.tagSaved}
+        />
+      ) : null}
+      <ConfirmationModal {...taxonomy.confirmationProps} />
+      <ConfirmationModal {...groups.confirmationProps} />
     </SafeAreaView>
   )
 }

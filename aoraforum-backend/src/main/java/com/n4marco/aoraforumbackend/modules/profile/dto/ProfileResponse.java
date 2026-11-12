@@ -7,15 +7,15 @@ import java.util.UUID;
 
 public record ProfileResponse(
         UUID id, String username, String displayName, String bio, String avatarUrl,
-        String email, LocalDate dateOfBirth, String gender, Instant usernameChangedAt,
-        List<String> roles, List<String> providers, long passkeyCount
+        String email, LocalDate dateOfBirth, String gender,
+        List<String> roles, List<String> providers, long passkeyCount, Instant registeredAt
 ) {
     public static ProfileResponse from(
             UUID id, String username, String displayName, String bio, String avatarUrl,
-            String email, LocalDate dateOfBirth, String gender, Instant usernameChangedAt,
-            List<String> roles, List<String> providers, long passkeyCount
+            String email, LocalDate dateOfBirth, String gender,
+            List<String> roles, List<String> providers, long passkeyCount, Instant registeredAt
     ) {
         return new ProfileResponse(id, username, displayName, bio, avatarUrl, email, dateOfBirth,
-                gender, usernameChangedAt, roles, providers, passkeyCount);
+                gender, roles, providers, passkeyCount, registeredAt);
     }
 }

@@ -9,6 +9,7 @@ import ProfileCard from '@/components/profile/ProfileCard'
 import ProfileHeader from '@/components/profile/ProfileHeader'
 import ProfileMenu from '@/components/profile/ProfileMenu'
 import RefreshScrollView from '@/components/RefreshScrollView'
+import PostList from '@/components/content/PostList'
 import useAvatarUpload from '@/hooks/profile/useAvatarUpload'
 import useProfile from '@/hooks/profile/useProfile'
 import { useAuthStore } from '@/store/authStore'
@@ -40,76 +41,92 @@ export default function ProfileScreen() {
       ? 'MODERATOR'
       : 'MEMBER'
   const name = profile?.displayName ?? user?.username ?? 'Chào bạn!'
+  const profileContent = (
+    <>
+      <ProfileHeader
+        authenticated={authenticated}
+        role={role}
+        menuOpen={menuOpen}
+        onEdit={() => router.push(authenticated ? '/edit-profile' : '/sign-in')}
+        onMenu={() => setMenuOpen(true)}
+      />
+      <ProfileCard
+        profile={profile}
+        name={name}
+        username={user?.username ?? ''}
+        authenticated={authenticated}
+        uploading={uploading}
+        onAvatarPress={() =>
+          authenticated ? setAvatarOpen(true) : router.push('/sign-in')
+        }
+      />
+      <View className='mt-4 rounded-2xl border border-black-200 bg-black-100 px-5 py-4'>
+        <Text
+          className={`text-sm leading-6 ${profile?.bio ? 'text-white' : 'text-center text-gray-100'}`}
+        >
+          {profile?.bio ||
+            (authenticated
+              ? 'Chưa có tiểu sử. Nhấn biểu tượng bút để thêm.'
+              : 'Không gian của bạn trong cộng đồng Aora Forum.')}
+        </Text>
+      </View>
+      {error ? (
+        <View className='mt-5'>
+          <Text accessibilityRole='alert' className='text-sm text-red-300'>
+            {error}
+          </Text>
+          <Pressable
+            accessibilityRole='button'
+            disabled={loading}
+            onPress={() => void reload()}
+            className='self-start py-3'
+          >
+            <Text className='text-secondary'>Thử lại</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {loading && !profile ? (
+        <ActivityIndicator color='#FF9C01' className='mt-6' />
+      ) : null}
+      {!authenticated ? (
+        <Pressable
+          accessibilityRole='button'
+          onPress={() => router.push('/sign-in')}
+          className='mt-6 items-center rounded-2xl bg-secondary p-4'
+        >
+          <Text className='font-psemibold text-primary'>Đăng nhập</Text>
+        </Pressable>
+      ) : null}
+      {authenticated ? <View className='mt-6 h-px bg-black-200' /> : null}
+    </>
+  )
+
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
       className='flex-1 bg-primary'
     >
-      <RefreshScrollView
-        onRefresh={reload}
-        refreshDisabled={uploading}
-        contentContainerStyle={{
-          paddingHorizontal: 18,
-          paddingVertical: 24
-        }}
-      >
-        <ProfileHeader
-          authenticated={authenticated}
-          role={role}
-          menuOpen={menuOpen}
-          onEdit={() =>
-            router.push(authenticated ? '/edit-profile' : '/sign-in')
-          }
-          onMenu={() => setMenuOpen(true)}
+      {authenticated ? (
+        <PostList
+          key={user.id}
+          mode='mine'
+          presentation='feed'
+          publishedOnly
+          header={profileContent}
+          embedded
+          onRefreshHeader={reload}
+          refreshDisabled={uploading}
         />
-        <ProfileCard
-          profile={profile}
-          name={name}
-          username={user?.username ?? ''}
-          authenticated={authenticated}
-          uploading={uploading}
-          onAvatarPress={() =>
-            authenticated ? setAvatarOpen(true) : router.push('/sign-in')
-          }
-        />
-        <View className='mt-4 rounded-2xl border border-black-200 bg-black-100 px-5 py-4'>
-          <Text
-            className={`text-sm leading-6 ${profile?.bio ? 'text-white' : 'text-center text-gray-100'}`}
-          >
-            {profile?.bio ||
-              (authenticated
-                ? 'Chưa có tiểu sử. Nhấn biểu tượng bút để thêm.'
-                : 'Không gian của bạn trong cộng đồng Aora Forum.')}
-          </Text>
-        </View>
-        {error ? (
-          <View className='mt-5'>
-            <Text accessibilityRole='alert' className='text-sm text-red-300'>
-              {error}
-            </Text>
-            <Pressable
-              accessibilityRole='button'
-              disabled={loading}
-              onPress={() => void reload()}
-              className='self-start py-3'
-            >
-              <Text className='text-secondary'>Thử lại</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {loading && !profile ? (
-          <ActivityIndicator color='#FF9C01' className='mt-6' />
-        ) : null}
-        {!authenticated ? (
-          <Pressable
-            accessibilityRole='button'
-            onPress={() => router.push('/sign-in')}
-            className='mt-6 items-center rounded-2xl bg-secondary p-4'
-          >
-            <Text className='font-psemibold text-primary'>Đăng nhập</Text>
-          </Pressable>
-        ) : null}
-      </RefreshScrollView>
+      ) : (
+        <RefreshScrollView
+          onRefresh={reload}
+          refreshDisabled={uploading}
+          contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 24 }}
+        >
+          {profileContent}
+        </RefreshScrollView>
+      )}
+
       <ProfileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
       {authenticated && profile ? (
         <AvatarActions

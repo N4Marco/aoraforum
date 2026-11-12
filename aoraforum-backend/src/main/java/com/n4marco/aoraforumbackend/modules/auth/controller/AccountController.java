@@ -3,6 +3,10 @@ package com.n4marco.aoraforumbackend.modules.auth.controller;
 import com.n4marco.aoraforumbackend.core.security.AuthPrincipal;
 import com.n4marco.aoraforumbackend.core.utils.IpResolver;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AccountSessionsResponse;
+import com.n4marco.aoraforumbackend.modules.auth.dto.AccountDeletionRequest;
+import com.n4marco.aoraforumbackend.modules.auth.dto.AccountRestoreStartRequest;
+import com.n4marco.aoraforumbackend.modules.auth.dto.AccountRestoreRequest;
+import com.n4marco.aoraforumbackend.modules.auth.dto.AccountDeletionResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AuthSessionResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OtpChallengeResponse;
 import com.n4marco.aoraforumbackend.modules.auth.service.AccountLifecycleService;
@@ -10,10 +14,6 @@ import com.n4marco.aoraforumbackend.modules.auth.service.AccountSecurityService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -53,24 +53,20 @@ public class AccountController {
 
     @Operation(summary = "Xác nhận yêu cầu xóa tài khoản")
     @PostMapping("/delete/complete")
-    public void delete(@AuthenticationPrincipal AuthPrincipal principal, @Valid @RequestBody Confirm request) {
-        service.delete(principal.userId(), request.transactionToken(), request.otp());
+    public AccountDeletionResponse delete(@AuthenticationPrincipal AuthPrincipal principal, @Valid @RequestBody AccountDeletionRequest request) {
+        return service.delete(principal.userId(), request.transactionToken(), request.otp());
     }
 
     @Operation(summary = "Gửi mã khôi phục tài khoản đang chờ xóa")
     @PostMapping("/restore/start")
-    public OtpChallengeResponse startRestore(@Valid @RequestBody RestoreStart request, HttpServletRequest http) {
+    public OtpChallengeResponse startRestore(@Valid @RequestBody AccountRestoreStartRequest request, HttpServletRequest http) {
         return service.startRestore(request.email(), IpResolver.resolveClientIp(http));
     }
 
     @Operation(summary = "Khôi phục tài khoản bằng mã xác minh")
     @PostMapping("/restore/complete")
-    public AuthSessionResponse restore(@Valid @RequestBody Confirm request) {
+    public AuthSessionResponse restore(@Valid @RequestBody AccountRestoreRequest request) {
         return service.restore(request.transactionToken(), request.otp(), request.installationId());
     }
 
-    public record RestoreStart(@NotBlank @Email @Size(max = 320) String email) {}
-    public record Confirm(@NotBlank @Size(max = 256) String transactionToken,
-                          @NotBlank @Pattern(regexp = "[0-9]{6}") String otp,
-                          @Size(max = 255) String installationId) {}
 }

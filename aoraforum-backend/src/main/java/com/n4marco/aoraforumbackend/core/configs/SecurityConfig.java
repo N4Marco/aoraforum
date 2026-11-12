@@ -3,6 +3,8 @@ package com.n4marco.aoraforumbackend.core.configs;
 import com.n4marco.aoraforumbackend.core.security.JwtAuthFilter;
 import com.n4marco.aoraforumbackend.core.security.RestAccessDeniedHandler;
 import com.n4marco.aoraforumbackend.core.security.RestAuthenticationEntryPoint;
+import com.n4marco.aoraforumbackend.modules.moderation.repository.AccountRestrictionRepository;
+import com.n4marco.aoraforumbackend.modules.moderation.service.AccountBanFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,6 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
@@ -29,6 +32,8 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final AccountRestrictionRepository restrictions;
+    private final ObjectMapper objectMapper;
     private final ApplicationProperties appProperties;
     private final RestAuthenticationEntryPoint restAuthenticationEntryPoint;
     private final RestAccessDeniedHandler restAccessDeniedHandler;
@@ -76,21 +81,22 @@ public class SecurityConfig {
                                 "/api/v1/auth/passkeys/authenticate/start",
                                 "/api/v1/auth/passkeys/authenticate/complete"
                         ).permitAll()
-                        .requestMatchers("/api/v1/views/**").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/posts/mine",
+                                "/api/v1/posts/review-queue",
+                                "/api/v1/posts/media/**"
+                        ).authenticated()
                         // Endpoint GET công khai
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/categories",
+                                "/api/v1/announcements/**",
                                 "/api/v1/tags",
-                                "/api/v1/characters/**",
-                                "/api/v1/weapons/**",
-                                "/api/v1/echoes/**",
-                                "/api/v1/sonatas/**",
-                                "/api/v1/items/**",
-                                "/api/v1/codes/**",
-                                "/api/v1/search/**",
-                                "/api/v1/banners/**",
-                                "/api/v1/game-versions/**",
-                                "/api/v1/profiles/public/*"
+                                "/api/v1/tag-groups",
+                                "/api/v1/posts",
+                                "/api/v1/posts/*",
+                                "/api/v1/posts/*/revisions",
+                                "/api/v1/posts/*/revisions/*",
+                                "/api/v1/profiles/public/**"
                         ).permitAll()
                         // Quyền quản trị lấy lại từ role assignment hiện hành.
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
@@ -98,6 +104,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new AccountBanFilter(restrictions, objectMapper), JwtAuthFilter.class)
                 .build();
     }
 

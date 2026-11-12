@@ -1,12 +1,13 @@
 import { Pressable, Text, View } from 'react-native'
 
-import type { AccountSession } from '@/types/account'
+import type { AccountSessionsResponseSession } from '@/modules/auth/dto/AccountSessionsResponse'
+import DeadlineText from '@/components/DeadlineText'
 import ConfirmationModal, {
   type ConfirmationModalProps
 } from '@/components/ConfirmationModal'
 
 interface AccountSessionsProps {
-  sessions: AccountSession[]
+  sessions: AccountSessionsResponseSession[]
   error: string | null
   revoking: boolean
   confirmRevoke: (id: string) => void
@@ -35,6 +36,11 @@ export default function AccountSessions({
           <Text className='mt-1 text-xs text-gray-100'>
             Hoạt động: {new Date(session.lastUsedAt).toLocaleString('vi-VN')}
           </Text>
+          <DeadlineText
+            expiresAt={session.expiresAt}
+            label='Phiên đăng nhập'
+            expiredLabel='Phiên đã hết hạn'
+          />
           {!session.current ? (
             <Pressable
               accessibilityRole='button'

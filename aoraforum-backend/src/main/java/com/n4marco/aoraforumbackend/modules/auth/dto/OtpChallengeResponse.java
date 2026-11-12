@@ -1,11 +1,13 @@
 package com.n4marco.aoraforumbackend.modules.auth.dto;
 
+import java.time.Instant;
+
 public record OtpChallengeResponse(
         String transactionToken,
-        long expiresInSeconds,
+        Instant expiresAt,
         String message
 ) {
-    public static OtpChallengeResponse from(String transactionToken, long expiresInSeconds, String message) {
-        return new OtpChallengeResponse(transactionToken, expiresInSeconds, message);
+    public static OtpChallengeResponse from(String transactionToken, Instant expiresAt, String message) {
+        return new OtpChallengeResponse(transactionToken, expiresAt, message);
     }
 }

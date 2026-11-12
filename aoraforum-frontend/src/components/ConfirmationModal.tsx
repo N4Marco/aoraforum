@@ -8,6 +8,7 @@ export interface ConfirmationModalProps {
   confirmLabel: string
   cancelLabel: string
   destructive: boolean
+  hideCancel?: boolean
   busy: boolean
   error: string | null
   onConfirm: () => void
@@ -21,12 +22,14 @@ export default function ConfirmationModal({
   confirmLabel,
   cancelLabel,
   destructive,
+  hideCancel = false,
   busy,
   error,
   onConfirm,
   onCancel
 }: ConfirmationModalProps) {
   if (!visible) return null
+
   return (
     <Modal transparent visible animationType='fade' onRequestClose={onCancel}>
       <View className='flex-1 items-center justify-center bg-black/70 px-6'>
@@ -42,7 +45,9 @@ export default function ConfirmationModal({
         >
           <View className='mb-4 h-12 w-12 items-center justify-center rounded-2xl bg-black-100'>
             <Ionicons
-              name={destructive ? 'alert-circle-outline' : 'help-circle-outline'}
+              name={
+                destructive ? 'alert-circle-outline' : 'help-circle-outline'
+              }
               size={28}
               color={destructive ? '#FCA5A5' : '#FF9C01'}
             />
@@ -53,7 +58,9 @@ export default function ConfirmationModal({
           >
             {title}
           </Text>
-          <Text className='mt-2 text-sm leading-6 text-gray-100'>{message}</Text>
+          <Text className='mt-2 text-sm leading-6 text-gray-100'>
+            {message}
+          </Text>
           {error ? (
             <Text
               accessibilityRole='alert'
@@ -63,16 +70,18 @@ export default function ConfirmationModal({
             </Text>
           ) : null}
           <View className='mt-6 flex-row gap-3'>
-            <Pressable
-              accessibilityRole='button'
-              disabled={busy}
-              onPress={onCancel}
-              className='min-h-12 flex-1 items-center justify-center rounded-xl border border-black-200 px-3'
-            >
-              <Text className='font-pmedium text-sm text-gray-100'>
-                {cancelLabel}
-              </Text>
-            </Pressable>
+            {!hideCancel ? (
+              <Pressable
+                accessibilityRole='button'
+                disabled={busy}
+                onPress={onCancel}
+                className='min-h-12 flex-1 items-center justify-center rounded-xl border border-black-200 px-3'
+              >
+                <Text className='font-pmedium text-sm text-gray-100'>
+                  {cancelLabel}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole='button'
               disabled={busy}

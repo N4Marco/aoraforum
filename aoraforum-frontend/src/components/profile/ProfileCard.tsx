@@ -1,8 +1,10 @@
 import { ActivityIndicator, Text, View } from 'react-native'
 
 import Avatar from '@/components/Avatar'
-import { genderLabels } from '@/constants/profile'
-import type { Profile } from '@/types/profile'
+import { genders } from '@/constants/profile'
+import { Ionicons } from '@expo/vector-icons'
+import RelativeTime from '@/components/RelativeTime'
+import type { ProfileResponse } from '@/modules/profile/dto/ProfileResponse'
 
 export default function ProfileCard({
   profile,
@@ -12,13 +14,18 @@ export default function ProfileCard({
   uploading,
   onAvatarPress
 }: {
-  profile: Profile | null
+  profile:
+    | (Pick<ProfileResponse, 'avatarUrl' | 'username' | 'registeredAt'> &
+        Partial<Pick<ProfileResponse, 'dateOfBirth' | 'gender'>>)
+    | null
   name: string
   username: string
   authenticated: boolean
   uploading: boolean
   onAvatarPress: () => void
 }) {
+  const gender =
+    genders.find((item) => item.value === profile?.gender) ?? genders[0]
   return (
     <View className='flex-row items-center gap-4 rounded-3xl border border-black-200 bg-black-100 p-4'>
       <View>
@@ -31,7 +38,7 @@ export default function ProfileCard({
         {uploading ? (
           <View
             pointerEvents='none'
-            className='absolute inset-0 items-center justify-center rounded-2xl bg-black/60'
+            className='absolute inset-0 items-center justify-center rounded-full bg-black/60'
           >
             <ActivityIndicator color='#FF9C01' />
           </View>
@@ -45,15 +52,23 @@ export default function ProfileCard({
               @{profile?.username ?? username}
             </Text>
             <Text className='text-xs text-gray-100'>
-              Ngày sinh:{' '}
-              {profile?.dateOfBirth
-                ? profile.dateOfBirth.split('-').reverse().join('/')
-                : 'Chưa cập nhật'}
+              Tham gia: <RelativeTime date={profile?.registeredAt} />
             </Text>
-            <Text className='text-xs text-gray-100'>
-              Giới tính:{' '}
-              {profile?.gender ? genderLabels[profile.gender] : 'Không tiết lộ'}
-            </Text>
+            {profile && 'dateOfBirth' in profile ? (
+              <>
+                <Text className='text-xs text-gray-100'>
+                  Ngày sinh:{' '}
+                  {profile?.dateOfBirth
+                    ? profile.dateOfBirth.split('-').reverse().join('/')
+                    : 'Chưa cập nhật'}
+                </Text>
+                <View className='flex-row items-center gap-1.5'>
+                  <Text className='text-xs text-gray-100'>Giới tính:</Text>
+                  <Ionicons name={gender.icon} size={15} color={gender.color} />
+                  <Text className='text-xs text-gray-100'>{gender.label}</Text>
+                </View>
+              </>
+            ) : null}
           </>
         ) : (
           <Text className='text-sm leading-6 text-gray-100'>

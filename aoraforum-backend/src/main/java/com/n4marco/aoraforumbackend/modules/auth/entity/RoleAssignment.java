@@ -65,4 +65,17 @@ public class RoleAssignment {
         assignment.validFrom = now;
         return assignment;
     }
+
+    public static RoleAssignment create(User user, Role role, User assignedBy, RoleScopeType scope,
+                                        UUID categoryId, Instant validUntil, Instant now) {
+        RoleAssignment assignment = createGlobal(user, role, assignedBy, now);
+        assignment.scopeType = scope;
+        assignment.scopeCategoryId = categoryId;
+        assignment.validUntil = validUntil;
+        return assignment;
+    }
+
+    public void revoke(Instant now) {
+        revokedAt = now.isBefore(validFrom) ? validFrom : now;
+    }
 }

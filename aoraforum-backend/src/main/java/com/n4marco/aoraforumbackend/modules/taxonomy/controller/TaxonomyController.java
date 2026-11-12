@@ -3,6 +3,8 @@ package com.n4marco.aoraforumbackend.modules.taxonomy.controller;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.CategoryResponse;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TagResponse;
 import com.n4marco.aoraforumbackend.modules.taxonomy.service.TaxonomyService;
+import com.n4marco.aoraforumbackend.modules.taxonomy.service.TagGroupService;
+import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TagGroupResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,6 +18,12 @@ import java.util.List;
 public class TaxonomyController {
     
     private final TaxonomyService service;
+    private final TagGroupService tagGroupService;
+
+    @GetMapping("/tag-groups")
+    public List<TagGroupResponse> tagGroups() {
+        return tagGroupService.groups();
+    }
 
     @GetMapping("/categories")
     public List<CategoryResponse> categories() {

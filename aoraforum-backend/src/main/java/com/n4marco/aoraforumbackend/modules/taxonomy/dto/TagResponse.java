@@ -10,7 +10,7 @@ public record TagResponse(
         String name,
         String slug,
         TaxonomyStatus status,
-        int sortOrder,
+        UUID groupId,
         boolean interactive
 ) {
     
@@ -20,8 +20,8 @@ public record TagResponse(
                 tag.getName(),
                 tag.getSlug(),
                 tag.getStatus(),
-                tag.getSortOrder(),
-                tag.getStatus() == TaxonomyStatus.ACTIVE
+                tag.getGroup().getId(),
+                tag.isInteractive()
         );
     }
 }

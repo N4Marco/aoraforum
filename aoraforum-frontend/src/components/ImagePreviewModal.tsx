@@ -93,6 +93,7 @@ export default function ImagePreviewModal({
       { scale: scale.value }
     ]
   }))
+
   return (
     <Modal
       visible
