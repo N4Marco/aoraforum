@@ -3,7 +3,9 @@ import { Linking, Text, View } from 'react-native'
 import type { TextStyle } from 'react-native'
 
 import PreviewImage from '@/components/PreviewImage'
-import type { PostBlock, PostMedia, PostTextSpan } from '@/types/post'
+import type { PostBlock } from '@/modules/content/dto/PostBlock'
+import type { PostDraftMedia } from '@/types/post'
+import type { PostTextSpan } from '@/modules/content/dto/PostTextSpan'
 import PostVideo from './PostVideo'
 
 function linkUrl(value?: string | null) {
@@ -112,7 +114,7 @@ function PostImage({
   caption,
   blurred = false
 }: {
-  attachment: PostMedia
+  attachment: PostDraftMedia
   caption: string
   blurred?: boolean
 }) {
@@ -151,7 +153,7 @@ export default function PostBodyView({
   spoiler = false
 }: {
   blocks: PostBlock[]
-  media: Record<string, PostMedia>
+  media: Record<string, PostDraftMedia>
   spoiler?: boolean
 }) {
   let start = 0

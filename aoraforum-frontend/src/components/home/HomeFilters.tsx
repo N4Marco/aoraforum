@@ -14,7 +14,9 @@ import { postError } from '@/api/postApi'
 import CategoryChoice from '@/components/taxonomy/CategoryChoice'
 import PostTagPicker from '@/components/content/PostTagPicker'
 import PostButton from '@/components/content/PostButton'
-import type { Category, Tag, TagGroup } from '@/types/taxonomy'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
+import type { TagResponse } from '@/modules/taxonomy/dto/TagResponse'
+import type { TagGroupResponse } from '@/modules/taxonomy/dto/TagGroupResponse'
 import type { PostSort } from '@/types/post'
 
 export interface HomeFilterValue {
@@ -35,9 +37,9 @@ export default function HomeFilters({
   const insets = useSafeAreaInsets()
   const [visible, setVisible] = useState(false)
   const [draft, setDraft] = useState(value)
-  const [categories, setCategories] = useState<Category[]>([])
-  const [tags, setTags] = useState<Tag[]>([])
-  const [groups, setGroups] = useState<TagGroup[]>([])
+  const [categories, setCategories] = useState<CategoryResponse[]>([])
+  const [tags, setTags] = useState<TagResponse[]>([])
+  const [groups, setGroups] = useState<TagGroupResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)

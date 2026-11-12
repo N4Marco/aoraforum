@@ -4,7 +4,7 @@ import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
 import { WebView } from 'react-native-webview'
 
-import type { PostMedia } from '@/types/post'
+import type { PostDraftMedia } from '@/types/post'
 import { escapeHtml, youtubeId } from '@/utils/postHtml'
 
 const appOrigin = 'https://com.n4marco.aoraforum/'
@@ -21,7 +21,7 @@ export default function PostVideo({
   title,
   blurred = false
 }: {
-  attachment?: PostMedia
+  attachment?: PostDraftMedia
   url?: string | null
   title?: string
   blurred?: boolean

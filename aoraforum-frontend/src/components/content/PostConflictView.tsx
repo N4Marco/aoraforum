@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 
-import type { PostDraft, PostDetail } from '@/types/post'
+import type { PostDraft } from '@/types/post'
+import type { PostResponse } from '@/modules/content/dto/PostResponse'
 import PostBodyView from './PostBodyView'
 import PostButton from './PostButton'
 
@@ -9,7 +10,7 @@ export default function PostConflictView({
   server,
   local
 }: {
-  server: PostDetail
+  server: PostResponse
   local: PostDraft
 }) {
   const [expanded, setExpanded] = useState(false)

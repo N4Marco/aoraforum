@@ -5,22 +5,15 @@ import Toast from 'react-native-toast-message'
 
 import { postApi, postError } from '@/api/postApi'
 import useConfirmation from '@/hooks/useConfirmation'
-import type { PostAction, PostDetail, PostRevision } from '@/types/post'
+import type { PostAction } from '@/types/post'
+import type { PostResponse } from '@/modules/content/dto/PostResponse'
+import type { PostRevisionResponse } from '@/modules/content/dto/PostRevisionResponse'
 import { postId } from '@/utils/post'
 
 const mutationCopy = {
   restore: {
     title: 'Khôi phục bài viết',
     message: 'Đưa bài viết về trạng thái trước khi xóa.'
-  },
-  lock: {
-    title: 'Khóa bài viết',
-    message:
-      'Bài vẫn đọc được nhưng không thể chỉnh sửa và sẽ được gỡ khỏi danh sách nổi bật.'
-  },
-  unlock: {
-    title: 'Mở khóa',
-    message: 'Cho phép chỉnh sửa bài viết trở lại.'
   },
   delete: {
     title: 'Xóa bài',
@@ -34,18 +27,16 @@ export default function usePostDetail(
   onUpdated?: () => void
 ) {
   const router = useRouter()
-  const [post, setPost] = useState<PostDetail | null>(null)
+  const [post, setPost] = useState<PostResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reason, setReason] = useState('')
-  const [history, setHistory] = useState<PostRevision[] | null>(null)
-  const [selectedRevision, setSelectedRevision] = useState<PostRevision | null>(
-    null
-  )
+  const [history, setHistory] = useState<PostRevisionResponse[] | null>(null)
+  const [selectedRevision, setSelectedRevision] =
+    useState<PostRevisionResponse | null>(null)
   const [showPending, setShowPending] = useState(preferPending)
-  const [comparisonBase, setComparisonBase] = useState<PostRevision | null>(
-    null
-  )
+  const [comparisonBase, setComparisonBase] =
+    useState<PostRevisionResponse | null>(null)
   const [selecting, setSelecting] = useState(false)
   const comparisonRequest = useRef(0)
   const version = useRef(0)
@@ -84,6 +75,7 @@ export default function usePostDetail(
 
       return () => {
         version.current++
+        comparisonRequest.current++
       }
     }, [load])
   )
@@ -170,6 +162,10 @@ export default function usePostDetail(
             type: 'success',
             text1: approve ? 'Đã phê duyệt' : 'Đã từ chối'
           })
+          router.dismissTo({
+            pathname: '/moderate',
+            params: { section: 'posts' }
+          })
         } catch (failure) {
           await failed(failure)
         }
@@ -190,7 +186,7 @@ export default function usePostDetail(
     }
   }
 
-  const selectRevision = async (item: PostRevision) => {
+  const selectRevision = async (item: PostRevisionResponse) => {
     const request = ++comparisonRequest.current
     setSelecting(true)
     try {
@@ -245,52 +241,6 @@ export default function usePostDetail(
     })
   }
 
-  const hold = (reason: string) => {
-    if (!post || !reason.trim()) {
-      setError('Nhập lý do bảo toàn dữ liệu.')
-      return
-    }
-    requestConfirmation({
-      title: 'Bảo toàn dữ liệu bài viết?',
-      message:
-        'Dữ liệu sẽ được giữ kể cả khi bài đã xóa quá 30 ngày, cho đến khi được giải phóng.',
-      confirmLabel: 'Bảo toàn',
-      onConfirm: async () => {
-        try {
-          setPost(
-            await postApi.hold(
-              post,
-              requestId(`hold|${post.version}|${reason.trim()}`),
-              reason.trim()
-            )
-          )
-        } catch (failure) {
-          await failed(failure)
-        }
-      }
-    })
-  }
-
-  const releaseHold = (id: string) => {
-    if (!post) {
-      return
-    }
-    requestConfirmation({
-      title: 'Giải phóng dữ liệu đang bảo toàn?',
-      message:
-        'Bài đã xóa quá 30 ngày có thể bị xóa vĩnh viễn sau khi giải phóng.',
-      confirmLabel: 'Giải phóng',
-      destructive: true,
-      onConfirm: async () => {
-        try {
-          setPost(await postApi.releaseHold(post.id, id))
-        } catch (failure) {
-          await failed(failure)
-        }
-      }
-    })
-  }
-
   return {
     router,
     post,
@@ -311,8 +261,6 @@ export default function usePostDetail(
     review,
     feature,
     loadHistory,
-    hold,
-    releaseHold,
     confirmationProps
   }
 }

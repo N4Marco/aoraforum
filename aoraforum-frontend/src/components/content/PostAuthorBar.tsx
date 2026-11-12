@@ -1,20 +1,37 @@
-import { Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
+import { useRouter } from 'expo-router'
+import { useAuthStore } from '@/store/authStore'
 
 import Avatar from '@/components/Avatar'
 import RelativeTime from '@/components/RelativeTime'
-import type { PostAuthor } from '@/types/post'
+import type { PostAuthorResponse } from '@/modules/content/dto/PostAuthorResponse'
 
 export default function PostAuthorBar({
   author,
   categoryName,
   date
 }: {
-  author: PostAuthor
+  author: PostAuthorResponse
   categoryName: string
   date?: string | null
 }) {
+  const router = useRouter()
+  const actor = useAuthStore((state) => state.user?.id)
   return (
-    <View className='mb-3 flex-row items-center gap-3'>
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={`Xem hồ sơ ${author.displayName}`}
+      disabled={!author.id}
+      onPress={() => {
+        if (author.id)
+          router.push(
+            author.id === actor
+              ? '/profile'
+              : { pathname: '/user-profile', params: { id: author.id } }
+          )
+      }}
+      className='mb-3 flex-row items-center gap-3'
+    >
       <Avatar src={author.avatarUrl} name={author.displayName} size={38} />
       <View className='min-w-0 flex-1'>
         <Text numberOfLines={1} className='font-psemibold text-sm text-white'>
@@ -30,6 +47,6 @@ export default function PostAuthorBar({
           ) : null}
         </Text>
       </View>
-    </View>
+    </Pressable>
   )
 }

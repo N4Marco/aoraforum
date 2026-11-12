@@ -12,7 +12,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 
-import type { Tag, TagGroup } from '@/types/taxonomy'
+import type { TagResponse } from '@/modules/taxonomy/dto/TagResponse'
+import type { TagGroupResponse } from '@/modules/taxonomy/dto/TagGroupResponse'
 import { toSlug } from '@/utils/taxonomy'
 import PostButton from './PostButton'
 
@@ -24,8 +25,8 @@ export default function PostTagPicker({
   onChange,
   allowArchived = false
 }: {
-  tags: Tag[]
-  groups: TagGroup[]
+  tags: TagResponse[]
+  groups: TagGroupResponse[]
   selected: string[]
   disabled: boolean
   onChange: (ids: string[]) => void

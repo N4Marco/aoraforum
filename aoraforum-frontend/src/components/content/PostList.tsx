@@ -20,6 +20,7 @@ export default function PostList({
   empty,
   search,
   categoryId,
+  authorId,
   tagIds,
   sort,
   from,
@@ -36,6 +37,7 @@ export default function PostList({
   empty?: ReactElement
   search?: string
   categoryId?: string | null
+  authorId?: string
   tagIds?: string[]
   sort?: PostSort
   from?: string | null
@@ -54,7 +56,8 @@ export default function PostList({
     tagIds,
     sort,
     from,
-    publishedOnly
+    publishedOnly,
+    authorId
   )
   const [refreshing, setRefreshing] = useState(false)
   const [viewportHeight, setViewportHeight] = useState<number>()

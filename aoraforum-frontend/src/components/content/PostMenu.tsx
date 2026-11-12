@@ -16,8 +16,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import usePostDetail from '@/hooks/content/usePostDetail'
 import { useAuthStore } from '@/store/authStore'
-import { moderationApi } from '@/api/moderationApi'
-import { postError } from '@/api/postApi'
 import DeadlineText from '@/components/DeadlineText'
 import useCountdown from '@/hooks/useCountdown'
 
@@ -72,21 +70,6 @@ function PostMenuSheet({
   const isOwner = !!actor && actor === post?.author.id
   const restoration = useCountdown(post?.restoreUntil)
   const isAdmin = useAuthStore((state) => !!state.user?.roles.includes('ADMIN'))
-  const [starting, setStarting] = useState(false)
-  const [moderationError, setModerationError] = useState('')
-  const startModeration = async () => {
-    setStarting(true)
-    setModerationError('')
-    try {
-      const value = await moderationApi.start(id)
-      onClose()
-      router.push({ pathname: '/moderation-case', params: { id: value.id } })
-    } catch (failure) {
-      setModerationError(postError(failure))
-    } finally {
-      setStarting(false)
-    }
-  }
 
   return (
     <>
@@ -103,8 +86,7 @@ function PostMenuSheet({
             style={{ maxHeight: height * 0.8, flexGrow: 0 }}
             contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
           >
-            {post?.publishedRevision &&
-            ['PUBLISHED', 'LOCKED'].includes(post.status) ? (
+            {post?.publishedRevision && post.status === 'PUBLISHED' ? (
               <MenuAction
                 title='Các bản sửa đã duyệt'
                 icon='time-outline'
@@ -117,7 +99,7 @@ function PostMenuSheet({
             {actor &&
             post &&
             (actor !== post.author.id || isAdmin) &&
-            ['PUBLISHED', 'LOCKED'].includes(post.status) ? (
+            post.status === 'PUBLISHED' ? (
               <MenuAction
                 title='Báo cáo nội dung'
                 icon='flag-outline'
@@ -184,20 +166,6 @@ function PostMenuSheet({
                     }}
                   />
                 ) : null}
-                {post.canLock ? (
-                  <MenuAction
-                    title='Khóa bài viết'
-                    icon='lock-closed-outline'
-                    onPress={() => detail.mutate('lock')}
-                  />
-                ) : null}
-                {post.canUnlock ? (
-                  <MenuAction
-                    title='Mở khóa bài viết'
-                    icon='lock-open-outline'
-                    onPress={() => detail.mutate('unlock')}
-                  />
-                ) : null}
                 {post.canRestore ? (
                   <>
                     <MenuAction
@@ -242,22 +210,6 @@ function PostMenuSheet({
                     })
                   }}
                 />
-                {moderationError ? (
-                  <Text className='py-2 text-sm text-red-300'>
-                    {moderationError}
-                  </Text>
-                ) : null}
-                {['PUBLISHED', 'LOCKED'].includes(post.status) ? (
-                  <MenuAction
-                    title={starting ? 'Đang mở hồ sơ...' : 'Xử lý vi phạm'}
-                    icon='shield-checkmark-outline'
-                    onPress={() => {
-                      if (!starting) {
-                        void startModeration()
-                      }
-                    }}
-                  />
-                ) : null}
                 {post.canFeature ? (
                   <MenuAction
                     title={
@@ -278,20 +230,6 @@ function PostMenuSheet({
                     }
                     icon='home-outline'
                     onPress={() => detail.feature('home')}
-                  />
-                ) : null}
-                {!isOwner && post.canLock ? (
-                  <MenuAction
-                    title='Khóa bài viết'
-                    icon='lock-closed-outline'
-                    onPress={() => detail.mutate('lock')}
-                  />
-                ) : null}
-                {!isOwner && post.canUnlock ? (
-                  <MenuAction
-                    title='Mở khóa bài viết'
-                    icon='lock-open-outline'
-                    onPress={() => detail.mutate('unlock')}
                   />
                 ) : null}
                 {!isOwner && post.canRestore ? (

@@ -2,12 +2,13 @@ import { useCallback, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 
 import { postApi, postError } from '@/api/postApi'
-import type { PostDetail, PostRevision } from '@/types/post'
+import type { PostResponse } from '@/modules/content/dto/PostResponse'
+import type { PostRevisionResponse } from '@/modules/content/dto/PostRevisionResponse'
 
 export default function usePostHistory(id: string) {
   const [data, setData] = useState<{
-    post: PostDetail
-    revisions: PostRevision[]
+    post: PostResponse
+    revisions: PostRevisionResponse[]
   } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')

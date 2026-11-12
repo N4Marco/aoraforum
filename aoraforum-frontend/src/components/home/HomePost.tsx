@@ -8,7 +8,7 @@ import PostAuthorBar from '@/components/content/PostAuthorBar'
 import PostBodyView from '@/components/content/PostBodyView'
 import PostMenu from '@/components/content/PostMenu'
 import PostTagRow from '@/components/content/PostTagRow'
-import type { PostSummary } from '@/types/post'
+import type { PostSummaryResponse } from '@/modules/content/dto/PostSummaryResponse'
 import HomePostActions from './HomePostActions'
 
 export default function HomePost({
@@ -18,7 +18,7 @@ export default function HomePost({
   maxHeight,
   onUpdated
 }: {
-  post: PostSummary
+  post: PostSummaryResponse
   featured?: boolean
   mine?: boolean
   maxHeight?: number
@@ -119,11 +119,7 @@ export default function HomePost({
         tags={post.tags ?? []}
       />
       <HomePostActions
-        onShare={
-          post.status === 'PUBLISHED' || post.status === 'LOCKED'
-            ? () => void share()
-            : undefined
-        }
+        onShare={post.status === 'PUBLISHED' ? () => void share() : undefined}
       />
     </View>
   )

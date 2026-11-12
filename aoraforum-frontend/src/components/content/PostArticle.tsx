@@ -1,6 +1,8 @@
 import { Text, View } from 'react-native'
 
-import type { PostAuthor, PostBlock, PostMedia } from '@/types/post'
+import type { PostAuthorResponse } from '@/modules/content/dto/PostAuthorResponse'
+import type { PostBlock } from '@/modules/content/dto/PostBlock'
+import type { PostDraftMedia } from '@/types/post'
 import PostAuthorBar from './PostAuthorBar'
 import PostBodyView from './PostBodyView'
 
@@ -13,12 +15,12 @@ export default function PostArticle({
   media,
   tags
 }: {
-  author: PostAuthor
+  author: PostAuthorResponse
   categoryName: string
   date?: string | null
   title: string
   blocks: PostBlock[]
-  media: Record<string, PostMedia>
+  media: Record<string, PostDraftMedia>
   tags: { id: string; name: string }[]
 }) {
   return (

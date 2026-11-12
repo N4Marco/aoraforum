@@ -7,14 +7,13 @@ import { isAxiosError } from 'axios'
 import { postApi, postError } from '@/api/postApi'
 import { taxonomyApi } from '@/api/taxonomyApi'
 import { useAuthStore } from '@/store/authStore'
-import type {
-  PostDraft,
-  PostDetail,
-  PostLimits,
-  PostPayload,
-  PostWriteRequest
-} from '@/types/post'
-import type { Category, Tag, TagGroup } from '@/types/taxonomy'
+import type { PostDraft, PostDraftMedia, PostPayload } from '@/types/post'
+import type { PostResponse } from '@/modules/content/dto/PostResponse'
+import type { PostLimitsResponse } from '@/modules/content/dto/PostLimitsResponse'
+import type { PostWriteRequest } from '@/modules/content/dto/PostWriteRequest'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
+import type { TagResponse } from '@/modules/taxonomy/dto/TagResponse'
+import type { TagGroupResponse } from '@/modules/taxonomy/dto/TagGroupResponse'
 import {
   draftFromPost,
   emptyBlock,
@@ -28,18 +27,18 @@ export default function usePostEditor(id?: string) {
   const router = useRouter()
   const userId = useAuthStore((state) => state.user?.id)
   const [draftId] = useState(() => id ?? postId())
-  const [draft, setDraft] = useState(() => emptyDraft(draftId))
+  const [draft, setDraft] = useState(() => emptyDraft())
   const current = useRef(draft)
-  const [categories, setCategories] = useState<Category[]>([])
-  const [tags, setTags] = useState<Tag[]>([])
-  const [groups, setGroups] = useState<TagGroup[]>([])
-  const [limits, setLimits] = useState<PostLimits | null>(null)
+  const [categories, setCategories] = useState<CategoryResponse[]>([])
+  const [tags, setTags] = useState<TagResponse[]>([])
+  const [groups, setGroups] = useState<TagGroupResponse[]>([])
+  const [limits, setLimits] = useState<PostLimitsResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [blocked, setBlocked] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [conflict, setConflict] = useState<{
-    server: PostDetail
+    server: PostResponse
     local: PostDraft
   } | null>(null)
   const [preview, setPreview] = useState(false)
@@ -77,7 +76,7 @@ export default function usePostEditor(id?: string) {
         setLimits(nextLimits)
 
         if (!id) {
-          replace(emptyDraft(draftId))
+          replace(emptyDraft())
           return
         }
 
@@ -128,8 +127,6 @@ export default function usePostEditor(id?: string) {
     replace({
       ...current.current,
       payload: { ...current.current.payload, ...patch },
-      dirty: true,
-      updatedAt: new Date().toISOString(),
       request: undefined
     })
     setError(null)
@@ -141,66 +138,93 @@ export default function usePostEditor(id?: string) {
     }
 
     setBusy(true)
+    setError(null)
 
     try {
+      const existing = current.current.payload.body.blocks
+      const remaining = Math.min(
+        (limits?.maxCount ?? 10) -
+          existing.filter((block) => block.mediaId).length,
+        199 - existing.length
+      )
+      if (remaining <= 0) {
+        throw new Error(
+          'Đã đạt giới hạn media hoặc đoạn nội dung cho bài viết.'
+        )
+      }
+
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images', 'videos'],
+        allowsMultipleSelection: true,
+        orderedSelection: true,
+        selectionLimit: remaining,
         quality: 1
       })
       if (result.canceled) {
         return
       }
 
-      const asset = result.assets[0]
-      const video = asset.type === 'video'
-      const mime = asset.mimeType ?? (video ? 'video/mp4' : 'image/jpeg')
-      if (
-        ![
-          'image/jpeg',
-          'image/png',
-          'image/webp',
-          'video/mp4',
-          'video/quicktime'
-        ].includes(mime)
-      ) {
-        throw new Error('Chọn ảnh JPEG/PNG/WebP hoặc video MP4/MOV.')
-      }
-
       const blocks = current.current.payload.body.blocks
-      if (blocks.length >= 199) {
+      const index = blocks.findIndex((item) => item.id === afterId)
+      const position = index < 0 ? blocks.length : index + 1
+      const trailingBlock = position === blocks.length ? 1 : 0
+      if (blocks.length + result.assets.length + trailingBlock > 200) {
         throw new Error('Tối đa 200 đoạn nội dung.')
       }
 
       const count = blocks.filter((block) => block.mediaId).length
       if (
-        count >= (limits?.maxCount ?? 10) ||
-        (video &&
-          blocks.filter((block) => block.type === 'video').length >=
-            (limits?.maxVideoCount ?? 1))
+        count + result.assets.length > (limits?.maxCount ?? 10) ||
+        blocks.filter((block) => block.type === 'video').length +
+          result.assets.filter((asset) => asset.type === 'video').length >
+          (limits?.maxVideoCount ?? 1)
       ) {
         throw new Error('Đã đạt giới hạn media cho bài viết.')
       }
 
-      const maximum = video
-        ? (limits?.maxVideoBytes ?? 209_715_200)
-        : (limits?.maxImageBytes ?? 10_485_760)
-      if (asset.fileSize && asset.fileSize > maximum) {
-        throw new Error('File vượt dung lượng cho phép.')
-      }
+      const media: Record<string, PostDraftMedia> = { ...current.current.media }
+      const selectedBlocks = result.assets.map((asset) => {
+        const video = asset.type === 'video'
+        const mime = asset.mimeType ?? (video ? 'video/mp4' : 'image/jpeg')
+        if (
+          ![
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+            'video/mp4',
+            'video/quicktime'
+          ].includes(mime)
+        ) {
+          throw new Error('Chọn ảnh JPEG/PNG/WebP hoặc video MP4/MOV.')
+        }
 
-      const mediaId = postId()
-      const localUri = asset.uri
-      const block = {
-        ...emptyBlock(video ? 'video' : 'image'),
-        mediaId,
-        align: 'center' as const,
-        width: video ? 100 : 75
-      }
+        const maximum = video
+          ? (limits?.maxVideoBytes ?? 209_715_200)
+          : (limits?.maxImageBytes ?? 10_485_760)
+        if (asset.fileSize && asset.fileSize > maximum) {
+          throw new Error('File vượt dung lượng cho phép.')
+        }
+
+        const mediaId = postId()
+        media[mediaId] = {
+          id: mediaId,
+          type: video ? 'VIDEO' : 'IMAGE',
+          url: asset.uri,
+          mimeType: mime,
+          sizeBytes: asset.fileSize ?? 0,
+          localUri: asset.uri,
+          pending: true
+        }
+        return {
+          ...emptyBlock(video ? 'video' : 'image'),
+          mediaId,
+          align: 'center' as const,
+          width: video ? 100 : 75
+        }
+      })
       const nextBlocks = [...blocks]
-      const index = blocks.findIndex((item) => item.id === afterId)
-      const position = index < 0 ? blocks.length : index + 1
-      nextBlocks.splice(position, 0, block)
-      if (position === blocks.length) {
+      nextBlocks.splice(position, 0, ...selectedBlocks)
+      if (trailingBlock) {
         nextBlocks.push(emptyBlock())
       }
 
@@ -210,21 +234,8 @@ export default function usePostEditor(id?: string) {
           ...current.current.payload,
           body: { blocks: nextBlocks }
         },
-        media: {
-          ...current.current.media,
-          [mediaId]: {
-            id: mediaId,
-            type: video ? 'VIDEO' : 'IMAGE',
-            url: localUri,
-            mimeType: mime,
-            sizeBytes: asset.fileSize ?? 0,
-            localUri,
-            pending: true
-          }
-        },
-        dirty: true,
-        request: undefined,
-        updatedAt: new Date().toISOString()
+        media,
+        request: undefined
       })
     } catch (failure) {
       setError(postError(failure))
@@ -355,9 +366,7 @@ export default function usePostEditor(id?: string) {
       replace({
         ...conflict.local,
         baseVersion: conflict.server.version,
-        dirty: true,
-        request: undefined,
-        updatedAt: new Date().toISOString()
+        request: undefined
       })
     } else {
       const next = draftFromPost(conflict.server)

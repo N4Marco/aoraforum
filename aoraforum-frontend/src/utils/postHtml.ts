@@ -1,4 +1,6 @@
-import type { PostBlock, PostMedia, PostTextSpan } from '@/types/post'
+import type { PostBlock } from '@/modules/content/dto/PostBlock'
+import type { PostDraftMedia } from '@/types/post'
+import type { PostTextSpan } from '@/modules/content/dto/PostTextSpan'
 
 export function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => {
@@ -101,7 +103,7 @@ function textHtml(block: PostBlock) {
 
 export function postBlocksHtml(
   blocks: PostBlock[],
-  media: Record<string, PostMedia>
+  media: Record<string, PostDraftMedia>
 ) {
   let list: 'ul' | 'ol' | null = null
   let html = ''

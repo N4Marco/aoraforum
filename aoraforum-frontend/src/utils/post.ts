@@ -1,17 +1,12 @@
-import type {
-  PostDraft,
-  PostBlock,
-  PostBlockType,
-  PostDetail,
-  PostMedia
-} from '@/types/post'
+import type { PostDraft, PostBlockType, PostDraftMedia } from '@/types/post'
+import type { PostBlock } from '@/modules/content/dto/PostBlock'
+import type { PostResponse } from '@/modules/content/dto/PostResponse'
 
 export const postStatusLabels: Record<string, string> = {
   DRAFT: 'Bản nháp',
   REVIEWING: 'Chờ duyệt',
   PUBLISHED: 'Đã đăng',
   REJECTED: 'Bị từ chối',
-  LOCKED: 'Đã khóa',
   DELETED: 'Đã xóa'
 }
 
@@ -20,7 +15,6 @@ export const postStatusColors: Record<string, string> = {
   REVIEWING: '#b45309',
   PUBLISHED: '#15803d',
   REJECTED: '#b91c1c',
-  LOCKED: '#7e22ce',
   DELETED: '#374151'
 }
 
@@ -43,36 +37,30 @@ export function emptyBlock(type: PostBlockType = 'text'): PostBlock {
   }
 }
 
-export function emptyDraft(id: string): PostDraft {
+export function emptyDraft(): PostDraft {
   return {
     savedAt: null,
-    draftId: id,
     baseVersion: 0,
-    updatedAt: new Date().toISOString(),
     payload: {
       title: '',
       body: { blocks: [emptyBlock()] },
       categoryId: null,
       tagIds: [],
-      spoiler: false,
-      changeSummary: ''
+      spoiler: false
     },
-    media: {},
-    dirty: false
+    media: {}
   }
 }
 
-export function draftFromPost(post: PostDetail): PostDraft {
+export function draftFromPost(post: PostResponse): PostDraft {
   const revision = post.pendingRevision ?? post.publishedRevision
   if (!revision) {
-    return emptyDraft(post.id)
+    return emptyDraft()
   }
 
   return {
-    draftId: post.id,
     savedAt: post.updatedAt,
     baseVersion: post.version,
-    updatedAt: new Date().toISOString(),
     payload: {
       title: revision.title,
       body: revision.body,
@@ -80,18 +68,16 @@ export function draftFromPost(post: PostDetail): PostDraft {
       tagIds: post.pendingRevision
         ? revision.tagIds
         : post.tags.map((tag) => tag.id),
-      spoiler: post.pendingRevision ? revision.spoiler : post.spoiler,
-      changeSummary: revision.changeSummary ?? ''
+      spoiler: post.pendingRevision ? revision.spoiler : post.spoiler
     },
-    media: Object.fromEntries(revision.media.map((media) => [media.id, media])),
-    dirty: false
+    media: Object.fromEntries(revision.media.map((media) => [media.id, media]))
   }
 }
 
 export function replaceDraftMedia(
   draft: PostDraft,
   mediaId: string,
-  attachment: PostMedia
+  attachment: PostDraftMedia
 ): PostDraft {
   const media = { ...draft.media }
   delete media[mediaId]
@@ -105,7 +91,6 @@ export function replaceDraftMedia(
     ...draft,
     payload: { ...draft.payload, body: { blocks } },
     media,
-    dirty: true,
     request: undefined
   }
 }
