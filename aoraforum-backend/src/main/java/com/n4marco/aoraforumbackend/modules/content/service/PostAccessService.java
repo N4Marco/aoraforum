@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -50,8 +51,12 @@ public class PostAccessService {
             return false;
         }
 
+        return canReview(roles.findActiveAssignments(actor, Instant.now()), categoryId);
+    }
+
+    private boolean canReview(List<RoleAssignment> assignments, UUID categoryId) {
         Set<UUID> ancestors = ancestors(categoryId);
-        for (RoleAssignment assignment : roles.findActiveAssignments(actor, Instant.now())) {
+        for (RoleAssignment assignment : assignments) {
             String role = assignment.getRole().getCode();
             if (role.equals("ADMIN")) {
                 return true;
@@ -81,8 +86,12 @@ public class PostAccessService {
 
     public Set<UUID> reviewCategories(UUID actor) {
         Set<UUID> allowed = new HashSet<>();
+        if (actor == null) {
+            return allowed;
+        }
+        List<RoleAssignment> assignments = roles.findActiveAssignments(actor, Instant.now());
         for (CategoryEntity category : categories.findAll()) {
-            if (canReview(actor, category.getId())) {
+            if (canReview(assignments, category.getId())) {
                 allowed.add(category.getId());
             }
         }

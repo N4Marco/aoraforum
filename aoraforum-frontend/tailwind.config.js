@@ -1,12 +1,9 @@
-import nativewindPreset from 'nativewind/preset'
+const nativewindPreset = require('nativewind/preset')
 
 /** @type {import('tailwindcss').Config} */
-export const content = [
-  './src/app/**/*.{js,jsx,ts,tsx}',
-  './src/components/**/*.{js,jsx,ts,tsx}'
-]
-export const presets = [nativewindPreset]
-export const theme = {
+const content = ['./src/**/*.{js,jsx,ts,tsx}']
+const presets = [nativewindPreset]
+const theme = {
   extend: {
     colors: {
       primary: '#161622',
@@ -37,4 +34,6 @@ export const theme = {
     }
   }
 }
-export const plugins = []
+const plugins = []
+
+module.exports = { content, presets, theme, plugins }

@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 
 import { getTaxonomyErrorMessage, taxonomyApi } from '@/api/taxonomyApi'
 import useConfirmation from '@/hooks/useConfirmation'
-import type { TagGroup, TagGroupRequest } from '@/types/taxonomy'
+import type { TagGroupResponse } from '@/modules/taxonomy/dto/TagGroupResponse'
+import type { TagGroupRequest } from '@/modules/taxonomy/dto/TagGroupRequest'
 
 export default function useTagGroupEditor({
   group,
@@ -11,8 +12,8 @@ export default function useTagGroupEditor({
   onSaved,
   onDeleted
 }: {
-  group: TagGroup | null
-  groups: TagGroup[]
+  group: TagGroupResponse | null
+  groups: TagGroupResponse[]
   onClose: () => void
   onSaved: () => void
   onDeleted: () => void

@@ -50,20 +50,8 @@ public class Post {
     @Column(nullable = false)
     private boolean spoiler;
 
-    @Column(name = "lock_source")
-    private String lockSource;
-
-    @Column(name = "locked_by")
-    private UUID lockedBy;
-
-    @Column(name = "locked_at")
-    private Instant lockedAt;
-
     @Column(name = "published_at")
     private Instant publishedAt;
-
-    @Column(name = "first_submitted_at")
-    private Instant firstSubmittedAt;
 
     @Version
     @Column(name = "entity_version", nullable = false)
@@ -111,10 +99,6 @@ public class Post {
     }
 
     public void submit() {
-        if (firstSubmittedAt == null) {
-            firstSubmittedAt = Instant.now();
-        }
-
         if (publishedRevisionId == null) {
             status = "REVIEWING";
         }
@@ -133,20 +117,6 @@ public class Post {
         if (publishedRevisionId == null) {
             status = "REJECTED";
         }
-    }
-
-    public void lock(UUID actor, String source) {
-        status = "LOCKED";
-        lockSource = source;
-        lockedBy = actor;
-        lockedAt = Instant.now();
-    }
-
-    public void unlock() {
-        status = "PUBLISHED";
-        lockSource = null;
-        lockedBy = null;
-        lockedAt = null;
     }
 
     public void delete(UUID actor) {

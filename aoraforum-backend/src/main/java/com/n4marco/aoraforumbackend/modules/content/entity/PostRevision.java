@@ -38,9 +38,6 @@ public class PostRevision {
     @Column(name = "revision_number", nullable = false)
     private int number;
 
-    @Column(name = "revision_type", nullable = false)
-    private String type;
-
     @Column(nullable = false)
     private String status;
 
@@ -51,9 +48,6 @@ public class PostRevision {
     @Column(nullable = false, columnDefinition = "jsonb")
     private PostBody body;
 
-    @Column(name = "search_text", columnDefinition = "text", insertable = false, updatable = false)
-    private String searchText;
-
     @Column(name = "category_id", nullable = false)
     private UUID categoryId;
 
@@ -63,9 +57,6 @@ public class PostRevision {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "tag_ids", nullable = false, columnDefinition = "jsonb")
     private List<UUID> tagIds;
-
-    @Column(name = "change_summary", length = 1000)
-    private String changeSummary;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -87,7 +78,6 @@ public class PostRevision {
         revision.editorId = actor;
         revision.number = number;
         revision.baseRevisionId = post.getPublishedRevisionId();
-        revision.type = post.getPublishedRevisionId() == null ? "INITIAL" : "EDIT";
         revision.status = "DRAFT";
         revision.createdAt = Instant.now();
         return revision;
@@ -99,7 +89,6 @@ public class PostRevision {
         categoryId = request.categoryId();
         tagIds = List.copyOf(request.tagIds());
         spoiler = request.spoiler();
-        changeSummary = request.changeSummary();
     }
 
     public void submit() {
@@ -117,10 +106,6 @@ public class PostRevision {
         reviewedAt = Instant.now();
     }
 
-    public void supersede() {
-        status = "DRAFT";
-    }
-
     public void markSpoiler(boolean value) {
         spoiler = value;
     }
@@ -128,7 +113,6 @@ public class PostRevision {
     public void purge() {
         title = "[Bài viết đã xóa]";
         body = new PostBody(List.of());
-        changeSummary = null;
         tagIds = List.of();
     }
 

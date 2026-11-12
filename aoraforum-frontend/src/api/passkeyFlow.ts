@@ -5,10 +5,8 @@ import type {
   PasskeyGetRequest
 } from 'react-native-passkey'
 
-import type {
-  PasskeyOptionsResponse,
-  PasskeyRegistrationStartRequest
-} from '@/types/auth'
+import type { PasskeyOptionsResponse } from '@/modules/auth/dto/PasskeyOptionsResponse'
+import type { PasskeyRegistrationStartRequest } from '@/modules/auth/dto/PasskeyRegistrationStartRequest'
 
 import { authApi, AuthFlowError } from './authApi'
 import { authTokenVault } from './authTokenVault'

@@ -1,46 +1,52 @@
+import type { ApiErrorResponse } from '@/core/dto/ApiErrorResponse'
+import type { ReorderTaxonomyRequest } from '@/modules/taxonomy/dto/ReorderTaxonomyRequest'
 import { isAxiosError } from 'axios'
 
-import type {
-  Category,
-  CategoryRequest,
-  Tag,
-  TagRequest,
-  TagGroup,
-  TagGroupRequest,
-  SortDirection,
-  TransferCategoryRequest,
-  TransferCategoryResponse
-} from '@/types/taxonomy'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
+import type { CategoryRequest } from '@/modules/taxonomy/dto/CategoryRequest'
+import type { TagResponse } from '@/modules/taxonomy/dto/TagResponse'
+import type { TagRequest } from '@/modules/taxonomy/dto/TagRequest'
+import type { TagGroupResponse } from '@/modules/taxonomy/dto/TagGroupResponse'
+import type { TagGroupRequest } from '@/modules/taxonomy/dto/TagGroupRequest'
+import type { SortDirection } from '@/types/taxonomy'
+import type { TransferCategoryRequest } from '@/modules/taxonomy/dto/TransferCategoryRequest'
+import type { TransferCategoryResponse } from '@/modules/taxonomy/dto/TransferCategoryResponse'
 
 import { apiClient } from './axios'
 import { getAuthErrorMessage } from './authApi'
 
 export const taxonomyApi = {
-  async categories(): Promise<Category[]> {
-    return (await apiClient.get<Category[]>('/categories')).data
+  async categories(): Promise<CategoryResponse[]> {
+    return (await apiClient.get<CategoryResponse[]>('/categories')).data
   },
-  async tags(): Promise<Tag[]> {
-    return (await apiClient.get<Tag[]>('/tags')).data
+  async tags(): Promise<TagResponse[]> {
+    return (await apiClient.get<TagResponse[]>('/tags')).data
   },
-  async adminCategories(): Promise<Category[]> {
-    return (await apiClient.get<Category[]>('/admin/categories')).data
+  async adminCategories(): Promise<CategoryResponse[]> {
+    return (await apiClient.get<CategoryResponse[]>('/admin/categories')).data
   },
-  async adminTags(): Promise<Tag[]> {
-    return (await apiClient.get<Tag[]>('/admin/tags')).data
+  async adminTags(): Promise<TagResponse[]> {
+    return (await apiClient.get<TagResponse[]>('/admin/tags')).data
   },
-  async tagGroups(): Promise<TagGroup[]> {
-    return (await apiClient.get<TagGroup[]>('/tag-groups')).data
+  async tagGroups(): Promise<TagGroupResponse[]> {
+    return (await apiClient.get<TagGroupResponse[]>('/tag-groups')).data
   },
-  async adminTagGroups(): Promise<TagGroup[]> {
-    return (await apiClient.get<TagGroup[]>('/admin/tag-groups')).data
+  async adminTagGroups(): Promise<TagGroupResponse[]> {
+    return (await apiClient.get<TagGroupResponse[]>('/admin/tag-groups')).data
   },
   async saveTagGroup(
     id: string | null,
     request: TagGroupRequest
-  ): Promise<TagGroup> {
+  ): Promise<TagGroupResponse> {
     return id
-      ? (await apiClient.put<TagGroup>(`/admin/tag-groups/${id}`, request)).data
-      : (await apiClient.post<TagGroup>('/admin/tag-groups', request)).data
+      ? (
+          await apiClient.put<TagGroupResponse>(
+            `/admin/tag-groups/${id}`,
+            request
+          )
+        ).data
+      : (await apiClient.post<TagGroupResponse>('/admin/tag-groups', request))
+          .data
   },
   async deleteTagGroup(id: string): Promise<void> {
     await apiClient.delete(`/admin/tag-groups/${id}`)
@@ -48,20 +54,29 @@ export const taxonomyApi = {
   async reorderTagGroup(
     id: string,
     direction: SortDirection
-  ): Promise<TagGroup[]> {
+  ): Promise<TagGroupResponse[]> {
     return (
-      await apiClient.post<TagGroup[]>(`/admin/tag-groups/${id}/order`, {
-        direction
-      })
+      await apiClient.post<TagGroupResponse[]>(
+        `/admin/tag-groups/${id}/order`,
+        {
+          direction
+        } satisfies ReorderTaxonomyRequest
+      )
     ).data
   },
   async saveCategory(
     id: string | null,
     request: CategoryRequest
-  ): Promise<Category> {
+  ): Promise<CategoryResponse> {
     return id
-      ? (await apiClient.put<Category>(`/admin/categories/${id}`, request)).data
-      : (await apiClient.post<Category>('/admin/categories', request)).data
+      ? (
+          await apiClient.put<CategoryResponse>(
+            `/admin/categories/${id}`,
+            request
+          )
+        ).data
+      : (await apiClient.post<CategoryResponse>('/admin/categories', request))
+          .data
   },
   async transferCategory(
     id: string,
@@ -80,17 +95,20 @@ export const taxonomyApi = {
   async reorderCategory(
     id: string,
     direction: SortDirection
-  ): Promise<Category[]> {
+  ): Promise<CategoryResponse[]> {
     return (
-      await apiClient.post<Category[]>(`/admin/categories/${id}/order`, {
-        direction
-      })
+      await apiClient.post<CategoryResponse[]>(
+        `/admin/categories/${id}/order`,
+        {
+          direction
+        } satisfies ReorderTaxonomyRequest
+      )
     ).data
   },
-  async saveTag(id: string | null, request: TagRequest): Promise<Tag> {
+  async saveTag(id: string | null, request: TagRequest): Promise<TagResponse> {
     return id
-      ? (await apiClient.put<Tag>(`/admin/tags/${id}`, request)).data
-      : (await apiClient.post<Tag>('/admin/tags', request)).data
+      ? (await apiClient.put<TagResponse>(`/admin/tags/${id}`, request)).data
+      : (await apiClient.post<TagResponse>('/admin/tags', request)).data
   },
   async deleteTag(id: string): Promise<void> {
     await apiClient.delete(`/admin/tags/${id}`)
@@ -115,7 +133,7 @@ const errors: Record<string, string> = {
 }
 
 export function getTaxonomyErrorMessage(error: unknown): string {
-  if (isAxiosError<{ errorCode?: string }>(error)) {
+  if (isAxiosError<ApiErrorResponse>(error)) {
     const code = error.response?.data.errorCode
     if (code && errors[code]) return errors[code]
     if (error.response?.status === 403)

@@ -3,6 +3,10 @@ package com.n4marco.aoraforumbackend.modules.notification.service;
 import com.n4marco.aoraforumbackend.core.exceptions.ResourceNotFoundException;
 import com.n4marco.aoraforumbackend.modules.notification.dto.NotificationPageResponse;
 import com.n4marco.aoraforumbackend.modules.notification.dto.NotificationResponse;
+import com.n4marco.aoraforumbackend.modules.notification.dto.NotificationPreferenceResponse;
+import com.n4marco.aoraforumbackend.modules.notification.dto.UnreadNotificationResponse;
+import com.n4marco.aoraforumbackend.modules.notification.entity.NotificationPreference;
+import com.n4marco.aoraforumbackend.modules.notification.repository.NotificationPreferenceRepository;
 import com.n4marco.aoraforumbackend.modules.notification.entity.Notification;
 import com.n4marco.aoraforumbackend.modules.notification.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +24,28 @@ import java.util.UUID;
 public class NotificationService {
 
     private final NotificationRepository notifications;
+    private final NotificationPreferenceRepository preferences;
+
+    public NotificationResponse detail(UUID actor, UUID id) {
+        return notifications.findByIdAndRecipientId(id, actor).filter(value -> value.getExpiresAt().isAfter(Instant.now()))
+                .map(NotificationResponse::from).orElseThrow(() -> new ResourceNotFoundException("notification", id.toString()));
+    }
+
+    public UnreadNotificationResponse unread(UUID actor) {
+        return new UnreadNotificationResponse(notifications.countByRecipientIdAndReadAtIsNullAndExpiresAtAfter(actor, Instant.now()));
+    }
+
+    public NotificationPreferenceResponse preferences(UUID actor) {
+        return new NotificationPreferenceResponse(preferences.findById(actor).map(NotificationPreference::isCommunityPush).orElse(true));
+    }
+
+    @Transactional
+    public NotificationPreferenceResponse updatePreferences(UUID actor, boolean communityPush) {
+        var preference = preferences.findById(actor).orElseGet(() -> NotificationPreference.create(actor));
+        preference.update(communityPush);
+        preferences.save(preference);
+        return new NotificationPreferenceResponse(communityPush);
+    }
 
     public NotificationPageResponse list(UUID actor, String cursor) {
         Instant before = Instant.parse("9999-12-31T23:59:59Z");

@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 
-import type { ModerationPostReference } from '@/types/moderation'
+import type { ModerationPostReference } from '@/modules/moderation/dto/ModerationPostReference'
 
 export default function ModerationPostLink({
   post

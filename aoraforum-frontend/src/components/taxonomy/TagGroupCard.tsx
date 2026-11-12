@@ -1,12 +1,9 @@
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 
-import type {
-  SortDirection,
-  Tag,
-  TagGroup,
-  TagSelection
-} from '@/types/taxonomy'
+import type { SortDirection, TagSelection } from '@/types/taxonomy'
+import type { TagResponse } from '@/modules/taxonomy/dto/TagResponse'
+import type { TagGroupResponse } from '@/modules/taxonomy/dto/TagGroupResponse'
 
 export default function TagGroupCard({
   group,
@@ -22,8 +19,8 @@ export default function TagGroupCard({
   onSelectTag,
   onReorder
 }: {
-  group: TagGroup
-  tags: Tag[]
+  group: TagGroupResponse
+  tags: TagResponse[]
   selection: TagSelection | null
   disabled: boolean
   showOrder: boolean
@@ -32,7 +29,7 @@ export default function TagGroupCard({
   onEditGroup: () => void
   onCreateTag: () => void
   onToggleSelection: (action: TagSelection['action']) => void
-  onSelectTag: (tag: Tag) => void
+  onSelectTag: (tag: TagResponse) => void
   onReorder: (direction: SortDirection) => void
 }) {
   const owner = selection?.groupId === group.id

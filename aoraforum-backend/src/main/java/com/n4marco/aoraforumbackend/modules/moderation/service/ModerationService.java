@@ -95,27 +95,13 @@ public class ModerationService {
         if (priorities.indexOf(severity) > priorities.indexOf(value.getSeverity())) {
             value.setSeverity(severity);
         }
-        target.content().moderate(value.getStatus().equals("UNDER_REVIEW") ? "UNDER_REVIEW" : "REPORTED");
+        if (value.getStatus().equals("UNDER_REVIEW")) {
+            target.content().moderate("UNDER_REVIEW");
+        } else if (value.getReportCount() >= query.reportThreshold()) {
+            target.content().moderate("REPORTED");
+        }
         cases.flush();
         return query.report(report, actor);
-    }
-
-    public ModerationCaseResponse start(UUID actor, UUID targetId) {
-        ModerationTargetService.Target target = targets.get(targetId);
-        access.assertReviewer(actor, target.post().getCategoryId());
-        if (!targets.publicContent(target)) {
-            throw bad("Nội dung không còn công khai.");
-        }
-        ModerationCase value = cases.findByTargetIdAndStatusNot(targetId, "RESOLVED").orElseGet(() -> {
-            ModerationCase created = new ModerationCase();
-            created.setTargetId(targetId);
-            return cases.save(created);
-        });
-        query.assertResolve(actor, value);
-        target.content().moderate("REPORTED");
-        cases.flush();
-        audit(actor, "moderation:start", value.getId(), Map.of(), Map.of("targetId", targetId));
-        return query.detail(value.getId(), actor);
     }
 
     public ModerationCaseResponse claim(UUID actor, UUID id, long version) {
@@ -315,7 +301,8 @@ public class ModerationService {
     }
 
     private void assertOpen(ModerationCase value, long version, UUID actor) {
-        if (value.getStatus().equals("RESOLVED") || value.getVersion() != version
+        if ((value.getReportCount() < query.reportThreshold() && !value.getStatus().equals("UNDER_REVIEW"))
+                || value.getStatus().equals("RESOLVED") || value.getVersion() != version
                 || (!access.isAdmin(actor) && value.getClaimedBy() != null && !value.getClaimedBy().equals(actor))) {
             throw conflict("Hồ sơ đã được người khác nhận hoặc xử lý. Hãy tải lại.");
         }

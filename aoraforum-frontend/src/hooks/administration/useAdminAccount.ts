@@ -3,12 +3,12 @@ import { useFocusEffect } from 'expo-router'
 import { administrationApi } from '@/api/administrationApi'
 import { taxonomyApi } from '@/api/taxonomyApi'
 import { postError } from '@/api/postApi'
-import type { AdminAccount } from '@/types/administration'
-import type { Category } from '@/types/taxonomy'
+import type { AccountResponse } from '@/modules/administration/dto/AccountResponse'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
 
 export default function useAdminAccount(id: string) {
-  const [account, setAccount] = useState<AdminAccount | null>(null)
-  const [categories, setCategories] = useState<Category[]>([])
+  const [account, setAccount] = useState<AccountResponse | null>(null)
+  const [categories, setCategories] = useState<CategoryResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const version = useRef(0)

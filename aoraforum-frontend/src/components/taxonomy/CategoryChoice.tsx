@@ -12,7 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 
-import type { Category } from '@/types/taxonomy'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
 import { toSlug } from '@/utils/taxonomy'
 
 export default function CategoryChoice({
@@ -25,7 +25,7 @@ export default function CategoryChoice({
 }: {
   label: string
   value: string | null
-  options: Pick<Category, 'id' | 'name'>[]
+  options: Pick<CategoryResponse, 'id' | 'name'>[]
   emptyLabel: string
   disabled: boolean
   onChange: (id: string | null) => void

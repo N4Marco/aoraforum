@@ -1,13 +1,13 @@
 import { Pressable, Text, View } from 'react-native'
 
-import type { AccountSession } from '@/types/account'
+import type { AccountSessionsResponseSession } from '@/modules/auth/dto/AccountSessionsResponse'
 import DeadlineText from '@/components/DeadlineText'
 import ConfirmationModal, {
   type ConfirmationModalProps
 } from '@/components/ConfirmationModal'
 
 interface AccountSessionsProps {
-  sessions: AccountSession[]
+  sessions: AccountSessionsResponseSession[]
   error: string | null
   revoking: boolean
   confirmRevoke: (id: string) => void

@@ -5,10 +5,14 @@ import { Ionicons } from '@expo/vector-icons'
 
 import Ribbon from '@/components/Ribbon'
 import RelativeTime from '@/components/RelativeTime'
-import type { PostSummary } from '@/types/post'
+import type { PostSummaryResponse } from '@/modules/content/dto/PostSummaryResponse'
 import { postStatusColors, postStatusLabels } from '@/utils/post'
 
-export default function PostManagementRow({ post }: { post: PostSummary }) {
+export default function PostManagementRow({
+  post
+}: {
+  post: PostSummaryResponse
+}) {
   const router = useRouter()
   const { width } = useWindowDimensions()
   const compact = width < 600

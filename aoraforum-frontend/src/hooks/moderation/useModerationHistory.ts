@@ -3,15 +3,13 @@ import { useFocusEffect } from 'expo-router'
 
 import { moderationApi } from '@/api/moderationApi'
 import { postError } from '@/api/postApi'
-import type {
-  ContentAppeal,
-  ContentReport,
-  ModerationAction
-} from '@/types/moderation'
+import type { AppealResponse } from '@/modules/moderation/dto/AppealResponse'
+import type { ReportResponse } from '@/modules/moderation/dto/ReportResponse'
+import type { ModerationActionResponse } from '@/modules/moderation/dto/ModerationActionResponse'
 
 export type ModerationHistoryTab = 'actions' | 'appeals' | 'reports'
 export type ModerationHistoryItem =
-  ModerationAction | ContentAppeal | ContentReport
+  ModerationActionResponse | AppealResponse | ReportResponse
 
 const loaders = {
   actions: moderationApi.sanctions,

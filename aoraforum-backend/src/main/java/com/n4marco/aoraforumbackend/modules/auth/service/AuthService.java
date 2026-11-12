@@ -18,6 +18,9 @@ import com.n4marco.aoraforumbackend.modules.auth.repository.AuthIdentityReposito
 import com.n4marco.aoraforumbackend.modules.auth.repository.AuthSessionRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserDeviceRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
+import com.n4marco.aoraforumbackend.modules.notification.entity.Notification;
+import com.n4marco.aoraforumbackend.modules.notification.repository.DeviceTokenRepository;
+import com.n4marco.aoraforumbackend.modules.notification.repository.NotificationRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,13 +28,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 @Service
 public class AuthService {
 
-    private static final String TOKEN_TYPE = "Bearer";
     private static final String ROTATED_REASON = "ROTATED";
     private static final String LOGOUT_REASON = "LOGOUT";
     private static final String REUSE_REASON = "REFRESH_TOKEN_REUSE";
@@ -51,6 +54,8 @@ public class AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationProperties applicationProperties;
+    private final DeviceTokenRepository deviceTokens;
+    private final NotificationRepository notifications;
     private final String dummyPasswordHash;
 
     public AuthService(
@@ -64,7 +69,9 @@ public class AuthService {
             EmailPolicy emailPolicy,
             JwtTokenProvider jwtTokenProvider,
             PasswordEncoder passwordEncoder,
-            ApplicationProperties applicationProperties
+            ApplicationProperties applicationProperties,
+            DeviceTokenRepository deviceTokens,
+            NotificationRepository notifications
     ) {
         this.authIdentityRepository = authIdentityRepository;
         this.userDeviceRepository = userDeviceRepository;
@@ -77,6 +84,8 @@ public class AuthService {
         this.jwtTokenProvider = jwtTokenProvider;
         this.passwordEncoder = passwordEncoder;
         this.applicationProperties = applicationProperties;
+        this.deviceTokens = deviceTokens;
+        this.notifications = notifications;
         this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -123,8 +132,7 @@ public class AuthService {
         UserDevice device = getOrCreateDevice(
                 user,
                 installationId,
-                deviceName,
-                now
+                deviceName
         );
 
         return createNewFamilySession(user, device, now);
@@ -183,7 +191,6 @@ public class AuthService {
         }
 
         currentSession.revoke(now, ROTATED_REASON);
-        currentSession.getDevice().markSeen(null, now);
 
         String nextRefreshToken = opaqueTokenService.generate();
         Instant nextIdleExpiration = min(
@@ -212,23 +219,36 @@ public class AuthService {
     public void logout(String refreshToken) {
         String refreshTokenHash = opaqueTokenService.hash(refreshToken);
         authSessionRepository.findByRefreshTokenHashForUpdate(refreshTokenHash)
-                .ifPresent(session -> authSessionRepository.updateActiveFamilyStatus(
+                .ifPresent(session -> {
+                    deviceTokens.findByDeviceIdAndStatus(session.getDevice().getId(), "ACTIVE")
+                            .forEach(token -> token.disable(false));
+                    authSessionRepository.updateActiveFamilyStatus(
                         session.getTokenFamilyId(),
                         AuthSessionStatus.ACTIVE,
                         AuthSessionStatus.REVOKED,
                         Instant.now(),
                         LOGOUT_REASON
-                ));
+                    );
+                });
     }
 
     @Transactional
     public void logoutAll(UUID userId) {
         revokeAllSessions(userId, LOGOUT_ALL_REASON, Instant.now());
+        deviceTokens.findByDeviceUserIdAndStatus(userId, "ACTIVE").forEach(token -> token.disable(false));
+    }
+
+    @Transactional
+    public void revokeSessionsAfterPermissionChange(UUID userId) {
+        revokeAllSessions(userId, "PERMISSION_CHANGED", Instant.now());
+        notifications.save(Notification.moderation(userId, UUID.randomUUID(), "PERMISSION_CHANGED", Map.of()));
     }
 
     @Transactional
     public void revokeSessionsAfterCredentialChange(UUID userId, Instant now) {
         revokeAllSessions(userId, CREDENTIAL_CHANGED_REASON, now);
+        notifications.save(Notification.moderation(userId, UUID.randomUUID(), "SECURITY_EVENT",
+                Map.of("title", "Thông tin bảo mật đã thay đổi", "body", "Thông tin đăng nhập của bạn vừa được thay đổi.")));
     }
 
     @Transactional
@@ -249,8 +269,7 @@ public class AuthService {
         UserDevice device = getOrCreateDevice(
                 user,
                 normalizedInstallationId,
-                normalizedDeviceName,
-                now
+                normalizedDeviceName
         );
         return createNewFamilySession(user, device, now);
     }
@@ -271,17 +290,20 @@ public class AuthService {
     private UserDevice getOrCreateDevice(
             User user,
             String installationId,
-            String deviceName,
-            Instant now
+            String deviceName
     ) {
         return userDeviceRepository.findForUpdate(user.getId(), installationId)
                 .map(device -> {
-                    device.markSeen(deviceName, now);
+                    device.updateLabel(deviceName);
                     return device;
                 })
-                .orElseGet(() -> userDeviceRepository.save(
-                        UserDevice.create(user, installationId, deviceName, now)
-                ));
+                .orElseGet(() -> {
+                    if (!userDeviceRepository.findByUserId(user.getId()).isEmpty()) {
+                        notifications.save(Notification.moderation(user.getId(), UUID.randomUUID(), "SECURITY_EVENT",
+                                Map.of("title", "Đăng nhập trên thiết bị mới", "body", "Tài khoản của bạn vừa đăng nhập trên một thiết bị mới.")));
+                    }
+                    return userDeviceRepository.save(UserDevice.create(user, installationId, deviceName));
+                });
     }
 
     /**
@@ -328,16 +350,13 @@ public class AuthService {
                 now
         );
 
-        return AuthSessionResponse.from(
+        return new AuthSessionResponse(
                 accessToken,
                 refreshToken,
-                TOKEN_TYPE,
-                jwtTokenProvider.getAccessTokenExpiresInSeconds(),
                 session.getIdleExpiresAt(),
                 session.getDevice().getInstallationId(),
-                AuthSessionResponse.User.from(
+                new AuthSessionResponse.User(
                         user.getId(),
-                        user.getEmail(),
                         user.getUsername(),
                         authorization.roles()
                 )

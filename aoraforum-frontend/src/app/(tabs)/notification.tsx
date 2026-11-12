@@ -21,6 +21,7 @@ export default function NotificationScreen() {
 
 function NotificationInbox() {
   const inbox = useNotifications()
+  const admin = useAuthStore((state) => !!state.user?.roles.includes('ADMIN'))
   const router = useRouter()
   const [refreshing, setRefreshing] = useState(false)
   const refresh = async () => {
@@ -56,6 +57,31 @@ function NotificationInbox() {
           </Pressable>
         ) : null}
       </View>
+      {inbox.actor ? (
+        <View className='gap-3 px-3 pb-3'>
+          <View className='flex-row items-center justify-between gap-3'>
+            {admin ? (
+              <View className='flex-1'>
+                <PostButton
+                  title='Thông báo toàn hệ thống'
+                  icon='megaphone-outline'
+                  onPress={() => router.push('/admin-announcements')}
+                />
+              </View>
+            ) : (
+              <View className='flex-1' />
+            )}
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel='Cài đặt thông báo'
+              onPress={() => router.push('/notification-settings')}
+              className='h-12 w-12 items-center justify-center rounded-xl border border-black-200'
+            >
+              <Ionicons name='settings-outline' size={21} color='#CDCDE0' />
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
       {!inbox.actor ? (
         <View className='gap-4 px-3 py-6'>
           <Text className='text-gray-100'>
@@ -106,47 +132,27 @@ function NotificationInbox() {
             >
               <Ionicons
                 name={
-                  item.payload.approved
-                    ? 'checkmark-circle-outline'
-                    : item.type === 'APPEAL_RESULT'
-                      ? 'chatbox-ellipses-outline'
-                      : item.type === 'MODERATION_ACTION'
-                        ? 'shield-checkmark-outline'
-                        : 'alert-circle-outline'
+                  item.type === 'ADMIN_ANNOUNCEMENT'
+                    ? 'megaphone-outline'
+                    : item.type === 'SECURITY_EVENT'
+                      ? 'lock-closed-outline'
+                      : item.type === 'PERMISSION_CHANGED'
+                        ? 'people-outline'
+                        : 'notifications-outline'
                 }
                 size={25}
-                color={
-                  item.payload.approved
-                    ? '#4ade80'
-                    : item.type === 'MODERATION_ACTION' ||
-                        item.type === 'APPEAL_RESULT'
-                      ? '#FF9C01'
-                      : '#f87171'
-                }
+                color='#FF9C01'
               />
               <View className='flex-1'>
                 <Text className='font-psemibold text-sm text-white'>
-                  {item.type === 'MODERATION_ACTION' ||
-                  item.type === 'APPEAL_RESULT'
-                    ? item.payload.title
-                    : item.payload.approved
-                      ? 'Bài viết đã được duyệt'
-                      : 'Bài viết bị từ chối'}
+                  {item.title}
                 </Text>
-                {item.type !== 'MODERATION_ACTION' &&
-                item.type !== 'APPEAL_RESULT' ? (
-                  <Text
-                    numberOfLines={2}
-                    className='mt-1 text-sm text-gray-100'
-                  >
-                    {item.payload.title ?? 'Bài viết của bạn'}
-                  </Text>
-                ) : null}
-                {item.payload.reason ? (
-                  <Text className='mt-1 text-xs text-gray-100'>
-                    {item.payload.reason}
-                  </Text>
-                ) : null}
+                <Text
+                  numberOfLines={3}
+                  className='mt-1 text-sm leading-5 text-gray-100'
+                >
+                  {item.body}
+                </Text>
                 <Text className='mt-2 text-xs text-gray-100'>
                   <RelativeTime date={item.sentAt} />
                 </Text>

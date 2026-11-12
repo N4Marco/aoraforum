@@ -13,7 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import PostButton from '@/components/content/PostButton'
-import type { Category } from '@/types/taxonomy'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
 import { toSlug } from '@/utils/taxonomy'
 
 export default function RoleScopePicker({
@@ -22,7 +22,7 @@ export default function RoleScopePicker({
   disabled,
   onChange
 }: {
-  categories: Category[]
+  categories: CategoryResponse[]
   value: string[]
   disabled: boolean
   onChange: (ids: string[]) => void

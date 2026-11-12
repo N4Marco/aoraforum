@@ -12,6 +12,7 @@ import com.n4marco.aoraforumbackend.modules.content.dto.PostResponse;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostRetentionHoldResponse;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostRevisionResponse;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostSummaryResponse;
+import com.n4marco.aoraforumbackend.modules.content.dto.PostThumbnailResponse;
 import com.n4marco.aoraforumbackend.modules.content.entity.ContentReview;
 import com.n4marco.aoraforumbackend.modules.content.entity.Post;
 import com.n4marco.aoraforumbackend.modules.content.entity.PostRevision;
@@ -74,7 +75,6 @@ public class PostQueryService {
         boolean owner = actor != null && Objects.equals(post.getContent().getAuthorId(), actor);
         boolean reviewer = access.canReview(actor, post.getCategoryId());
         boolean published = post.getStatus().equals("PUBLISHED");
-        boolean locked = post.getStatus().equals("LOCKED");
         boolean deleted = post.getStatus().equals("DELETED");
 
         PostRevision pending = post.getPendingRevisionId() == null
@@ -83,19 +83,17 @@ public class PostQueryService {
         boolean canReviewPending = reviewer && pending != null && access.canReview(actor, pending.getCategoryId());
         boolean pendingVisible = owner || (canReviewPending
                 && (!pending.getStatus().equals("DRAFT") || pending.getSubmittedAt() != null));
-        boolean publicPost = post.getContent().getDeletedAt() == null && (published || locked);
+        boolean publicPost = post.getContent().getDeletedAt() == null && published;
         boolean deletedReviewer = reviewer && deleted;
         if (!publicPost && !owner && !pendingVisible && !deletedReviewer) {
             throw new ResourceNotFoundException("post", id.toString());
         }
 
         CategoryEntity category = categories.findById(post.getCategoryId()).orElseThrow();
-        boolean canEdit = owner && !locked && !deleted
+        boolean canEdit = owner && !deleted
                 && (pending == null || !pending.getStatus().equals("REVIEWING"));
-        boolean canReview = !locked && !deleted && canReviewPending && pending.getStatus().equals("REVIEWING")
+        boolean canReview = !deleted && canReviewPending && pending.getStatus().equals("REVIEWING")
                 && (access.isAdmin(actor) || (!owner && !Objects.equals(actor, pending.getEditorId())));
-        boolean canLock = published && (owner || reviewer);
-        boolean canUnlock = locked && (reviewer || (owner && "AUTHOR".equals(post.getLockSource())));
         boolean canDelete = !deleted && (owner || reviewer)
                 && (pending == null || !pending.getStatus().equals("REVIEWING"));
         boolean featuredInCategory = featured.existsByPostIdAndRouteKeyAndRevokedAtIsNull(
@@ -126,8 +124,6 @@ public class PostQueryService {
                 revisions.existsByPostIdAndBaseRevisionIdIsNotNullAndSubmittedAtIsNotNull(id),
                 reviewer,
                 canReview,
-                canLock,
-                canUnlock,
                 canDelete,
                 deleted && (reviewer || (owner && Objects.equals(post.getDeletedBy(), actor)))
                         && post.getContent().getDeletedAt() != null
@@ -281,15 +277,13 @@ public class PostQueryService {
         List<PostBlock> videos = revision.getBody().blocks().stream()
                 .filter(block -> block.type().equals("youtube") && PostUrls.youtubeId(block.url()) != null)
                 .toList();
-        PostMediaResponse thumbnail = thumbnail(attachments, videos);
+        PostThumbnailResponse thumbnail = thumbnail(attachments, videos);
 
         return new PostSummaryResponse(
                 post.getId(),
-                post.getVersion(),
                 post.getStatus(),
                 revision.getTitle(),
                 excerpt,
-                revision.getCategoryId(),
                 categoryName,
                 revision.isSpoiler(),
                 author(post),
@@ -308,22 +302,25 @@ public class PostQueryService {
         );
     }
 
-    private PostMediaResponse thumbnail(List<PostMediaResponse> attachments, List<PostBlock> videos) {
+    private PostThumbnailResponse thumbnail(List<PostMediaResponse> attachments, List<PostBlock> videos) {
         PostMediaResponse image = attachments.stream()
                 .filter(attachment -> attachment.type().equals("IMAGE"))
                 .findFirst()
                 .orElse(null);
         if (image != null) {
-            return image;
+            return thumbnail(image);
         }
 
         if (!videos.isEmpty()) {
             String id = PostUrls.youtubeId(videos.get(0).url());
-            return new PostMediaResponse(null, "VIDEO", "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg",
-                    "image/jpeg", 0);
+            return new PostThumbnailResponse("VIDEO", "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg", "image/jpeg");
         }
 
-        return attachments.stream().findFirst().orElse(null);
+        return attachments.stream().findFirst().map(this::thumbnail).orElse(null);
+    }
+
+    private PostThumbnailResponse thumbnail(PostMediaResponse media) {
+        return new PostThumbnailResponse(media.type(), media.url(), media.mimeType());
     }
 
     private PostAuthorResponse author(Post post) {
@@ -363,7 +360,6 @@ public class PostQueryService {
                 categories.findById(revision.getCategoryId()).orElseThrow().getName(),
                 revision.getTagIds(),
                 revision.isSpoiler(),
-                revision.getChangeSummary(),
                 revision.getSubmittedAt(),
                 revision.getReviewedAt(),
                 reason,

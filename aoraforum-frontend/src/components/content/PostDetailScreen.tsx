@@ -55,25 +55,6 @@ export default function PostDetailScreen({
         (mode === 'owner' || (mode === 'feed' && post.publishedRevision)) ? (
           <PostMenu id={post.id} onUpdated={() => void detail.load()} />
         ) : null}
-        {mode !== 'moderation' && post?.canManage ? (
-          <Pressable
-            accessibilityRole='button'
-            accessibilityLabel='Quản lý bài viết'
-            onPress={() =>
-              detail.router.push({
-                pathname: '/post-moderate',
-                params: { id: post.id }
-              })
-            }
-            className='h-12 w-12 items-center justify-center'
-          >
-            <Ionicons
-              name='shield-checkmark-outline'
-              size={23}
-              color='#FF9C01'
-            />
-          </Pressable>
-        ) : null}
       </View>
       <RefreshScrollView
         onRefresh={detail.load}
@@ -169,20 +150,6 @@ export default function PostDetailScreen({
                     }
                   />
                 ) : null}
-                {post.canLock ? (
-                  <PostButton
-                    title='Khóa bài viết'
-                    disabled={disabled}
-                    onPress={() => detail.mutate('lock')}
-                  />
-                ) : null}
-                {post.canUnlock ? (
-                  <PostButton
-                    title='Mở khóa'
-                    disabled={disabled}
-                    onPress={() => detail.mutate('unlock')}
-                  />
-                ) : null}
                 {post.canRestore ? (
                   <PostButton
                     title='Khôi phục bài viết'
@@ -251,11 +218,6 @@ export default function PostDetailScreen({
                 {item.reviewReason ? (
                   <Text className='mt-1 text-xs text-red-300'>
                     {item.reviewReason}
-                  </Text>
-                ) : null}
-                {item.changeSummary ? (
-                  <Text className='mt-1 text-xs text-gray-100'>
-                    {item.changeSummary}
                   </Text>
                 ) : null}
               </Pressable>

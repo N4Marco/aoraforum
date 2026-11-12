@@ -68,12 +68,6 @@ public class ModerationController {
         return query.queue(actor.userId(), page);
     }
 
-    @PostMapping("/cases/start/{targetId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
-    public ModerationCaseResponse start(@AuthenticationPrincipal AuthPrincipal actor, @PathVariable UUID targetId) {
-        return service.start(actor.userId(), targetId);
-    }
-
     @GetMapping("/cases/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
     public ModerationCaseResponse detail(@AuthenticationPrincipal AuthPrincipal actor, @PathVariable UUID id) {

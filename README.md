@@ -1,102 +1,171 @@
-# AoraForum
+# Aora Forum
 
-Dự án chỉ có hai môi trường vận hành:
+## Mục lục
 
-| Môi trường | Mục đích | Cấu hình |
-| --- | --- | --- |
-| `local` | Máy cá nhân của từng thành viên | PostgreSQL, Redis, JWT, port và CORS được cố định trong source. Chỉ dịch vụ bên thứ ba dùng `.env`. |
-| `dev` | Dev/staging trên VPS | Toàn bộ host, credential, JWT, CORS và dịch vụ bên thứ ba được truyền qua `.env.dev`. |
+- [Công nghệ](#công-nghệ)
+  - [Expo ecosystem](#expo-ecosystem)
+  - [Google OAuth](#google-oauth)
+  - [Cloudflared Quick Tunnel](#cloudflared-quick-tunnel)
+  - [Passkey/FIDO2](#passkeyfido2)
+  - [Cloudflare R2](#cloudflare-r2)
+  - [FCM](#fcm-firebase-cloud-messaging)
+  - [Backend và email](#backend-và-email)
+- [Build và chạy ứng dụng Android](#build-và-chạy-ứng-dụng-android)
+  - [`npx expo run:android`](#npx-expo-runandroid)
+  - [Build APK release và cài thủ công](#build-apk-release-và-cài-thủ-công)
+  - [Quy trình Android chạy APK](#quy-trình-android-chạy-apk)
 
-Không có profile hoặc cấu hình production.
+## Công nghệ
 
-## Local
+### Expo ecosystem
 
-Backend mặc định dùng profile `local`, nên không cần đặt `SPRING_PROFILES_ACTIVE`.
+**Expo** là framework/bộ công cụ để xây dựng ứng dụng React Native. Expo cung cấp:
 
-1. Tạo file credential cho dịch vụ bên thứ ba:
+- **Expo SDK:** Các thư viện hỗ trợ camera, GPS, thông báo đẩy, lưu trữ, v.v.
+- **Expo Go:** Ứng dụng chạy thử React Native mà không cần build native.
+- **Expo CLI:** Công cụ tạo, chạy và quản lý dự án.
+- **EAS (Expo Application Services):** Dịch vụ build APK, AAB (Android) hoặc IPA (iOS), đồng thời hỗ trợ phát hành và cập nhật ứng dụng.
 
-   ```powershell
-   Copy-Item aoraforum-backend/.env.example aoraforum-backend/.env
-   ```
+Khi sử dụng React Native thuần, lập trình viên thường phải tự cấu hình Android SDK, Gradle, Xcode và các thư viện native. Expo giúp tự động hóa phần lớn công việc này.
 
-   Điền credential Cloudflare R2 thật vào `aoraforum-backend/.env`. Google/Apple
-   OAuth local là tùy chọn và cũng nằm trong file này vì đây là dịch vụ bên thứ ba.
+**Metro** là JavaScript bundler do Meta phát triển cho React Native, tương tự Webpack hoặc Vite trong dự án web. Metro gom các file JavaScript/TypeScript, hình ảnh và tài nguyên thành bundle để thiết bị có thể chạy. Khi chạy `npx expo start`, Metro hiển thị mã QR và log điều khiển, đồng thời hỗ trợ hot reload.
 
-2. Chạy toàn bộ backend stack bằng Docker:
+**Hermes Engine** là JavaScript engine được tối ưu cho React Native. Hermes thực thi JavaScript/TypeScript, hỗ trợ biên dịch sang bytecode, quản lý bộ nhớ và tối ưu thời gian khởi động.
 
-   ```powershell
-   docker compose -f docker-compose.local.yml up -d --build
-   ```
+### Google OAuth
 
-   Hoặc chỉ chạy PostgreSQL, Redis và Mailpit bằng Docker rồi chạy backend từ IDE:
+**Google OAuth** cho phép ứng dụng sử dụng Google để xác thực mà không cần người dùng cung cấp mật khẩu Google.
 
-   ```powershell
-   docker compose -f docker-compose.local.yml up -d postgres redis mailpit
-   ```
+Các khái niệm liên quan:
 
-Các địa chỉ local cố định:
+- **OAuth 2.0:** Giao thức ủy quyền.
+- **OpenID Connect (OIDC):** Lớp xác thực danh tính xây dựng trên OAuth 2.0.
+- **Google Sign-In:** Tính năng đăng nhập thường sử dụng OAuth 2.0 kết hợp OIDC.
 
-- Backend: `http://localhost:8080`
-- PostgreSQL: `localhost:5434`, database `aoraforum`
-- Redis: `localhost:6382`
-- Mailpit SMTP: `localhost:1025`
-- Mailpit inbox: `http://localhost:8025`
-- Swagger UI: `http://localhost:8080/api/v1/swagger-ui.html`
+Luồng đăng nhập:
 
-Frontend Android Emulator mặc định gọi `http://10.0.2.2:8080/api/v1`, không cần `.env`. Khi chạy trên thiết bị thật, sao chép `aoraforum-frontend/.env.example` thành `aoraforum-frontend/.env` và đổi URL sang IP LAN của máy cá nhân.
+1. Người dùng chọn đăng nhập bằng Google.
+2. Google xác thực người dùng.
+3. Expo app nhận authorization code.
+4. Backend đổi code và xác minh ID token.
+5. Backend tạo phiên đăng nhập.
 
-OTP local được gửi qua SMTP vào Mailpit, không ra Internet. Local không yêu cầu
-biến môi trường cho PostgreSQL, Redis, JWT, SMTP, port hoặc CORS.
+### Cloudflared Quick Tunnel
 
-## Dev/staging trên VPS
+**Cloudflared Quick Tunnel** đưa backend chạy trên localhost ra Internet thông qua HTTPS. Cách này giúp ứng dụng Android kết nối tới backend trong quá trình phát triển và kiểm thử Passkey.
 
-1. Tạo file môi trường và thay toàn bộ placeholder:
+Vì Passkey cần `assetlinks.json` để khai báo mối quan hệ tin cậy giữa domain và Android app, Quick Tunnel chỉ phù hợp cho local development hoặc kiểm thử ngắn hạn. Khi triển khai lâu dài, nên sử dụng Cloudflare Named Tunnel cùng domain cố định.
 
-   ```bash
-   cp .env.dev.example .env.dev
-   ```
+### Passkey/FIDO2
 
-2. Tạo riêng một RSA key pair cho dev. Hai biến JWT nhận DER Base64 một dòng: private key PKCS#8 và public key X.509 SubjectPublicKeyInfo. Không dùng key local đã commit.
+**Passkey/FIDO2** là phương thức đăng nhập bằng khóa bảo mật của thiết bị, chẳng hạn như vân tay, nhận diện khuôn mặt hoặc mã khóa màn hình.
 
-3. Build và chạy stack:
+- Thiết bị giữ private key.
+- Backend chỉ lưu public key.
+- Backend xác minh chữ ký để xác nhận đúng thiết bị của người dùng.
 
-   ```bash
-   docker compose --env-file .env.dev -f docker-compose.dev.yml up -d --build
-   ```
+Backend cần cung cấp file `assetlinks.json`, bao gồm package name và SHA-256 fingerprint của chứng chỉ ký ứng dụng. Android yêu cầu Digital Asset Links để sử dụng Passkey với ứng dụng native.
 
-PostgreSQL và Redis không publish port ra VPS. Backend chỉ bind vào `127.0.0.1:${BACKEND_BIND_PORT}`; Nginx/Caddy của VPS phải terminate TLS và proxy domain API vào port này. Auth API dev bắt buộc dùng HTTPS.
+### Cloudflare R2
 
-Để chạy/build ứng dụng Android trỏ vào VPS, sao chép `aoraforum-frontend/.env.dev.example` thành `aoraforum-frontend/.env`, sau đó thay domain mẫu bằng domain HTTPS thật.
+**Cloudflare R2** là dịch vụ Object Storage dùng để lưu trữ hình ảnh, video, tài liệu và các file khác. R2 tương thích với Amazon S3 API nên có thể sử dụng AWS SDK để thao tác.
 
-## Email, OAuth và passkey
+Media được lưu bằng **Presigned URL** — URL được ký bằng thông tin xác thực R2, cho phép client thực hiện thao tác cụ thể trong một khoảng thời gian giới hạn mà không cần biết API key hoặc secret key.
 
-- `local`: OTP đi vào Mailpit. `dev`: OTP được gửi bằng Resend API; domain trong
-  `AUTH_EMAIL_FROM` phải được xác minh trên Resend.
-- OAuth dùng Authorization Code + PKCE, state và nonce một lần. Trên dev, Google
-  và Apple trả về callback HTTPS tương ứng (`GOOGLE_OAUTH_CALLBACK_URI` và
-  `APPLE_OAUTH_CALLBACK_URI`); backend sau đó chuyển về deep link đã nằm trong
-  `OAUTH_ALLOWED_REDIRECT_URIS`. Local có thể để trống callback Google để thử với
-  một OAuth client cho phép redirect trực tiếp về `aoraforum://oauth`.
-- Chỉ bật `GOOGLE_OAUTH_ENABLED` hoặc `APPLE_OAUTH_ENABLED` sau khi client ID,
-  secret/callback tương ứng đã cấu hình xong. Apple client secret là JWT có hạn và
-  cần được xoay trước khi hết hạn.
-- Passkey native cần HTTPS, RP ID đúng domain và Digital Asset Links. Điền SHA-256
-  certificate fingerprint vào `ANDROID_SHA256_CERT_FINGERPRINTS`; backend phục vụ
-  `/.well-known/assetlinks.json`. `PASSKEY_ALLOWED_ORIGINS` phải chứa HTTPS origin
-  và Android app origin dạng `android:apk-key-hash:<base64url-sha256-cert>`.
-- `react-native-passkey` là native module. Phải tạo development build/Android build
-  mới sau khi cài dependency; Expo Go không chứa module này. Passkey local được tắt
-  mặc định vì `localhost` không đáp ứng quan hệ HTTPS/Digital Asset Links của ứng dụng native.
+### FCM (Firebase Cloud Messaging)
 
-## Flyway
+**FCM** là dịch vụ của Google dùng để gửi push notification hoặc data message tới Android, iOS và Web. FCM có thể gửi thông báo ngay cả khi ứng dụng không mở, tùy thuộc vào quyền thông báo và cơ chế xử lý nền của hệ điều hành.
 
-- Local hard-code `spring.flyway.enabled=true`.
-- Dev lấy từ `FLYWAY_ENABLED` trong `.env.dev`.
-- `FlywayConfig` chạy migration khi backend khởi động nếu giá trị là `true`.
-- Đặt `FLYWAY_ENABLED=false` nếu schema dev được migrate bằng một bước triển khai riêng. Khi đó database phải có schema tương thích vì Hibernate vẫn dùng `ddl-auto=validate`.
+#### Luồng gửi thông báo
 
-## Quy tắc secret
+1. Ứng dụng Android đăng ký với FCM để nhận FCM Registration Token.
+2. Expo gửi token về backend.
+3. Backend lưu token và liên kết với user/device trong PostgreSQL.
+4. Moderator duyệt bài viết của người dùng.
+5. Backend sử dụng Firebase Admin SDK để gửi message tới FCM.
+6. FCM định tuyến message tới thiết bị tương ứng.
+7. Android hoặc ứng dụng xử lý và hiển thị thông báo.
 
-- Không commit `.env`, `.env.dev`, private key dev, password PostgreSQL/Redis hoặc credential R2.
-- File `application-local.properties` chỉ chứa credential cố định dành riêng cho local.
-- Dev không có fallback secret: thiếu biến bắt buộc thì backend phải dừng ngay khi khởi tạo.
+#### Các loại message
+
+| Loại message | Mô tả |
+| --- | --- |
+| Notification Message | Hệ điều hành hiển thị thông báo cho người dùng. |
+| Data Message | Ứng dụng tự xử lý dữ liệu nhận được. |
+| Notification + Data | Vừa hiển thị thông báo, vừa truyền dữ liệu bổ sung. |
+
+Khi người dùng nhấn thông báo, Expo có thể đọc `postId` trong data để điều hướng tới trang chi tiết bài viết.
+
+### Backend và email
+
+| Công nghệ | Vai trò |
+| --- | --- |
+| **Spring Boot** | Framework Java để xây dựng backend và REST API. |
+| **Spring Security** | Hỗ trợ xác thực và phân quyền. |
+| **Hibernate/JPA** | ORM ánh xạ Java object với bảng trong database. |
+| **PostgreSQL** | Hệ quản trị cơ sở dữ liệu quan hệ. |
+| **Redis** | Caching, quản lý session, rate limiting và message broker. |
+| **Resend** | Dịch vụ gửi email qua API hoặc SMTP, hỗ trợ xác thực domain bằng SPF/DKIM và theo dõi trạng thái gửi. |
+| **Mailpit** | SMTP server giả lập cho development/testing, nhận và lưu email để xem qua giao diện web mà không gửi email thật. |
+
+## Build và chạy ứng dụng Android
+
+### `npx expo run:android`
+
+- Chạy `expo prebuild` nếu cần.
+- Build ứng dụng Android bằng Gradle.
+- Tự cài APK vào thiết bị hoặc emulator thông qua ADB.
+- Thường sử dụng bản debug, có thể kết nối Metro để hot reload.
+
+### Build APK release và cài thủ công
+
+`expo prebuild` chỉ tạo các thư mục native, chưa tạo APK. Để build APK release:
+
+```powershell
+npx expo prebuild
+cd android
+.\gradlew assembleRelease
+```
+
+APK được tạo tại:
+
+```text
+android/app/build/outputs/apk/release/
+```
+
+Đặc điểm:
+
+- Thường là bản release, không kết nối Metro.
+- Không có hot reload.
+- Phù hợp để kiểm thử như một APK độc lập hoặc phân phối thực tế.
+- Cần cấu hình signing nếu muốn tạo bản release chuẩn.
+
+Trong thực tế, có thể dùng EAS để build thay vì tự build bằng Gradle.
+
+### Quy trình Android chạy APK
+
+Quy trình chạy ứng dụng khác với quy trình build:
+
+```text
+Android OS
+    ↓
+Khởi chạy app process khi người dùng mở ứng dụng
+    ↓
+Android Runtime (ART)
+    ↓
+Chạy Java/Kotlin đã biên dịch thành DEX
+    ↓
+React Native Runtime + Hermes
+    ↓
+Khởi tạo JavaScript runtime và nạp JS bundle/bytecode
+    ↓
+React Components
+    ↓
+Thực thi logic và tạo cây giao diện
+    ↓
+Android Native UI
+    ↓
+Hiển thị giao diện và nhận tương tác
+```
+
+DEX (Dalvik Executable) là định dạng bytecode được Android Runtime sử dụng để thực thi phần code Java/Kotlin đã biên dịch.

@@ -30,8 +30,5 @@ public record PostWriteRequest(
         @Size(max = 30)
         List<@NotNull UUID> tagIds,
 
-        boolean spoiler,
-
-        @Size(max = 1000)
-        String changeSummary
+        boolean spoiler
 ) {}

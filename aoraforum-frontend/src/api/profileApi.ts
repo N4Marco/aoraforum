@@ -1,18 +1,27 @@
 import { File } from 'expo-file-system'
 import { fetch } from 'expo/fetch'
 
-import type { Profile, ProfileUpdate } from '@/types/profile'
+import type { PublicProfileResponse } from '@/modules/profile/dto/PublicProfileResponse'
+import type { MediaUploadResponse } from '@/integration/media/dto/MediaUploadResponse'
+import type { AvatarUploadRequest } from '@/integration/media/dto/AvatarUploadRequest'
+import type { ProfileResponse } from '@/modules/profile/dto/ProfileResponse'
+import type { UpdateProfileRequest } from '@/modules/profile/dto/UpdateProfileRequest'
 import { AuthFlowError } from './authApi'
-import { apiClient } from './axios'
+import { apiClient, rawApiClient } from './axios'
 
 export const profileApi = {
-  async me(): Promise<Profile> {
-    return (await apiClient.get<Profile>('/profiles/me')).data
+  async publicProfile(id: string): Promise<PublicProfileResponse> {
+    return (
+      await rawApiClient.get<PublicProfileResponse>(`/profiles/public/${id}`)
+    ).data
   },
-  async update(request: ProfileUpdate): Promise<Profile> {
-    return (await apiClient.put<Profile>('/profiles/me', request)).data
+  async me(): Promise<ProfileResponse> {
+    return (await apiClient.get<ProfileResponse>('/profiles/me')).data
   },
-  async uploadAvatar(uri: string, mime: string): Promise<Profile> {
+  async update(request: UpdateProfileRequest): Promise<ProfileResponse> {
+    return (await apiClient.put<ProfileResponse>('/profiles/me', request)).data
+  },
+  async uploadAvatar(uri: string, mime: string): Promise<ProfileResponse> {
     let bytes: ArrayBuffer
     try {
       const file = new File(uri)
@@ -31,12 +40,15 @@ export const profileApi = {
         'Không đọc được ảnh đã chọn. Vui lòng chọn lại ảnh.'
       )
     }
-    const { data: intent } = await apiClient.post<{
-      id: string
-      uploadUrl: string
-    }>('/profiles/me/avatar/start', {
-      mime
-    })
+    const { data: intent } = await apiClient.post<MediaUploadResponse>(
+      '/profiles/me/avatar/start',
+      {
+        mime
+      } satisfies AvatarUploadRequest
+    )
+    if (!intent.uploadUrl) {
+      throw new AuthFlowError('Không nhận được liên kết tải ảnh.')
+    }
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 60_000)
     try {
@@ -64,10 +76,9 @@ export const profileApi = {
       clearTimeout(timeout)
     }
     return (
-      await apiClient.post<Profile>(`/profiles/me/avatar/${intent.id}/finalize`)
+      await apiClient.post<ProfileResponse>(
+        `/profiles/me/avatar/${intent.id}/finalize`
+      )
     ).data
-  },
-  async removeAvatar(): Promise<Profile> {
-    return (await apiClient.delete<Profile>('/profiles/me/avatar')).data
   }
 }

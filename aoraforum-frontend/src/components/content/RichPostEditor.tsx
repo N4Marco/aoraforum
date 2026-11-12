@@ -19,7 +19,8 @@ import { Ionicons } from '@expo/vector-icons'
 
 import ConfirmationModal from '@/components/ConfirmationModal'
 import useConfirmation from '@/hooks/useConfirmation'
-import type { PostBlock, PostMedia } from '@/types/post'
+import type { PostBlock } from '@/modules/content/dto/PostBlock'
+import type { PostDraftMedia } from '@/types/post'
 import { emptyBlock } from '@/utils/post'
 import { postBlocksHtml, postStyles, youtubeId } from '@/utils/postHtml'
 import { richEditorScript } from './richEditorScript'
@@ -32,7 +33,7 @@ export interface RichPostEditorHandle {
 interface Props {
   ref?: Ref<RichPostEditorHandle>
   blocks: PostBlock[]
-  media: Record<string, PostMedia>
+  media: Record<string, PostDraftMedia>
   disabled: boolean
   scrollY: Animated.Value
   contentOffset: number

@@ -21,8 +21,6 @@ public record PostResponse(
         boolean hasRevisions,
         boolean canManage,
         boolean canReview,
-        boolean canLock,
-        boolean canUnlock,
         boolean canDelete,
         boolean canRestore,
         Instant deletedAt,

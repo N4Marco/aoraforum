@@ -31,6 +31,7 @@ public class AccountBanFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         boolean allowed = request.getMethod().equals("GET") || request.getMethod().equals("OPTIONS")
                 || path.startsWith("/api/v1/auth/logout") || path.equals("/api/v1/auth/refresh")
+                || path.startsWith("/api/v1/notifications/")
                 || path.equals("/api/v1/moderation/appeals") || path.startsWith("/api/v1/moderation/media/");
         if (!allowed && !admin && authentication != null && authentication.getPrincipal() instanceof AuthPrincipal actor
                 && restrictions.banned(actor.userId(), Instant.now())) {

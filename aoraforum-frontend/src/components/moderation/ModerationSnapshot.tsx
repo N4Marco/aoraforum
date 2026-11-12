@@ -1,7 +1,9 @@
 import { Text, View } from 'react-native'
 import PostBodyView from '@/components/content/PostBodyView'
 import PostArticle from '@/components/content/PostArticle'
-import type { PostAuthor, PostBlock, PostMedia } from '@/types/post'
+import type { PostAuthorResponse } from '@/modules/content/dto/PostAuthorResponse'
+import type { PostBlock } from '@/modules/content/dto/PostBlock'
+import type { PostDraftMedia } from '@/types/post'
 
 export default function ModerationSnapshot({
   snapshot
@@ -10,8 +12,8 @@ export default function ModerationSnapshot({
 }) {
   const body = snapshot.body as
     { blocks?: PostBlock[]; text?: string } | undefined
-  const media = (snapshot.media as PostMedia[] | undefined) ?? []
-  const author = snapshot.author as PostAuthor | undefined
+  const media = (snapshot.media as PostDraftMedia[] | undefined) ?? []
+  const author = snapshot.author as PostAuthorResponse | undefined
   if (author && body?.blocks) {
     return (
       <PostArticle

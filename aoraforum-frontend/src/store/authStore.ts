@@ -5,13 +5,13 @@ import { authTokenVault } from '@/api/authTokenVault'
 import { AuthRefreshCancelledError, configureAuthLifecycle } from '@/api/axios'
 import type {
   AuthSessionResponse,
-  AuthStatus,
-  AuthUser,
-  LoginRequest
-} from '@/types/auth'
+  AuthSessionResponseUser
+} from '@/modules/auth/dto/AuthSessionResponse'
+import type { AuthStatus } from '@/types/auth'
+import type { LoginRequest } from '@/modules/auth/dto/LoginRequest'
 
 interface AuthState {
-  user: AuthUser | null
+  user: AuthSessionResponseUser | null
   status: AuthStatus
   error: string | null
   refreshTokenExpiresAt: string | null

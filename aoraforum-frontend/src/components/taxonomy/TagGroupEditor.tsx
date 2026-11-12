@@ -2,15 +2,15 @@ import { Pressable, Text } from 'react-native'
 
 import ConfirmationModal from '@/components/ConfirmationModal'
 import useTagGroupEditor from '@/hooks/taxonomy/useTagGroupEditor'
-import type { TagGroup } from '@/types/taxonomy'
+import type { TagGroupResponse } from '@/modules/taxonomy/dto/TagGroupResponse'
 
 import StatusField from './StatusField'
 import TaxonomyField from './TaxonomyField'
 import TaxonomyModal from './TaxonomyModal'
 
 export default function TagGroupEditor(props: {
-  group: TagGroup | null
-  groups: TagGroup[]
+  group: TagGroupResponse | null
+  groups: TagGroupResponse[]
   onClose: () => void
   onSaved: () => void
   onDeleted: () => void

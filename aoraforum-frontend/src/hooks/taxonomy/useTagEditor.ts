@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 
 import { getTaxonomyErrorMessage, taxonomyApi } from '@/api/taxonomyApi'
-import type { Tag, TagRequest } from '@/types/taxonomy'
+import type { TagResponse } from '@/modules/taxonomy/dto/TagResponse'
+import type { TagRequest } from '@/modules/taxonomy/dto/TagRequest'
 import { toSlug } from '@/utils/taxonomy'
 import useConfirmation from '@/hooks/useConfirmation'
 
@@ -11,10 +12,10 @@ export default function useTagEditor({
   onClose,
   onSaved
 }: {
-  tag: Tag | null
+  tag: TagResponse | null
   groupId: string
   onClose: () => void
-  onSaved: (tag: Tag) => void
+  onSaved: (tag: TagResponse) => void
 }) {
   const [form, setForm] = useState<TagRequest>({
     name: tag?.name ?? '',

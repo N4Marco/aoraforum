@@ -8,10 +8,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import GlobalToast from '@/components/GlobalToast'
 import { useAuthStore } from '@/store/authStore'
+import usePushNotifications from '@/hooks/notification/usePushNotifications'
 
 SplashScreen.preventAutoHideAsync()
 
 const AuthBootstrap = () => {
+  usePushNotifications()
   const router = useRouter()
   const pathname = usePathname()
   const status = useAuthStore((state) => state.status)
@@ -92,6 +94,8 @@ export default function RootLayout() {
         <Stack.Screen name='account-recovery' />
         <Stack.Screen name='post' />
         <Stack.Screen name='post-history' />
+        <Stack.Screen name='announcement' />
+        <Stack.Screen name='user-profile' />
         <Stack.Protected guard={canReview}>
           <Stack.Screen name='post-review' />
           <Stack.Screen name='post-review-detail' />
@@ -103,12 +107,16 @@ export default function RootLayout() {
           <Stack.Screen name='taxonomy' />
           <Stack.Screen name='admin-accounts' />
           <Stack.Screen name='admin-account' />
+          <Stack.Screen name='admin-announcements' />
+          <Stack.Screen name='admin-announcement' />
+          <Stack.Screen name='admin-system-settings' />
         </Stack.Protected>
         <Stack.Protected guard={!isAuthenticated}>
           <Stack.Screen name='(auth)' />
         </Stack.Protected>
         <Stack.Protected guard={isAuthenticated}>
           <Stack.Screen name='security' />
+          <Stack.Screen name='notification-settings' />
           <Stack.Screen name='edit-profile' />
           <Stack.Screen name='post-editor' />
           <Stack.Screen name='post-manage' />

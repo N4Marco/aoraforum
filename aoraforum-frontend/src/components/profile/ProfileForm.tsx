@@ -2,13 +2,14 @@ import { Pressable, Text, TextInput, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 
 import { genders } from '@/constants/profile'
-import type { Profile, ProfileUpdate } from '@/types/profile'
+import type { ProfileResponse } from '@/modules/profile/dto/ProfileResponse'
+import type { UpdateProfileRequest } from '@/modules/profile/dto/UpdateProfileRequest'
 
 interface ProfileFormProps {
-  profile: Profile
-  form: ProfileUpdate
+  profile: ProfileResponse
+  form: UpdateProfileRequest
   saving: boolean
-  onChange: (patch: Partial<ProfileUpdate>) => void
+  onChange: (patch: Partial<UpdateProfileRequest>) => void
 }
 
 export default function ProfileForm({

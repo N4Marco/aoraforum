@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker'
 import Toast from 'react-native-toast-message'
 import { moderationApi } from '@/api/moderationApi'
 import { postError } from '@/api/postApi'
-import type { PostMedia } from '@/types/post'
+import type { PostDraftMedia } from '@/types/post'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import PreviewImage from '@/components/PreviewImage'
 import ModerationPage from '@/components/moderation/ModerationPage'
@@ -22,7 +22,7 @@ export default function AppealComposeScreen({ id }: { id: string }) {
   const resource = useModerationResource(loader)
   const appealDeadline = useCountdown(resource.data?.appealUntil)
   const [reason, setReason] = useState('')
-  const [images, setImages] = useState<PostMedia[]>([])
+  const [images, setImages] = useState<PostDraftMedia[]>([])
   const [uploading, setUploading] = useState(false)
   const { requestConfirmation, confirmationProps } = useConfirmation()
   const busy = uploading || confirmationProps.busy

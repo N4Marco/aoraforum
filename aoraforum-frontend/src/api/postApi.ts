@@ -1,19 +1,25 @@
+import type { ApiErrorResponse } from '@/core/dto/ApiErrorResponse'
+import type { PostMediaResponse } from '@/modules/content/dto/PostMediaResponse'
+import type { PostMutationRequest } from '@/modules/content/dto/PostMutationRequest'
+import type { PostReviewRequest } from '@/modules/content/dto/PostReviewRequest'
+import type { PostFeatureRequest } from '@/modules/content/dto/PostFeatureRequest'
+import type { PostUploadRequest } from '@/modules/content/dto/PostUploadRequest'
 import { isAxiosError } from 'axios'
 import { File, UploadTask, UploadType } from 'expo-file-system'
 
 import type {
   PostAction,
-  PostDetail,
-  PostLimits,
   PostListMode,
-  PostMedia,
-  PostPage,
-  PostRevision,
-  PostSummary,
-  PostSort,
-  PostUploadResponse,
-  PostWriteRequest
+  PostDraftMedia,
+  PostSort
 } from '@/types/post'
+import type { PostResponse } from '@/modules/content/dto/PostResponse'
+import type { PostLimitsResponse } from '@/modules/content/dto/PostLimitsResponse'
+import type { PostPageResponse } from '@/modules/content/dto/PostPageResponse'
+import type { PostRevisionResponse } from '@/modules/content/dto/PostRevisionResponse'
+import type { PostSummaryResponse } from '@/modules/content/dto/PostSummaryResponse'
+import type { MediaUploadResponse } from '@/integration/media/dto/MediaUploadResponse'
+import type { PostWriteRequest } from '@/modules/content/dto/PostWriteRequest'
 import { apiClient } from './axios'
 import { getAuthErrorMessage } from './authApi'
 
@@ -24,39 +30,24 @@ const listPaths: Record<PostListMode, string> = {
 }
 
 export const postApi = {
-  async get(id: string): Promise<PostDetail> {
-    return (await apiClient.get<PostDetail>(`/posts/${id}`)).data
+  async get(id: string): Promise<PostResponse> {
+    return (await apiClient.get<PostResponse>(`/posts/${id}`)).data
   },
 
-  async hold(
-    post: PostDetail,
+  async revision(id: string, revision: string): Promise<PostRevisionResponse> {
+    return (
+      await apiClient.get<PostRevisionResponse>(
+        `/posts/${id}/revisions/${revision}`
+      )
+    ).data
+  },
+
+  async history(
     id: string,
-    reason: string
-  ): Promise<PostDetail> {
+    approvedOnly = false
+  ): Promise<PostRevisionResponse[]> {
     return (
-      await apiClient.post<PostDetail>(`/posts/${post.id}/holds`, {
-        id,
-        baseVersion: post.version,
-        reason
-      })
-    ).data
-  },
-
-  async releaseHold(post: string, hold: string): Promise<PostDetail> {
-    return (
-      await apiClient.post<PostDetail>(`/posts/${post}/holds/${hold}/release`)
-    ).data
-  },
-
-  async revision(id: string, revision: string): Promise<PostRevision> {
-    return (
-      await apiClient.get<PostRevision>(`/posts/${id}/revisions/${revision}`)
-    ).data
-  },
-
-  async history(id: string, approvedOnly = false): Promise<PostRevision[]> {
-    return (
-      await apiClient.get<PostRevision[]>(`/posts/${id}/revisions`, {
+      await apiClient.get<PostRevisionResponse[]>(`/posts/${id}/revisions`, {
         params: { approvedOnly }
       })
     ).data
@@ -70,8 +61,19 @@ export const postApi = {
     tagIds?: string[],
     sort: PostSort = 'latest',
     from?: string | null,
-    publishedOnly = false
-  ): Promise<PostPage> {
+    publishedOnly = false,
+    authorId?: string
+  ): Promise<PostPageResponse> {
+    if (mode === 'public' && authorId) {
+      return (
+        await apiClient.get<PostPageResponse>(
+          `/profiles/public/${authorId}/posts`,
+          {
+            params: { cursor }
+          }
+        )
+      ).data
+    }
     const params =
       mode === 'review'
         ? { page: cursor ?? 0 }
@@ -84,20 +86,23 @@ export const postApi = {
             publishedOnly: mode === 'mine' ? publishedOnly : undefined,
             tagIds: tagIds?.length ? tagIds.join(',') : undefined
           }
-    return (await apiClient.get<PostPage>(listPaths[mode], { params })).data
+    return (await apiClient.get<PostPageResponse>(listPaths[mode], { params }))
+      .data
   },
 
   async write(
     id: string,
     request: PostWriteRequest,
     submit: boolean
-  ): Promise<PostDetail> {
+  ): Promise<PostResponse> {
     if (submit) {
-      return (await apiClient.post<PostDetail>(`/posts/${id}/submit`, request))
-        .data
+      return (
+        await apiClient.post<PostResponse>(`/posts/${id}/submit`, request)
+      ).data
     }
 
-    return (await apiClient.put<PostDetail>(`/posts/${id}/draft`, request)).data
+    return (await apiClient.put<PostResponse>(`/posts/${id}/draft`, request))
+      .data
   },
 
   async mutate(
@@ -105,61 +110,67 @@ export const postApi = {
     action: PostAction,
     requestId: string,
     baseVersion: number
-  ): Promise<PostDetail> {
+  ): Promise<PostResponse> {
     return (
-      await apiClient.post<PostDetail>(`/posts/${id}/${action}`, {
+      await apiClient.post<PostResponse>(`/posts/${id}/${action}`, {
         requestId,
         baseVersion
-      })
+      } satisfies PostMutationRequest)
     ).data
   },
 
   async review(
-    post: PostDetail,
+    post: PostResponse,
     requestId: string,
     approve: boolean,
     reason: string
-  ): Promise<PostDetail> {
+  ): Promise<PostResponse> {
+    if (!post.pendingRevision) {
+      throw new Error('Không có bản đang chờ duyệt.')
+    }
     return (
-      await apiClient.post<PostDetail>(`/posts/${post.id}/review`, {
+      await apiClient.post<PostResponse>(`/posts/${post.id}/review`, {
         requestId,
         baseVersion: post.version,
-        revisionId: post.pendingRevision?.id,
+        revisionId: post.pendingRevision.id,
         approve,
         reason
-      })
+      } satisfies PostReviewRequest)
     ).data
   },
 
-  async limits(): Promise<PostLimits> {
-    return (await apiClient.get<PostLimits>('/posts/media/limits')).data
+  async limits(): Promise<PostLimitsResponse> {
+    return (await apiClient.get<PostLimitsResponse>('/posts/media/limits')).data
   },
 
-  async featured(categoryId?: string): Promise<PostSummary[]> {
+  async featured(categoryId?: string): Promise<PostSummaryResponse[]> {
     return (
-      await apiClient.get<PostSummary[]>('/posts/featured', {
+      await apiClient.get<PostSummaryResponse[]>('/posts/featured', {
         params: { categoryId }
       })
     ).data
   },
 
   async feature(
-    post: PostDetail,
+    post: PostResponse,
     requestId: string,
     route: 'home' | 'category',
     featured: boolean
-  ): Promise<PostDetail> {
+  ): Promise<PostResponse> {
     return (
-      await apiClient.post<PostDetail>(`/posts/${post.id}/feature`, {
+      await apiClient.post<PostResponse>(`/posts/${post.id}/feature`, {
         requestId,
         baseVersion: post.version,
         route,
         featured
-      })
+      } satisfies PostFeatureRequest)
     ).data
   },
 
-  async upload(attachment: PostMedia, categoryId: string): Promise<PostMedia> {
+  async upload(
+    attachment: PostDraftMedia,
+    categoryId: string
+  ): Promise<PostMediaResponse> {
     if (!attachment.localUri) {
       throw new Error('Không đọc được file đã chọn.')
     }
@@ -169,13 +180,13 @@ export const postApi = {
       throw new Error('File đã chọn không còn trên thiết bị.')
     }
 
-    const { data: intent } = await apiClient.post<PostUploadResponse>(
+    const { data: intent } = await apiClient.post<MediaUploadResponse>(
       '/posts/media/start',
       {
         mimeType: attachment.mimeType,
         categoryId,
         requestId: attachment.id
-      }
+      } satisfies PostUploadRequest
     )
 
     if (intent.uploadUrl) {
@@ -200,7 +211,7 @@ export const postApi = {
     }
 
     return (
-      await apiClient.post<PostMedia>(
+      await apiClient.post<PostMediaResponse>(
         `/posts/media/${intent.id}/finalize`,
         {},
         { timeout: 180_000 }
@@ -210,7 +221,7 @@ export const postApi = {
 }
 
 export function postError(failure: unknown) {
-  if (isAxiosError<{ errorCode?: string; message?: string }>(failure)) {
+  if (isAxiosError<ApiErrorResponse>(failure)) {
     if (failure.response?.data.message) {
       return failure.response.data.message
     }

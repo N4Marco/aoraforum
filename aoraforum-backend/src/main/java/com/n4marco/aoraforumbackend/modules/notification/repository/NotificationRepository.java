@@ -12,6 +12,15 @@ import java.util.UUID;
 
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
 
+    @Query("""
+            SELECT n FROM Notification n
+            WHERE n.pushStatus IN ('PENDING', 'RETRY', 'SENDING') AND n.pushAvailableAt <= :now AND n.expiresAt > :now
+            ORDER BY n.pushAvailableAt, n.id
+            """)
+    List<Notification> pushReady(Instant now, Pageable pageable);
+
+    List<Notification> findByExpiresAtLessThanEqual(Instant now, Pageable pageable);
+
     boolean existsByDedupeKey(String key);
 
     @Query(value = "SELECT * FROM notifications WHERE payload->>'postId' = :post", nativeQuery = true)

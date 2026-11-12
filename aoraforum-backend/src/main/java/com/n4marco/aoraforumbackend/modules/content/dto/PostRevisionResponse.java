@@ -17,7 +17,6 @@ public record PostRevisionResponse(
         String categoryName,
         List<UUID> tagIds,
         boolean spoiler,
-        String changeSummary,
         Instant submittedAt,
         Instant reviewedAt,
         String reviewReason,

@@ -6,7 +6,6 @@ import java.util.UUID;
 
 public record ReportResponse(
         UUID id,
-        UUID targetId,
         Set<String> reasons,
         String details,
         String status,

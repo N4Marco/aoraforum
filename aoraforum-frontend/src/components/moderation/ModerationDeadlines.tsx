@@ -1,11 +1,11 @@
 import { Text, View } from 'react-native'
 import DeadlineText from '@/components/DeadlineText'
-import type { ModerationAction } from '@/types/moderation'
+import type { ModerationActionResponse } from '@/modules/moderation/dto/ModerationActionResponse'
 
 export default function ModerationDeadlines({
   action
 }: {
-  action: ModerationAction
+  action: ModerationActionResponse
 }) {
   if (action.reversedAt) {
     return null

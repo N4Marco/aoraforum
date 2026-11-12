@@ -1,12 +1,13 @@
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 
-import type { Category, SortDirection } from '@/types/taxonomy'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
+import type { SortDirection } from '@/types/taxonomy'
 
 import CategoryTreeConnector from './CategoryTreeConnector'
 
 interface TaxonomyListItemProps {
-  item: Category
+  item: CategoryResponse
   depth: number
   branches: boolean[]
   isLast: boolean

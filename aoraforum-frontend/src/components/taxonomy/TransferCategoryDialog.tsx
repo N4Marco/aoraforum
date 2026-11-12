@@ -1,7 +1,8 @@
 import { Switch, Text, View } from 'react-native'
 
 import useTransferCategory from '@/hooks/taxonomy/useTransferCategory'
-import type { Category, TransferCategoryResponse } from '@/types/taxonomy'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
+import type { TransferCategoryResponse } from '@/modules/taxonomy/dto/TransferCategoryResponse'
 import { categoryOptions } from '@/utils/taxonomy'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import useConfirmation from '@/hooks/useConfirmation'
@@ -15,8 +16,8 @@ export default function TransferCategoryDialog({
   onClose,
   onTransferred
 }: {
-  category: Category
-  categories: Category[]
+  category: CategoryResponse
+  categories: CategoryResponse[]
   onClose: () => void
   onTransferred: (result: TransferCategoryResponse) => void
 }) {

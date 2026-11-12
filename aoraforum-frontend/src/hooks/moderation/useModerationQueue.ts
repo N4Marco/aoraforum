@@ -2,11 +2,13 @@ import { useCallback, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { moderationApi } from '@/api/moderationApi'
 import { postApi, postError } from '@/api/postApi'
-import type { PostSummary } from '@/types/post'
-import type { ContentAppeal, ModerationCase } from '@/types/moderation'
+import type { PostSummaryResponse } from '@/modules/content/dto/PostSummaryResponse'
+import type { AppealResponse } from '@/modules/moderation/dto/AppealResponse'
+import type { ModerationCaseResponse } from '@/modules/moderation/dto/ModerationCaseResponse'
 
 export type ModerationQueueKind = 'posts' | 'cases' | 'appeals' | 'history'
-export type ModerationQueueItem = PostSummary | ModerationCase | ContentAppeal
+export type ModerationQueueItem =
+  PostSummaryResponse | ModerationCaseResponse | AppealResponse
 
 export default function useModerationQueue(
   kind: ModerationQueueKind,

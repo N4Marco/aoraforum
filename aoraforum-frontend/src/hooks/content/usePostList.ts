@@ -2,7 +2,8 @@ import { useCallback, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 
 import { postApi, postError } from '@/api/postApi'
-import type { PostListMode, PostSummary, PostSort } from '@/types/post'
+import type { PostListMode, PostSort } from '@/types/post'
+import type { PostSummaryResponse } from '@/modules/content/dto/PostSummaryResponse'
 
 export default function usePostList(
   mode: PostListMode,
@@ -11,10 +12,11 @@ export default function usePostList(
   tagIds?: string[],
   sort: PostSort = 'latest',
   from?: string | null,
-  publishedOnly = false
+  publishedOnly = false,
+  authorId?: string
 ) {
-  const [items, setItems] = useState<PostSummary[]>([])
-  const [featured, setFeatured] = useState<PostSummary[]>([])
+  const [items, setItems] = useState<PostSummaryResponse[]>([])
+  const [featured, setFeatured] = useState<PostSummaryResponse[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -43,9 +45,11 @@ export default function usePostList(
             tagIds,
             sort,
             from,
-            publishedOnly
+            publishedOnly,
+            authorId
           ),
           mode === 'public' &&
+          !authorId &&
           !search &&
           !tagIds?.length &&
           !from &&
@@ -84,7 +88,7 @@ export default function usePostList(
         }
       }
     },
-    [mode, categoryId, search, tagIds, sort, from, publishedOnly]
+    [mode, categoryId, search, tagIds, sort, from, publishedOnly, authorId]
   )
 
   useFocusEffect(

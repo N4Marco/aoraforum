@@ -10,6 +10,7 @@ import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
 import com.n4marco.aoraforumbackend.modules.auth.service.RoleAuthorizationService;
 import com.n4marco.aoraforumbackend.modules.auth.service.UsernamePolicy;
 import com.n4marco.aoraforumbackend.modules.profile.dto.ProfileResponse;
+import com.n4marco.aoraforumbackend.modules.profile.dto.PublicProfileResponse;
 import com.n4marco.aoraforumbackend.modules.profile.dto.UpdateProfileRequest;
 import com.n4marco.aoraforumbackend.modules.profile.entity.UserProfile;
 import com.n4marco.aoraforumbackend.modules.profile.repository.ProfileRepository;
@@ -19,7 +20,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -35,10 +35,22 @@ public class ProfileService {
     private final MediaService media;
 
     @Transactional(readOnly = true)
-    public ProfileResponse get(UUID id, boolean own) {
+    public ProfileResponse get(UUID id) {
         UserProfile profile = profiles.findById(id).orElseThrow(this::notFound);
         if (profile.getUser().getStatus() == UserStatus.DELETED) throw notFound();
-        return response(profile, own);
+        return response(profile);
+    }
+
+    @Transactional(readOnly = true)
+    public PublicProfileResponse publicProfile(UUID id) {
+        UserProfile profile = profiles.findById(id).orElseThrow(this::notFound);
+        User user = profile.getUser();
+        if (user.getStatus() == UserStatus.DELETED) {
+            throw notFound();
+        }
+        return new PublicProfileResponse(user.getId(), user.getUsername(), profile.getDisplayName(),
+                profile.getBio(), profile.getAvatar() == null ? null : media.publicUrl(profile.getAvatar().getObjectKey()),
+                roles.getSnapshot(id, Instant.now()).roles(), user.getRegisteredAt());
     }
 
     @Transactional
@@ -52,23 +64,21 @@ public class ProfileService {
                         "Tên người dùng đã được sử dụng. Vui lòng chọn tên khác.");
             }
             user.changeUsername(username);
-            profile.markUsernameChanged(Instant.now());
         }
         profile.update(request.displayName().trim(), request.bio() == null ? null : request.bio().trim(),
                 request.dateOfBirth(), request.gender());
         profiles.flush();
-        return response(profile, true);
+        return response(profile);
     }
 
-    private ProfileResponse response(UserProfile profile, boolean own) {
+    private ProfileResponse response(UserProfile profile) {
         User user = profile.getUser();
         return ProfileResponse.from(user.getId(), user.getUsername(), profile.getDisplayName(), profile.getBio(),
                 profile.getAvatar() == null ? null : media.publicUrl(profile.getAvatar().getObjectKey()),
-                own ? user.getEmail() : null, own ? profile.getDateOfBirth() : null,
-                own ? profile.getGender() : null, own ? profile.getUsernameChangedAt() : null,
+                user.getEmail(), profile.getDateOfBirth(), profile.getGender(),
                 roles.getSnapshot(user.getId(), Instant.now()).roles(),
-                own ? identities.findByUserId(user.getId()).stream().map(identity -> identity.getProvider().name()).toList() : List.of(),
-                own ? passkeys.countByUserIdAndRevokedAtIsNull(user.getId()) : 0, user.getRegisteredAt());
+                identities.findByUserId(user.getId()).stream().map(identity -> identity.getProvider().name()).toList(),
+                passkeys.countByUserIdAndRevokedAtIsNull(user.getId()), user.getRegisteredAt());
     }
 
     private AuthException notFound() {

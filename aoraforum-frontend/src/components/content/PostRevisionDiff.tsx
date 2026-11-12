@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native'
 
-import type { PostRevision } from '@/types/post'
+import type { PostRevisionResponse } from '@/modules/content/dto/PostRevisionResponse'
 import { diffPostBlocks } from '@/utils/post'
 import PostBodyView from './PostBodyView'
 
@@ -14,8 +14,8 @@ export default function PostRevisionDiff({
   before,
   after
 }: {
-  before: PostRevision | null
-  after: PostRevision
+  before: PostRevisionResponse | null
+  after: PostRevisionResponse
 }) {
   const media = Object.fromEntries(
     [...(before?.media ?? []), ...after.media].map((item) => [item.id, item])

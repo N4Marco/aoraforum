@@ -26,6 +26,7 @@ local.properties
 *.key
 *.mobileprovision
 credentials.json
+google-services.json
 
 # Metro
 .metro-health-check*

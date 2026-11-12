@@ -19,6 +19,13 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
 
     @Query("""
+            SELECT u FROM User u WHERE u.status = com.n4marco.aoraforumbackend.modules.auth.enums.UserStatus.ACTIVE
+                AND u.registeredAt <= :cutoff AND (:after IS NULL OR u.id > :after)
+            ORDER BY u.id
+            """)
+    List<User> announcementRecipients(Instant cutoff, UUID after, Pageable pageable);
+
+    @Query("""
             SELECT u FROM User u LEFT JOIN UserProfile p ON p.userId = u.id
             WHERE (:search = '' OR lower(u.email) LIKE :search ESCAPE '!'
                 OR lower(u.username) LIKE :search ESCAPE '!' OR lower(p.displayName) LIKE :search ESCAPE '!')

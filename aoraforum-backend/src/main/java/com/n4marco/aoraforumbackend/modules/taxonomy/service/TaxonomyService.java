@@ -237,7 +237,6 @@ public class TaxonomyService {
         result.put("slug", value.slug());
         result.put("status", value.status().name());
         result.put("groupId", value.groupId().toString());
-        result.put("createdAt", value.createdAt().toString());
         return result;
     }
 

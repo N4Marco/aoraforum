@@ -22,7 +22,9 @@ export default function ModerationCaseScreen({ id }: { id: string }) {
   const data = resource.data
   const isAdmin = useAuthStore((s) => !!s.user?.roles.includes('ADMIN'))
   const actor = useAuthStore((s) => s.user?.id)
-  const [action, setAction] = useState('RESTORE_PUBLISHED')
+  const [action, setAction] = useState<string | null>(null)
+  const selectedAction =
+    action ?? (data?.reportCount ? 'RESTORE_PUBLISHED' : 'WARN')
   const [severity, setSeverity] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [unlockReason, setUnlockReason] = useState('')
@@ -35,6 +37,7 @@ export default function ModerationCaseScreen({ id }: { id: string }) {
           'MARK_FALSE_REPORT',
           'COMPENSATE_APPEAL',
           'UNLOCK_ACCOUNT',
+          ...(!data?.reportCount ? ['RESTORE_PUBLISHED'] : []),
           ...(!isAdmin ? ['PERMANENT_BAN'] : [])
         ].includes(key)
     )
@@ -53,18 +56,19 @@ export default function ModerationCaseScreen({ id }: { id: string }) {
         ? 'Hồ sơ sẽ được đánh dấu đang do bạn xử lý.'
         : 'Quyết định và lý do sẽ được lưu vào lịch sử, đồng thời thông báo người bị xử lý.',
       confirmLabel: claim ? 'Nhận xử lý' : 'Áp dụng',
-      destructive: !claim && action !== 'RESTORE_PUBLISHED',
+      destructive: !claim && selectedAction !== 'RESTORE_PUBLISHED',
       onConfirm: async () => {
         try {
+          const request = {
+            version: data.version,
+            action: selectedAction,
+            severity: severity ?? data.severity,
+            reason
+          }
           resource.setData(
             claim
-              ? await moderationApi.claim(id, data.version)
-              : await moderationApi.resolve(id, {
-                  version: data.version,
-                  action,
-                  severity: severity ?? data.severity,
-                  reason
-                })
+              ? await moderationApi.claim(data.id, data.version)
+              : await moderationApi.resolve(data.id, request)
           )
           setReason('')
         } catch (error) {
@@ -96,6 +100,12 @@ export default function ModerationCaseScreen({ id }: { id: string }) {
             <Text className='font-psemibold text-base text-white'>
               Các báo cáo
             </Text>
+            {!data.reports.length ? (
+              <Text className='text-sm leading-6 text-gray-100'>
+                Bài viết chưa có báo cáo. Quyết định chỉ được ghi nhận khi bạn
+                xác nhận xử lý.
+              </Text>
+            ) : null}
             {data.reports.map((report) => (
               <View
                 key={report.id}
@@ -128,7 +138,7 @@ export default function ModerationCaseScreen({ id }: { id: string }) {
                 </Text>
                 <ModerationChoices
                   options={options}
-                  value={action}
+                  value={selectedAction}
                   onChange={setAction}
                   disabled={busy}
                 />

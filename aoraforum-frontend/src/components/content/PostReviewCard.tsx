@@ -1,8 +1,12 @@
 import { useRouter } from 'expo-router'
 import ReviewQueueCard from '@/components/moderation/ReviewQueueCard'
-import type { PostSummary } from '@/types/post'
+import type { PostSummaryResponse } from '@/modules/content/dto/PostSummaryResponse'
 
-export default function PostReviewCard({ post }: { post: PostSummary }) {
+export default function PostReviewCard({
+  post
+}: {
+  post: PostSummaryResponse
+}) {
   const router = useRouter()
   return (
     <ReviewQueueCard
