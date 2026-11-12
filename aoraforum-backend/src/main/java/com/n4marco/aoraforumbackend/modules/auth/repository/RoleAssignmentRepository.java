@@ -11,6 +11,8 @@ import java.util.UUID;
 
 public interface RoleAssignmentRepository extends JpaRepository<RoleAssignment, UUID> {
 
+    List<RoleAssignment> findByUserIdAndRevokedAtIsNull(UUID userId);
+
     @Query("""
             SELECT assignment
             FROM RoleAssignment assignment

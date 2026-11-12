@@ -101,6 +101,8 @@ export default function RootLayout() {
         </Stack.Protected>
         <Stack.Protected guard={isAdmin}>
           <Stack.Screen name='taxonomy' />
+          <Stack.Screen name='admin-accounts' />
+          <Stack.Screen name='admin-account' />
         </Stack.Protected>
         <Stack.Protected guard={!isAuthenticated}>
           <Stack.Screen name='(auth)' />
