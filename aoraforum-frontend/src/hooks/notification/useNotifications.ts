@@ -3,12 +3,14 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { notificationApi } from '@/api/notificationApi'
 import { postError } from '@/api/postApi'
 import { useAuthStore } from '@/store/authStore'
-import type { NotificationItem } from '@/types/notification'
+import { notificationTarget } from '@/utils/notification'
+import { useNotificationStore } from '@/store/notificationStore'
+import type { NotificationResponse } from '@/modules/notification/dto/NotificationResponse'
 
 export default function useNotifications() {
   const router = useRouter()
   const actor = useAuthStore((state) => state.user?.id)
-  const [items, setItems] = useState<NotificationItem[]>([])
+  const [items, setItems] = useState<NotificationResponse[]>([])
   const [unread, setUnread] = useState(0)
   const [cursor, setCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -40,6 +42,7 @@ export default function useNotifications() {
             : page.items
         )
         setUnread(page.unread)
+        useNotificationStore.setState({ unread: page.unread })
         setCursor(page.nextCursor)
       } catch (failure) {
         if (request === version.current) {
@@ -56,20 +59,25 @@ export default function useNotifications() {
   )
   useFocusEffect(
     useCallback(() => {
-      if (actor) {
-        void load()
-      } else {
+      if (actor) void load()
+      else {
         setItems([])
         setUnread(0)
       }
+      const unsubscribe = useNotificationStore.subscribe(
+        (current, previous) => {
+          if (current.revision !== previous.revision && actor) void load()
+        }
+      )
       return () => {
         version.current++
         fetching.current = false
+        unsubscribe()
       }
     }, [actor, load])
   )
 
-  const open = async (item: NotificationItem) => {
+  const open = async (item: NotificationResponse) => {
     if (busy) {
       return
     }
@@ -95,22 +103,13 @@ export default function useNotifications() {
       if (!item.readAt) {
         setUnread((current) => Math.max(0, current - 1))
       }
-      if (item.payload.appealId) {
-        router.push({
-          pathname: '/moderation-appeal',
-          params: { id: item.payload.appealId }
-        })
-      } else if (item.payload.actionId) {
-        router.push({
-          pathname: '/appeal-compose',
-          params: { id: item.payload.actionId }
-        })
-      } else if (item.payload.postId) {
-        router.push({
-          pathname: '/post-manage',
-          params: { id: item.payload.postId }
-        })
-      }
+      useNotificationStore.setState({
+        unread: Math.max(
+          0,
+          useNotificationStore.getState().unread - (item.readAt ? 0 : 1)
+        )
+      })
+      router.push(notificationTarget(item))
     } catch (failure) {
       if (request === version.current) {
         setError(postError(failure))
@@ -142,6 +141,7 @@ export default function useNotifications() {
         }))
       )
       setUnread(0)
+      useNotificationStore.setState({ unread: 0 })
     } catch (failure) {
       if (request === version.current) {
         setError(postError(failure))
