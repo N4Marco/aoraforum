@@ -1,5 +1,6 @@
 import useTagEditor from '@/hooks/taxonomy/useTagEditor'
-import type { Tag, TagGroup } from '@/types/taxonomy'
+import type { TagResponse } from '@/modules/taxonomy/dto/TagResponse'
+import type { TagGroupResponse } from '@/modules/taxonomy/dto/TagGroupResponse'
 import ConfirmationModal from '@/components/ConfirmationModal'
 
 import StatusField from './StatusField'
@@ -14,11 +15,11 @@ export default function TagEditor({
   onClose,
   onSaved
 }: {
-  tag: Tag | null
+  tag: TagResponse | null
   groupId: string
-  groups: TagGroup[]
+  groups: TagGroupResponse[]
   onClose: () => void
-  onSaved: (tag: Tag) => void
+  onSaved: (tag: TagResponse) => void
 }) {
   const { form, busy, error, change, close, save, confirmationProps } =
     useTagEditor({ tag, groupId, onClose, onSaved })

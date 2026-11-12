@@ -1,4 +1,5 @@
-import type { Category, TagGroup } from '@/types/taxonomy'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
+import type { TagGroupResponse } from '@/modules/taxonomy/dto/TagGroupResponse'
 
 export function toSlug(value: string): string {
   return value
@@ -12,14 +13,16 @@ export function toSlug(value: string): string {
     .replace(/-$/, '')
 }
 
-export function sortTaxonomy<T extends Category | TagGroup>(items: T[]): T[] {
+export function sortTaxonomy<T extends CategoryResponse | TagGroupResponse>(
+  items: T[]
+): T[] {
   return [...items].sort(
     (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id)
   )
 }
 
 export function nextCategoryOrder(
-  categories: Category[],
+  categories: CategoryResponse[],
   parentId: string | null
 ): number {
   return (
@@ -33,13 +36,13 @@ export function nextCategoryOrder(
 }
 
 export function categoryOptions(
-  categories: Category[],
+  categories: CategoryResponse[],
   excludedId?: string
-): Category[] {
+): CategoryResponse[] {
   const byId = new Map(categories.map((item) => [item.id, item]))
   return sortTaxonomy(categories).filter((item) => {
     const visited = new Set<string>()
-    let current: Category | undefined = item
+    let current: CategoryResponse | undefined = item
     while (current) {
       if (current.id === excludedId || visited.has(current.id)) return false
       visited.add(current.id)
@@ -50,23 +53,23 @@ export function categoryOptions(
 }
 
 export interface CategoryRow {
-  category: Category
+  category: CategoryResponse
   depth: number
   branches: boolean[]
   isLast: boolean
 }
 
-export function categoryRows(categories: Category[]): CategoryRow[] {
+export function categoryRows(categories: CategoryResponse[]): CategoryRow[] {
   const rows: CategoryRow[] = []
   const visited = new Set<string>()
-  const children = new Map<string | null, Category[]>()
+  const children = new Map<string | null, CategoryResponse[]>()
   for (const category of sortTaxonomy(categories)) {
     const siblings = children.get(category.parentId) ?? []
     siblings.push(category)
     children.set(category.parentId, siblings)
   }
   const visit = (
-    category: Category,
+    category: CategoryResponse,
     depth: number,
     branches: boolean[],
     isLast: boolean

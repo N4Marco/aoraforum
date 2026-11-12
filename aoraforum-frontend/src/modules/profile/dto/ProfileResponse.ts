@@ -1,7 +1,6 @@
 import type { AppRole } from '@/types/auth'
 
-export interface Profile {
-  registeredAt: string
+export interface ProfileResponse {
   id: string
   username: string
   displayName: string
@@ -10,13 +9,8 @@ export interface Profile {
   email: string | null
   dateOfBirth: string | null
   gender: 'MALE' | 'FEMALE' | 'OTHER' | 'UNDISCLOSED' | null
-  usernameChangedAt: string | null
   roles: AppRole[]
   providers: string[]
   passkeyCount: number
+  registeredAt: string
 }
-
-export type ProfileUpdate = Pick<
-  Profile,
-  'username' | 'displayName' | 'bio' | 'dateOfBirth' | 'gender'
->

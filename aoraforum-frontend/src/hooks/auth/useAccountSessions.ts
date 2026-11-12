@@ -3,12 +3,12 @@ import { useFocusEffect } from 'expo-router'
 
 import { accountApi } from '@/api/accountApi'
 import { getAuthErrorMessage } from '@/api/authApi'
-import type { AccountSession } from '@/types/account'
+import type { AccountSessionsResponseSession } from '@/modules/auth/dto/AccountSessionsResponse'
 import useConfirmation from '@/hooks/useConfirmation'
 
 export default function useAccountSessions() {
   const { requestConfirmation, confirmationProps } = useConfirmation()
-  const [sessions, setSessions] = useState<AccountSession[]>([])
+  const [sessions, setSessions] = useState<AccountSessionsResponseSession[]>([])
   const [error, setError] = useState<string | null>(null)
   const [revoking, setRevoking] = useState(false)
   const reload = useCallback(async () => {

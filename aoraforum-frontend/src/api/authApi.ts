@@ -1,26 +1,24 @@
+import type { ChallengeTokenRequest } from '@/modules/auth/dto/ChallengeTokenRequest'
 import { isAxiosError } from 'axios'
 
-import type {
-  ApiErrorResponse,
-  AuthSessionResponse,
-  ChangePasswordRequest,
-  LoginRequest,
-  LogoutRequest,
-  OAuthCompleteRequest,
-  OAuthCompleteResponse,
-  OAuthLinkRequest,
-  OAuthProvider,
-  OAuthStartResponse,
-  OtpChallengeResponse,
-  PasskeyCompleteRequest,
-  PasskeyOptionsResponse,
-  PasskeyRegistrationStartRequest,
-  PasswordResetCompleteRequest,
-  PasswordResetStartRequest,
-  RefreshTokenRequest,
-  RegistrationCompleteRequest,
-  RegistrationStartRequest
-} from '@/types/auth'
+import type { ApiErrorResponse } from '@/core/dto/ApiErrorResponse'
+import type { AuthSessionResponse } from '@/modules/auth/dto/AuthSessionResponse'
+import type { ChangePasswordRequest } from '@/modules/auth/dto/ChangePasswordRequest'
+import type { LoginRequest } from '@/modules/auth/dto/LoginRequest'
+import type { OAuthProvider } from '@/types/auth'
+import type { OAuthCompleteRequest } from '@/modules/auth/dto/OAuthCompleteRequest'
+import type { OAuthCompleteResponse } from '@/modules/auth/dto/OAuthCompleteResponse'
+import type { OAuthLinkRequest } from '@/modules/auth/dto/OAuthLinkRequest'
+import type { OAuthStartResponse } from '@/modules/auth/dto/OAuthStartResponse'
+import type { OtpChallengeResponse } from '@/modules/auth/dto/OtpChallengeResponse'
+import type { PasskeyCompleteRequest } from '@/modules/auth/dto/PasskeyCompleteRequest'
+import type { PasskeyOptionsResponse } from '@/modules/auth/dto/PasskeyOptionsResponse'
+import type { PasskeyRegistrationStartRequest } from '@/modules/auth/dto/PasskeyRegistrationStartRequest'
+import type { PasswordResetCompleteRequest } from '@/modules/auth/dto/PasswordResetCompleteRequest'
+import type { PasswordResetStartRequest } from '@/modules/auth/dto/PasswordResetStartRequest'
+import type { RefreshTokenRequest } from '@/modules/auth/dto/RefreshTokenRequest'
+import type { RegistrationCompleteRequest } from '@/modules/auth/dto/RegistrationCompleteRequest'
+import type { RegistrationStartRequest } from '@/modules/auth/dto/RegistrationStartRequest'
 import { apiClient, rawApiClient } from './axios'
 
 export class AuthFlowError extends Error {
@@ -47,7 +45,7 @@ export const authApi = {
     return response.data
   },
 
-  async logout(request: LogoutRequest) {
+  async logout(request: RefreshTokenRequest) {
     await rawApiClient.post('/auth/logout', request)
   },
 
@@ -70,7 +68,7 @@ export const authApi = {
   async resendRegistrationOtp(transactionToken: string) {
     const response = await rawApiClient.post<OtpChallengeResponse>(
       '/auth/register/resend',
-      { transactionToken }
+      { transactionToken } satisfies ChallengeTokenRequest
     )
     return response.data
   },

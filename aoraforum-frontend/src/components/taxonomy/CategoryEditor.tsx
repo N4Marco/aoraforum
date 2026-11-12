@@ -1,7 +1,7 @@
 import { Text } from 'react-native'
 
 import useCategoryEditor from '@/hooks/taxonomy/useCategoryEditor'
-import type { Category } from '@/types/taxonomy'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
 import { categoryOptions } from '@/utils/taxonomy'
 import ConfirmationModal from '@/components/ConfirmationModal'
 
@@ -16,10 +16,10 @@ export default function CategoryEditor({
   onClose,
   onSaved
 }: {
-  category: Category | null
-  categories: Category[]
+  category: CategoryResponse | null
+  categories: CategoryResponse[]
   onClose: () => void
-  onSaved: (category: Category) => void
+  onSaved: (category: CategoryResponse) => void
 }) {
   const { form, busy, error, change, close, save, confirmationProps } =
     useCategoryEditor({ category, categories, onClose, onSaved })

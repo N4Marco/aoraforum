@@ -1,5 +1,6 @@
 import GoogleSignIn from '../../modules/google-sign-in'
-import type { OAuthCompleteResponse, OAuthProvider } from '@/types/auth'
+import type { OAuthCompleteResponse } from '@/modules/auth/dto/OAuthCompleteResponse'
+import type { OAuthProvider } from '@/types/auth'
 import { authApi, AuthFlowError } from './authApi'
 import { authTokenVault } from './authTokenVault'
 

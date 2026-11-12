@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 
 import { getTaxonomyErrorMessage, taxonomyApi } from '@/api/taxonomyApi'
-import type { Category, CategoryRequest } from '@/types/taxonomy'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
+import type { CategoryRequest } from '@/modules/taxonomy/dto/CategoryRequest'
 import { nextCategoryOrder, toSlug } from '@/utils/taxonomy'
 import useConfirmation from '@/hooks/useConfirmation'
 
@@ -11,10 +12,10 @@ export default function useCategoryEditor({
   onClose,
   onSaved
 }: {
-  category: Category | null
-  categories: Category[]
+  category: CategoryResponse | null
+  categories: CategoryResponse[]
   onClose: () => void
-  onSaved: (category: Category) => void
+  onSaved: (category: CategoryResponse) => void
 }) {
   const [form, setForm] = useState<CategoryRequest>({
     name: category?.name ?? '',

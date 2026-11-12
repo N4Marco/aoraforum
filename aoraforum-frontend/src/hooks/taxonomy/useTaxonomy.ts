@@ -5,11 +5,9 @@ import Toast from 'react-native-toast-message'
 import { getTaxonomyErrorMessage, taxonomyApi } from '@/api/taxonomyApi'
 import useConfirmation from '@/hooks/useConfirmation'
 import { useAuthStore } from '@/store/authStore'
-import type {
-  Category,
-  SortDirection,
-  TransferCategoryResponse
-} from '@/types/taxonomy'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
+import type { SortDirection } from '@/types/taxonomy'
+import type { TransferCategoryResponse } from '@/modules/taxonomy/dto/TransferCategoryResponse'
 import { categoryRows, sortTaxonomy } from '@/utils/taxonomy'
 
 export default function useTaxonomy() {
@@ -18,7 +16,7 @@ export default function useTaxonomy() {
     (state) =>
       state.status === 'authenticated' && !!state.user?.roles.includes('ADMIN')
   )
-  const [categories, setCategories] = useState<Category[]>([])
+  const [categories, setCategories] = useState<CategoryResponse[]>([])
   const [tab, setTab] = useState<'categories' | 'tags'>('categories')
   const [search, setSearch] = useState('')
   const [includeArchived, setIncludeArchived] = useState(true)
@@ -26,11 +24,10 @@ export default function useTaxonomy() {
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [categoryEditor, setCategoryEditor] = useState<{
-    category: Category | null
+    category: CategoryResponse | null
   } | null>(null)
-  const [transferCategory, setTransferCategory] = useState<Category | null>(
-    null
-  )
+  const [transferCategory, setTransferCategory] =
+    useState<CategoryResponse | null>(null)
   const [mutatingId, setMutatingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const mutation = useRef(false)
@@ -63,7 +60,7 @@ export default function useTaxonomy() {
     }, [load])
   )
 
-  const removeCategory = async (category: Category) => {
+  const removeCategory = async (category: CategoryResponse) => {
     if (mutation.current) return
     mutation.current = true
     setMutatingId(category.id)
@@ -80,7 +77,10 @@ export default function useTaxonomy() {
       setDeletingId(null)
     }
   }
-  const reorder = async (category: Category, direction: SortDirection) => {
+  const reorder = async (
+    category: CategoryResponse,
+    direction: SortDirection
+  ) => {
     if (mutation.current) return
     mutation.current = true
     setMutatingId(category.id)
@@ -95,7 +95,7 @@ export default function useTaxonomy() {
       setMutatingId(null)
     }
   }
-  const orderActions = (category: Category) => {
+  const orderActions = (category: CategoryResponse) => {
     const siblings = sortTaxonomy(
       categories.filter((item) => item.parentId === category.parentId)
     )
@@ -128,7 +128,7 @@ export default function useTaxonomy() {
     })
     void load()
   }
-  const deleteItem = (category: Category) => {
+  const deleteItem = (category: CategoryResponse) => {
     requestConfirmation({
       title: 'Xóa chuyên mục?',
       message: `Xóa “${category.name}”. Nếu còn bài viết hoặc chuyên mục con, hãy dùng Chuyển trước.`,
@@ -137,7 +137,10 @@ export default function useTaxonomy() {
       onConfirm: () => removeCategory(category)
     })
   }
-  const confirmReorder = (category: Category, direction: SortDirection) => {
+  const confirmReorder = (
+    category: CategoryResponse,
+    direction: SortDirection
+  ) => {
     requestConfirmation({
       title: 'Đổi thứ tự hiển thị?',
       message: `Chuyển “${category.name}” ${direction === 'UP' ? 'lên trên' : 'xuống dưới'} một vị trí?`,

@@ -5,12 +5,9 @@ import Toast from 'react-native-toast-message'
 
 import { getTaxonomyErrorMessage, taxonomyApi } from '@/api/taxonomyApi'
 import useConfirmation from '@/hooks/useConfirmation'
-import type {
-  SortDirection,
-  Tag,
-  TagGroup,
-  TagSelection
-} from '@/types/taxonomy'
+import type { SortDirection, TagSelection } from '@/types/taxonomy'
+import type { TagResponse } from '@/modules/taxonomy/dto/TagResponse'
+import type { TagGroupResponse } from '@/modules/taxonomy/dto/TagGroupResponse'
 import { sortTaxonomy } from '@/utils/taxonomy'
 
 export default function useTagGroups(
@@ -18,18 +15,18 @@ export default function useTagGroups(
   search: string,
   includeArchived: boolean
 ) {
-  const [groups, setGroups] = useState<TagGroup[]>([])
-  const [tags, setTags] = useState<Tag[]>([])
+  const [groups, setGroups] = useState<TagGroupResponse[]>([])
+  const [tags, setTags] = useState<TagResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [selection, setSelection] = useState<TagSelection | null>(null)
   const [groupEditor, setGroupEditor] = useState<{
-    group: TagGroup | null
+    group: TagGroupResponse | null
   } | null>(null)
   const [tagEditor, setTagEditor] = useState<{
-    tag: Tag | null
+    tag: TagResponse | null
     groupId: string
   } | null>(null)
   const requestVersion = useRef(0)
@@ -81,7 +78,10 @@ export default function useTagGroups(
     }, [selection])
   )
 
-  const toggleSelection = (group: TagGroup, action: TagSelection['action']) => {
+  const toggleSelection = (
+    group: TagGroupResponse,
+    action: TagSelection['action']
+  ) => {
     if (busy || loading) return
     if (selection) {
       if (selection.groupId === group.id && selection.action === action)
@@ -93,7 +93,7 @@ export default function useTagGroups(
   const cancelSelection = () => {
     if (!mutating.current) setSelection(null)
   }
-  const selectTag = (tag: Tag) => {
+  const selectTag = (tag: TagResponse) => {
     if (!selection || selection.groupId !== tag.groupId || busy) return
     if (selection.action === 'edit') {
       setTagEditor({ tag, groupId: tag.groupId })
@@ -121,7 +121,7 @@ export default function useTagGroups(
       }
     })
   }
-  const reorder = (group: TagGroup, direction: SortDirection) => {
+  const reorder = (group: TagGroupResponse, direction: SortDirection) => {
     if (selection || busy || loading) return
     requestConfirmation({
       title: 'Đổi thứ tự nhóm thẻ?',

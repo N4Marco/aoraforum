@@ -1,14 +1,12 @@
 import { useRef, useState } from 'react'
 
 import { getTaxonomyErrorMessage, taxonomyApi } from '@/api/taxonomyApi'
-import type {
-  Category,
-  TransferCategoryRequest,
-  TransferCategoryResponse
-} from '@/types/taxonomy'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
+import type { TransferCategoryRequest } from '@/modules/taxonomy/dto/TransferCategoryRequest'
+import type { TransferCategoryResponse } from '@/modules/taxonomy/dto/TransferCategoryResponse'
 
 export default function useTransferCategory(
-  category: Category,
+  category: CategoryResponse,
   onTransferred: (result: TransferCategoryResponse) => void
 ) {
   const [form, setForm] = useState<TransferCategoryRequest>({
