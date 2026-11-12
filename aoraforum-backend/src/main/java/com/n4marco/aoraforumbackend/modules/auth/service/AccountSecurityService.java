@@ -22,7 +22,9 @@ public class AccountSecurityService {
         return AccountSessionsResponse.from(sessions.findUsableByUserId(principal.userId(), Instant.now()).stream()
                 .map(session -> AccountSessionsResponse.Session.from(session.getTokenFamilyId(),
                         session.getDevice().getLabel(), session.getLastUsedAt(),
-                        session.getTokenFamilyId().equals(current.getTokenFamilyId())))
+                        session.getTokenFamilyId().equals(current.getTokenFamilyId()),
+                        session.getIdleExpiresAt().isBefore(session.getAbsoluteExpiresAt())
+                                ? session.getIdleExpiresAt() : session.getAbsoluteExpiresAt()))
                 .toList());
     }
 

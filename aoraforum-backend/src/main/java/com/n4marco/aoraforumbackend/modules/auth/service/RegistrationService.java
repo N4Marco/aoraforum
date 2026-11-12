@@ -77,7 +77,7 @@ public class RegistrationService {
 
         return OtpChallengeResponse.from(
                 issuedOtp.transactionToken(),
-                Duration.ofMillis(applicationProperties.auth().otpExpirationMs()).toSeconds(),
+                issuedOtp.expiresAt(),
                 "Mã xác minh đã được gửi đến email của bạn."
         );
     }
@@ -130,7 +130,7 @@ public class RegistrationService {
         );
         return OtpChallengeResponse.from(
                 issuedOtp.transactionToken(),
-                Duration.ofMillis(applicationProperties.auth().otpExpirationMs()).toSeconds(),
+                issuedOtp.expiresAt(),
                 "Mã xác minh mới đã được gửi đến email của bạn."
         );
     }

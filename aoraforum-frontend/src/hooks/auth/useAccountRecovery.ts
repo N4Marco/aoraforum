@@ -6,10 +6,17 @@ import { accountApi } from '@/api/accountApi'
 import { getAuthErrorMessage } from '@/api/authApi'
 import { authTokenVault } from '@/api/authTokenVault'
 import { useAuthStore } from '@/store/authStore'
+import useCountdown from '@/hooks/useCountdown'
 
 export default function useAccountRecovery() {
-  const { mode } = useLocalSearchParams<{
+  const {
+    mode,
+    restoreUntil,
+    email: recoveryEmail
+  } = useLocalSearchParams<{
     mode?: string
+    restoreUntil?: string
+    email?: string
   }>()
   const router = useRouter()
   const status = useAuthStore((state) => state.status)
@@ -18,13 +25,20 @@ export default function useAccountRecovery() {
   const deletionBlocked =
     deletion &&
     !!roles?.some((role) => role === 'ADMIN' || role === 'MODERATOR')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(recoveryEmail ?? '')
   const [token, setToken] = useState<string | null>(null)
+  const [otpExpiresAt, setOtpExpiresAt] = useState<string | null>(null)
+  const otpDeadline = useCountdown(token ? otpExpiresAt : null)
+  const recoveryDeadline =
+    email.trim().toLowerCase() === recoveryEmail?.trim().toLowerCase()
+      ? restoreUntil
+      : null
+  const restoration = useCountdown(recoveryDeadline)
   const [otp, setOtp] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const send = async () => {
-    if (deletionBlocked) {
+    if (deletionBlocked || (!deletion && restoration.expired)) {
       return
     }
     if (!deletion && !email.trim()) {
@@ -38,6 +52,7 @@ export default function useAccountRecovery() {
         ? await accountApi.requestDeletion()
         : await accountApi.requestRestore(email.trim())
       setToken(response.transactionToken)
+      setOtpExpiresAt(response.expiresAt)
       setOtp('')
       Alert.alert('Kiểm tra email', response.message)
     } catch (failure) {
@@ -47,7 +62,11 @@ export default function useAccountRecovery() {
     }
   }
   const complete = async () => {
-    if (deletionBlocked) {
+    if (deletionBlocked || (!deletion && restoration.expired)) {
+      return
+    }
+    if (otpDeadline.expired) {
+      setError('Mã xác minh đã hết hạn. Vui lòng yêu cầu mã mới.')
       return
     }
     if (!token || !/^\d{6}$/.test(otp)) {
@@ -58,16 +77,22 @@ export default function useAccountRecovery() {
     setError(null)
     try {
       if (deletion) {
-        await accountApi.confirmDeletion({
+        const result = await accountApi.confirmDeletion({
           transactionToken: token,
           otp
         })
         await useAuthStore.getState().clearLocalSession()
         Alert.alert(
           'Đã ghi nhận yêu cầu',
-          'Bạn có 30 ngày để khôi phục trước khi tài khoản được xóa.'
+          `Có thể khôi phục đến ${new Date(result.restoreUntil).toLocaleString('vi-VN')}.`
         )
-        router.replace('/sign-in')
+        setToken(null)
+        setOtp('')
+        setEmail(result.email)
+        router.replace({
+          pathname: '/account-recovery',
+          params: { email: result.email, restoreUntil: result.restoreUntil }
+        })
       } else {
         const installationId = await authTokenVault.getInstallationId()
         const data = await accountApi.restoreAccount({
@@ -93,6 +118,10 @@ export default function useAccountRecovery() {
     email,
     setEmail,
     token,
+    otpExpiresAt,
+    otpExpired: otpDeadline.expired,
+    recoveryDeadline,
+    recoveryExpired: restoration.expired,
     setToken,
     otp,
     setOtp,

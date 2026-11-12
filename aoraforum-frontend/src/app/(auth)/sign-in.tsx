@@ -18,6 +18,7 @@ export default function SignInScreen() {
     setIsPasswordVisible,
     errors,
     pendingLink,
+    linkExpired,
     linkPassword,
     setLinkPassword,
     isSubmitting,
@@ -74,8 +75,9 @@ export default function SignInScreen() {
             {pendingLink ? (
               <OAuthLinkForm
                 email={pendingLink.email}
+                expiresAt={pendingLink.expiresAt}
                 password={linkPassword}
-                disabled={isSubmitting}
+                disabled={isSubmitting || linkExpired}
                 onPasswordChange={setLinkPassword}
                 onSubmit={() => void handleOAuthLink()}
               />

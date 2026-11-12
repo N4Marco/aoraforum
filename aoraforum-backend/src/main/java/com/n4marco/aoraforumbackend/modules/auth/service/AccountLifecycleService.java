@@ -10,6 +10,7 @@ import com.n4marco.aoraforumbackend.integration.mail.service.OtpMailService;
 import com.n4marco.aoraforumbackend.core.service.otp.OtpChallengeService;
 import com.n4marco.aoraforumbackend.core.service.otp.OtpRateLimiter;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AuthSessionResponse;
+import com.n4marco.aoraforumbackend.modules.auth.dto.AccountDeletionResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OtpChallengeResponse;
 import com.n4marco.aoraforumbackend.modules.auth.entity.AuthChallenge;
 import com.n4marco.aoraforumbackend.modules.auth.entity.User;
@@ -67,7 +68,7 @@ public class AccountLifecycleService {
     }
 
     @Transactional(noRollbackFor = AuthException.class)
-    public void delete(UUID userId, String transactionToken, String otp) {
+    public AccountDeletionResponse delete(UUID userId, String transactionToken, String otp) {
         assertCanDelete(userId);
         AuthChallenge challenge = verify(transactionToken, otp, DELETE);
         if (!challenge.getUser().getId().equals(userId)) throw invalid();
@@ -80,6 +81,7 @@ public class AccountLifecycleService {
                 .withZone(ZoneId.of("Asia/Ho_Chi_Minh")).format(now.plus(Duration.ofDays(30)));
         sender.send(new EmailMessage(List.of(user.getEmail()), "Yêu cầu xóa tài khoản Aora Forum",
                 "Tài khoản sẽ được vô danh hóa sau " + deadline + ". Bạn có thể khôi phục bằng email trong vòng 30 ngày.", null));
+        return new AccountDeletionResponse(user.getEmail(), now.plus(Duration.ofDays(30)));
     }
 
     @Transactional
@@ -107,7 +109,7 @@ public class AccountLifecycleService {
         var issued = challenges.create(user, email, action, null, AuthChallengePurpose.REAUTHENTICATE, Instant.now());
         Duration ttl = Duration.ofMillis(properties.auth().otpExpirationMs());
         if (user != null) mail.sendOtp(email, issued.otp(), purpose, ttl.toMinutes());
-        return OtpChallengeResponse.from(issued.transactionToken(), ttl.toSeconds(), "Nếu tài khoản phù hợp, mã xác minh đã được gửi tới email.");
+        return OtpChallengeResponse.from(issued.transactionToken(), issued.expiresAt(), "Nếu tài khoản phù hợp, mã xác minh đã được gửi tới email.");
     }
 
     private AuthChallenge verify(String token, String otp, String action) {

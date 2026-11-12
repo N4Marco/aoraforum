@@ -3,6 +3,7 @@ package com.n4marco.aoraforumbackend.modules.auth.controller;
 import com.n4marco.aoraforumbackend.core.security.AuthPrincipal;
 import com.n4marco.aoraforumbackend.core.utils.IpResolver;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AccountSessionsResponse;
+import com.n4marco.aoraforumbackend.modules.auth.dto.AccountDeletionResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AuthSessionResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OtpChallengeResponse;
 import com.n4marco.aoraforumbackend.modules.auth.service.AccountLifecycleService;
@@ -53,8 +54,8 @@ public class AccountController {
 
     @Operation(summary = "Xác nhận yêu cầu xóa tài khoản")
     @PostMapping("/delete/complete")
-    public void delete(@AuthenticationPrincipal AuthPrincipal principal, @Valid @RequestBody Confirm request) {
-        service.delete(principal.userId(), request.transactionToken(), request.otp());
+    public AccountDeletionResponse delete(@AuthenticationPrincipal AuthPrincipal principal, @Valid @RequestBody Confirm request) {
+        return service.delete(principal.userId(), request.transactionToken(), request.otp());
     }
 
     @Operation(summary = "Gửi mã khôi phục tài khoản đang chờ xóa")

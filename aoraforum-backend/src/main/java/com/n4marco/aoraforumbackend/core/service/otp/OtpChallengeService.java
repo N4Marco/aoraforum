@@ -54,7 +54,7 @@ public class OtpChallengeService {
                 now
         );
         authChallengeRepository.save(challenge);
-        return new IssuedOtp(transactionToken, otp);
+        return new IssuedOtp(transactionToken, otp, challenge.getExpiresAt());
     }
 
     public AuthChallenge verify(String transactionToken, String otp, AuthChallengePurpose purpose, Instant now) {
@@ -108,5 +108,5 @@ public class OtpChallengeService {
         );
     }
 
-    public record IssuedOtp(String transactionToken, String otp) {}
+    public record IssuedOtp(String transactionToken, String otp, Instant expiresAt) {}
 }

@@ -7,6 +7,7 @@ import { authenticateWithPasskey } from '@/api/passkeyFlow'
 import { EMAIL_PATTERN } from '@/constants/auth'
 import { useAuthStore } from '@/store/authStore'
 import type { OAuthProvider } from '@/types/auth'
+import useCountdown from '@/hooks/useCountdown'
 
 interface FormErrors {
   email?: string
@@ -48,7 +49,9 @@ export default function useSignIn() {
     provider: OAuthProvider
     ticket: string
     email: string
+    expiresAt: string | null
   } | null>(null)
+  const linkDeadline = useCountdown(pendingLink?.expiresAt)
   const [linkPassword, setLinkPassword] = useState('')
   const isSubmitting = status === 'signing-in' || externalSubmitting !== null
   const displayedError = formError ?? storeError
@@ -107,7 +110,8 @@ export default function useSignIn() {
         setPendingLink({
           provider,
           ticket: response.linkTicket,
-          email: response.email
+          email: response.email,
+          expiresAt: response.linkExpiresAt
         })
         return
       }
@@ -124,6 +128,12 @@ export default function useSignIn() {
     }
   }
   const handleOAuthLink = async () => {
+    if (linkDeadline.expired) {
+      setFormError(
+        'Yêu cầu liên kết đã hết hạn. Vui lòng đăng nhập lại bằng Google.'
+      )
+      return
+    }
     if (!pendingLink || !linkPassword || isSubmitting) {
       return
     }
@@ -176,6 +186,7 @@ export default function useSignIn() {
     setIsPasswordVisible,
     errors,
     pendingLink,
+    linkExpired: linkDeadline.expired,
     linkPassword,
     setLinkPassword,
     isSubmitting,
