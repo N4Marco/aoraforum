@@ -95,8 +95,8 @@ public class PostService {
                 access.assertPosting(actor, post.getCategoryId());
             }
 
-            if (Set.of("DELETED", "LOCKED").contains(post.getStatus())) {
-                throw new AuthException(HttpStatus.CONFLICT, "ERR_POST_STATE", "Bài đã bị xóa hoặc khóa.");
+            if (post.getStatus().equals("DELETED")) {
+                throw new AuthException(HttpStatus.CONFLICT, "ERR_POST_STATE", "Bài đã bị xóa.");
             }
         }
 
@@ -122,7 +122,6 @@ public class PostService {
             revision.submit();
             post.submit();
             reviews.save(ContentReview.pending(revision.getId()));
-            emit(post, "POST_SUBMITTED");
         }
 
         post.touch();
@@ -152,7 +151,7 @@ public class PostService {
         }
         if (!Objects.equals(post.getPendingRevisionId(), revision.getId())
                 || !revision.getStatus().equals("REVIEWING")
-                || Set.of("DELETED", "LOCKED").contains(post.getStatus())) {
+                || post.getStatus().equals("DELETED")) {
             throw new AuthException(HttpStatus.CONFLICT, "ERR_POST_STATE", "Revision không còn trong hàng chờ.");
         }
 
@@ -234,27 +233,6 @@ public class PostService {
                 revokeFeatured(post, null);
                 post.delete(actor);
             }
-            case "LOCK" -> {
-                if (!post.getStatus().equals("PUBLISHED")) {
-                    throw conflict();
-                }
-
-                String source = "AUTHOR";
-                if (!owner) {
-                    source = access.isAdmin(actor) ? "ADMIN" : "MODERATOR";
-                }
-
-                revokeFeatured(post, null);
-                post.lock(actor, source);
-            }
-            case "UNLOCK" -> {
-                if (!post.getStatus().equals("LOCKED")
-                        || (!reviewer && !"AUTHOR".equals(post.getLockSource()))) {
-                    throw conflict();
-                }
-
-                post.unlock();
-            }
             default -> throw new IllegalArgumentException("Hành động không hợp lệ.");
         }
 
@@ -262,12 +240,6 @@ public class PostService {
         posts.flush();
         operations.save(PostOperation.create(request.requestId(), actor, id, action, hash));
         audit(actor, "post:" + action.toLowerCase(), post, before);
-        emit(post, switch (action) {
-            case "LOCK" -> "POST_LOCKED";
-            case "UNLOCK" -> "POST_UNLOCKED";
-            case "RESTORE" -> "POST_RESTORED";
-            default -> "POST_DELETED";
-        });
         return query.get(id, actor);
     }
 

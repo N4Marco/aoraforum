@@ -20,9 +20,6 @@ public class ContentItem {
     @Id
     private UUID id;
 
-    @Column(name = "content_type", nullable = false)
-    private String contentType;
-
     @Column(name = "author_id")
     private UUID authorId;
 
@@ -39,7 +36,6 @@ public class ContentItem {
         ContentItem item = new ContentItem();
         item.id = id;
         item.authorId = authorId;
-        item.contentType = "POST";
         item.moderationStatus = "CLEAN";
         item.createdAt = Instant.now();
         return item;

@@ -3,7 +3,6 @@ package com.n4marco.aoraforumbackend.modules.taxonomy.dto;
 import com.n4marco.aoraforumbackend.modules.taxonomy.entity.TagEntity;
 import com.n4marco.aoraforumbackend.modules.taxonomy.enums.TaxonomyStatus;
 
-import java.time.Instant;
 import java.util.UUID;
 
 public record TagResponse(
@@ -12,7 +11,6 @@ public record TagResponse(
         String slug,
         TaxonomyStatus status,
         UUID groupId,
-        Instant createdAt,
         boolean interactive
 ) {
     
@@ -23,7 +21,6 @@ public record TagResponse(
                 tag.getSlug(),
                 tag.getStatus(),
                 tag.getGroup().getId(),
-                tag.getCreatedAt(),
                 tag.isInteractive()
         );
     }

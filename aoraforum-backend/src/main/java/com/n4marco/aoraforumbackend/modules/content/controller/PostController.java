@@ -140,26 +140,6 @@ public class PostController {
         return service.review(id, actor.userId(), request);
     }
 
-    @PostMapping("/{id}/lock")
-    @PreAuthorize("isAuthenticated()")
-    public PostResponse lock(
-            @PathVariable UUID id,
-            @Valid @RequestBody PostMutationRequest request,
-            @AuthenticationPrincipal AuthPrincipal actor
-    ) {
-        return service.mutate(id, actor.userId(), request, "LOCK");
-    }
-
-    @PostMapping("/{id}/unlock")
-    @PreAuthorize("isAuthenticated()")
-    public PostResponse unlock(
-            @PathVariable UUID id,
-            @Valid @RequestBody PostMutationRequest request,
-            @AuthenticationPrincipal AuthPrincipal actor
-    ) {
-        return service.mutate(id, actor.userId(), request, "UNLOCK");
-    }
-
     @PostMapping("/{id}/delete")
     @PreAuthorize("isAuthenticated()")
     public PostResponse delete(

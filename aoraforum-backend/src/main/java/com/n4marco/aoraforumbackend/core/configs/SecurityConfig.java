@@ -81,7 +81,6 @@ public class SecurityConfig {
                                 "/api/v1/auth/passkeys/authenticate/start",
                                 "/api/v1/auth/passkeys/authenticate/complete"
                         ).permitAll()
-                        .requestMatchers("/api/v1/views/**").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/posts/mine",
                                 "/api/v1/posts/review-queue",
@@ -90,22 +89,14 @@ public class SecurityConfig {
                         // Endpoint GET công khai
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/categories",
+                                "/api/v1/announcements/**",
                                 "/api/v1/tags",
                                 "/api/v1/tag-groups",
                                 "/api/v1/posts",
                                 "/api/v1/posts/*",
                                 "/api/v1/posts/*/revisions",
                                 "/api/v1/posts/*/revisions/*",
-                                "/api/v1/characters/**",
-                                "/api/v1/weapons/**",
-                                "/api/v1/echoes/**",
-                                "/api/v1/sonatas/**",
-                                "/api/v1/items/**",
-                                "/api/v1/codes/**",
-                                "/api/v1/search/**",
-                                "/api/v1/banners/**",
-                                "/api/v1/game-versions/**",
-                                "/api/v1/profiles/public/*"
+                                "/api/v1/profiles/public/**"
                         ).permitAll()
                         // Quyền quản trị lấy lại từ role assignment hiện hành.
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

@@ -8,11 +8,9 @@ import java.util.UUID;
 
 public record PostSummaryResponse(
         UUID id,
-        long version,
         String status,
         String title,
         String excerpt,
-        UUID categoryId,
         String categoryName,
         boolean spoiler,
         PostAuthorResponse author,
@@ -20,7 +18,7 @@ public record PostSummaryResponse(
         Instant publishedAt,
         Instant updatedAt,
         String revisionStatus,
-        PostMediaResponse thumbnail,
+        PostThumbnailResponse thumbnail,
         int mediaCount,
         PostBody preview,
         boolean hasMoreContent,
