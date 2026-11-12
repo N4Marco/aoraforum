@@ -2,11 +2,16 @@ import { useCallback, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 
 import { postApi, postError } from '@/api/postApi'
-import type { PostListMode, PostSummary } from '@/types/post'
+import type { PostListMode, PostSummary, PostSort } from '@/types/post'
 
 export default function usePostList(
   mode: PostListMode,
-  categoryId?: string | null
+  categoryId?: string | null,
+  search = '',
+  tagIds?: string[],
+  sort: PostSort = 'latest',
+  from?: string | null,
+  publishedOnly = false
 ) {
   const [items, setItems] = useState<PostSummary[]>([])
   const [featured, setFeatured] = useState<PostSummary[]>([])
@@ -30,8 +35,22 @@ export default function usePostList(
 
       try {
         const [page, pins] = await Promise.all([
-          postApi.list(mode, nextCursor, categoryId),
-          mode === 'public' && nextCursor === null
+          postApi.list(
+            mode,
+            nextCursor,
+            categoryId,
+            search,
+            tagIds,
+            sort,
+            from,
+            publishedOnly
+          ),
+          mode === 'public' &&
+          !search &&
+          !tagIds?.length &&
+          !from &&
+          sort === 'latest' &&
+          nextCursor === null
             ? postApi.featured(categoryId ?? undefined)
             : Promise.resolve(null)
         ])
@@ -49,8 +68,8 @@ export default function usePostList(
           return Array.from(unique.values())
         })
         setCursor(page.nextCursor)
-        if (pins) {
-          setFeatured(pins)
+        if (nextCursor === null) {
+          setFeatured(pins ?? [])
         }
 
         setLoaded(true)
@@ -65,7 +84,7 @@ export default function usePostList(
         }
       }
     },
-    [mode, categoryId]
+    [mode, categoryId, search, tagIds, sort, from, publishedOnly]
   )
 
   useFocusEffect(

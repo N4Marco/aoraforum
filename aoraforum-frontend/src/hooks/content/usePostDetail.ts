@@ -9,9 +9,14 @@ import type { PostAction, PostDetail, PostRevision } from '@/types/post'
 import { postId } from '@/utils/post'
 
 const mutationCopy = {
+  restore: {
+    title: 'Khôi phục bài viết',
+    message: 'Đưa bài viết về trạng thái trước khi xóa.'
+  },
   lock: {
     title: 'Khóa tương tác',
-    message: 'Bài vẫn đọc được, các tương tác mới sẽ bị khóa.'
+    message:
+      'Bài vẫn đọc được, các tương tác mới sẽ bị khóa và trạng thái nổi bật sẽ được gỡ.'
   },
   unlock: {
     title: 'Mở khóa',
@@ -23,7 +28,11 @@ const mutationCopy = {
   }
 }
 
-export default function usePostDetail(id: string) {
+export default function usePostDetail(
+  id: string,
+  preferPending = false,
+  onUpdated?: () => void
+) {
   const router = useRouter()
   const [post, setPost] = useState<PostDetail | null>(null)
   const [loading, setLoading] = useState(true)
@@ -33,7 +42,12 @@ export default function usePostDetail(id: string) {
   const [selectedRevision, setSelectedRevision] = useState<PostRevision | null>(
     null
   )
-  const [showPending, setShowPending] = useState(false)
+  const [showPending, setShowPending] = useState(preferPending)
+  const [comparisonBase, setComparisonBase] = useState<PostRevision | null>(
+    null
+  )
+  const [selecting, setSelecting] = useState(false)
+  const comparisonRequest = useRef(0)
   const version = useRef(0)
   const requests = useRef(new Map<string, string>())
   const { requestConfirmation, confirmationProps } = useConfirmation()
@@ -48,6 +62,10 @@ export default function usePostDetail(id: string) {
       if (request === version.current) {
         setPost(value)
         setHistory(null)
+        setSelectedRevision(null)
+        setComparisonBase(null)
+        comparisonRequest.current++
+        setSelecting(false)
       }
     } catch (failure) {
       if (request === version.current) {
@@ -109,6 +127,7 @@ export default function usePostDetail(id: string) {
             post.version
           )
           setPost(result)
+          onUpdated?.()
           Toast.show({ type: 'success', text1: 'Đã cập nhật bài viết' })
         } catch (failure) {
           await failed(failure)
@@ -130,7 +149,7 @@ export default function usePostDetail(id: string) {
     requestConfirmation({
       title: approve ? 'Phê duyệt nội dung?' : 'Từ chối nội dung?',
       message: approve
-        ? 'Revision này sẽ trở thành nội dung công khai của bài viết.'
+        ? 'Nội dung này sẽ được công khai sau khi phê duyệt.'
         : 'Tác giả sẽ thấy lý do từ chối và có thể sửa gửi lại.',
       confirmLabel: approve ? 'Phê duyệt' : 'Từ chối',
       destructive: !approve,
@@ -171,6 +190,29 @@ export default function usePostDetail(id: string) {
     }
   }
 
+  const selectRevision = async (item: PostRevision) => {
+    const request = ++comparisonRequest.current
+    setSelecting(true)
+    try {
+      const base = item.baseRevisionId
+        ? await postApi.revision(id, item.baseRevisionId)
+        : null
+      if (request !== comparisonRequest.current) {
+        return
+      }
+      setComparisonBase(base)
+      setSelectedRevision(item)
+    } catch (failure) {
+      if (request === comparisonRequest.current) {
+        setError(postError(failure))
+      }
+    } finally {
+      if (request === comparisonRequest.current) {
+        setSelecting(false)
+      }
+    }
+  }
+
   const feature = (route: 'home' | 'category') => {
     if (!post) {
       return
@@ -195,6 +237,53 @@ export default function usePostDetail(id: string) {
               !active
             )
           )
+          onUpdated?.()
+        } catch (failure) {
+          await failed(failure)
+        }
+      }
+    })
+  }
+
+  const hold = (reason: string) => {
+    if (!post || !reason.trim()) {
+      setError('Nhập lý do bảo toàn dữ liệu.')
+      return
+    }
+    requestConfirmation({
+      title: 'Bảo toàn dữ liệu bài viết?',
+      message:
+        'Dữ liệu sẽ được giữ kể cả khi bài đã xóa quá 30 ngày, cho đến khi được giải phóng.',
+      confirmLabel: 'Bảo toàn',
+      onConfirm: async () => {
+        try {
+          setPost(
+            await postApi.hold(
+              post,
+              requestId(`hold|${post.version}|${reason.trim()}`),
+              reason.trim()
+            )
+          )
+        } catch (failure) {
+          await failed(failure)
+        }
+      }
+    })
+  }
+
+  const releaseHold = (id: string) => {
+    if (!post) {
+      return
+    }
+    requestConfirmation({
+      title: 'Giải phóng dữ liệu đang bảo toàn?',
+      message:
+        'Bài đã xóa quá 30 ngày có thể bị xóa vĩnh viễn sau khi giải phóng.',
+      confirmLabel: 'Giải phóng',
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          setPost(await postApi.releaseHold(post.id, id))
         } catch (failure) {
           await failed(failure)
         }
@@ -211,6 +300,9 @@ export default function usePostDetail(id: string) {
     setReason,
     history,
     selectedRevision,
+    comparisonBase,
+    selecting,
+    selectRevision,
     setSelectedRevision,
     showPending,
     setShowPending,
@@ -219,6 +311,8 @@ export default function usePostDetail(id: string) {
     review,
     feature,
     loadHistory,
+    hold,
+    releaseHold,
     confirmationProps
   }
 }

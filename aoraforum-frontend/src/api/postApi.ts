@@ -10,6 +10,7 @@ import type {
   PostPage,
   PostRevision,
   PostSummary,
+  PostSort,
   PostUploadResponse,
   PostWriteRequest
 } from '@/types/post'
@@ -27,17 +28,62 @@ export const postApi = {
     return (await apiClient.get<PostDetail>(`/posts/${id}`)).data
   },
 
-  async history(id: string): Promise<PostRevision[]> {
-    return (await apiClient.get<PostRevision[]>(`/posts/${id}/revisions`)).data
+  async hold(
+    post: PostDetail,
+    id: string,
+    reason: string
+  ): Promise<PostDetail> {
+    return (
+      await apiClient.post<PostDetail>(`/posts/${post.id}/holds`, {
+        id,
+        baseVersion: post.version,
+        reason
+      })
+    ).data
+  },
+
+  async releaseHold(post: string, hold: string): Promise<PostDetail> {
+    return (
+      await apiClient.post<PostDetail>(`/posts/${post}/holds/${hold}/release`)
+    ).data
+  },
+
+  async revision(id: string, revision: string): Promise<PostRevision> {
+    return (
+      await apiClient.get<PostRevision>(`/posts/${id}/revisions/${revision}`)
+    ).data
+  },
+
+  async history(id: string, approvedOnly = false): Promise<PostRevision[]> {
+    return (
+      await apiClient.get<PostRevision[]>(`/posts/${id}/revisions`, {
+        params: { approvedOnly }
+      })
+    ).data
   },
 
   async list(
     mode: PostListMode,
     cursor: string | null,
-    categoryId?: string | null
+    categoryId?: string | null,
+    query?: string,
+    tagIds?: string[],
+    sort: PostSort = 'latest',
+    from?: string | null,
+    publishedOnly = false
   ): Promise<PostPage> {
     const params =
-      mode === 'review' ? { page: cursor ?? 0 } : { cursor, categoryId }
+      mode === 'review'
+        ? { page: cursor ?? 0 }
+        : {
+            cursor,
+            categoryId,
+            query,
+            sort,
+            from,
+            publishedOnly: mode === 'mine' ? publishedOnly : undefined,
+            tagIds: tagIds?.length ? tagIds.join(',') : undefined
+          }
     return (await apiClient.get<PostPage>(listPaths[mode], { params })).data
   },
 

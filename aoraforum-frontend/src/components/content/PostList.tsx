@@ -1,102 +1,113 @@
-import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  Text,
-  View
-} from 'react-native'
+import type { ReactElement, ReactNode } from 'react'
+import { useState } from 'react'
+import { FlatList, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import Toast from 'react-native-toast-message'
 
-import { postError } from '@/api/postApi'
-import { taxonomyApi } from '@/api/taxonomyApi'
-import CategoryChoice from '@/components/taxonomy/CategoryChoice'
+import HomePost from '@/components/home/HomePost'
 import usePostList from '@/hooks/content/usePostList'
-import type { Category } from '@/types/taxonomy'
-import type { PostListMode } from '@/types/post'
+import type { PostListMode, PostSort } from '@/types/post'
 import PostButton from './PostButton'
-import PostCard from './PostCard'
+import PostReviewCard from './PostReviewCard'
+import PostManagementRow from './PostManagementRow'
+import PostListSkeleton from './PostListSkeleton'
 
 export default function PostList({
   mode,
   title,
   header,
+  empty,
+  search,
+  categoryId,
+  tagIds,
+  sort,
+  from,
+  publishedOnly = false,
+  presentation = 'feed',
+  embedded = false,
+  onRefreshHeader,
+  refreshDisabled = false,
   back = false
 }: {
   mode: PostListMode
-  title: string
+  title?: string
   header?: ReactNode
+  empty?: ReactElement
+  search?: string
+  categoryId?: string | null
+  tagIds?: string[]
+  sort?: PostSort
+  from?: string | null
+  publishedOnly?: boolean
+  presentation?: 'feed' | 'management'
+  embedded?: boolean
+  onRefreshHeader?: () => Promise<void>
+  refreshDisabled?: boolean
   back?: boolean
 }) {
   const router = useRouter()
-  const [categoryId, setCategoryId] = useState<string | null>(null)
-  const [categories, setCategories] = useState<Category[]>([])
-  const list = usePostList(mode, categoryId)
+  const list = usePostList(
+    mode,
+    categoryId,
+    search,
+    tagIds,
+    sort,
+    from,
+    publishedOnly
+  )
+  const [refreshing, setRefreshing] = useState(false)
+  const [viewportHeight, setViewportHeight] = useState<number>()
 
-  useEffect(() => {
-    let active = true
-    if (mode === 'public') {
-      void taxonomyApi
-        .categories()
-        .then((items) => {
-          if (active) {
-            setCategories(items)
-          }
-        })
-        .catch((failure) => {
-          if (active) {
-            Toast.show({
-              type: 'error',
-              text1: 'Chưa tải được danh sách chuyên mục',
-              text2: postError(failure)
-            })
-          }
-        })
+  const refresh = async () => {
+    setRefreshing(true)
+    try {
+      await Promise.all([list.reload(), onRefreshHeader?.()])
+    } finally {
+      setRefreshing(false)
     }
-
-    return () => {
-      active = false
-    }
-  }, [mode])
+  }
 
   const featuredIds = new Set(list.featured.map((post) => post.id))
 
+  const Container = embedded ? View : SafeAreaView
+
   return (
-    <SafeAreaView className='flex-1 bg-primary'>
-      <View
-        className='w-full flex-row items-center gap-2 px-5 py-4'
-        style={{ maxWidth: 1200, alignSelf: 'center' }}
-      >
-        {back ? (
-          <Pressable
-            accessibilityRole='button'
-            accessibilityLabel='Quay lại'
-            onPress={() => router.back()}
-            className='h-10 w-10 items-center justify-center'
-          >
-            <Ionicons name='arrow-back' size={24} color='white' />
-          </Pressable>
-        ) : null}
-        <Text
-          accessibilityRole='header'
-          className='font-pbold text-2xl text-white'
+    <Container className='flex-1 bg-primary'>
+      {title ? (
+        <View
+          className='w-full flex-row items-center gap-2 px-5 py-4'
+          style={{ maxWidth: 1200, alignSelf: 'center' }}
         >
-          {title}
-        </Text>
-      </View>
+          {back ? (
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel='Quay lại'
+              onPress={() => router.back()}
+              className='h-10 w-10 items-center justify-center'
+            >
+              <Ionicons name='arrow-back' size={24} color='white' />
+            </Pressable>
+          ) : null}
+          <Text
+            accessibilityRole='header'
+            className='font-pbold text-2xl text-white'
+          >
+            {title}
+          </Text>
+        </View>
+      ) : null}
       <FlatList
+        onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
         data={list.items.filter((post) => !featuredIds.has(post.id))}
         keyExtractor={(item) => item.id}
-        refreshing={list.loading}
-        onRefresh={() => void list.reload()}
+        refreshing={refreshing}
+        onRefresh={refreshDisabled ? undefined : () => void refresh()}
         onEndReached={list.more}
         onEndReachedThreshold={0.4}
         contentContainerStyle={{
           paddingHorizontal: 20,
+          paddingTop: title ? 0 : 20,
           paddingBottom: 40,
           width: '100%',
           maxWidth: 1200,
@@ -105,16 +116,6 @@ export default function PostList({
         ListHeaderComponent={
           <View>
             {header}
-            {mode === 'public' ? (
-              <CategoryChoice
-                label='Chuyên mục'
-                options={categories}
-                value={categoryId}
-                emptyLabel='Tất cả chuyên mục'
-                disabled={list.loading}
-                onChange={setCategoryId}
-              />
-            ) : null}
             {list.error ? (
               <View className='mb-4 gap-3'>
                 <Text accessibilityRole='alert' className='text-red-300'>
@@ -126,27 +127,45 @@ export default function PostList({
                 />
               </View>
             ) : null}
+            {list.loading && !list.loaded ? <PostListSkeleton /> : null}
             {list.featured.map((post) => (
-              <PostCard key={post.id} post={post} featured />
+              <HomePost
+                key={post.id}
+                post={post}
+                featured
+                maxHeight={viewportHeight}
+                onUpdated={() => void list.reload()}
+              />
             ))}
           </View>
         }
         ListEmptyComponent={
-          !list.loading && list.loaded && !list.featured.length ? (
-            <Text className='py-12 text-center text-gray-100'>
-              Chưa có bài viết.
-            </Text>
-          ) : null
+          !list.loading && !list.error && list.loaded && !list.featured.length
+            ? (empty ?? (
+                <Text className='py-12 text-center text-gray-100'>
+                  Chưa có bài viết.
+                </Text>
+              ))
+            : null
         }
         ListFooterComponent={
-          list.loading ? (
-            <ActivityIndicator className='my-5' color='#FF9C01' />
-          ) : null
+          list.loading && list.loaded ? <PostListSkeleton /> : null
         }
-        renderItem={({ item }) => (
-          <PostCard post={item} status={mode !== 'public'} />
-        )}
+        renderItem={({ item }) =>
+          mode === 'review' ? (
+            <PostReviewCard post={item} />
+          ) : presentation === 'management' ? (
+            <PostManagementRow post={item} />
+          ) : (
+            <HomePost
+              post={item}
+              mine={mode === 'mine'}
+              maxHeight={mode === 'public' ? viewportHeight : undefined}
+              onUpdated={() => void list.reload()}
+            />
+          )
+        }
       />
-    </SafeAreaView>
+    </Container>
   )
 }
