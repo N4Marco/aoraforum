@@ -7,13 +7,13 @@ import {
   accountStatuses,
   accountStatusColors
 } from '@/constants/administration'
-import type { AdminAccount } from '@/types/administration'
+import type { AccountResponse } from '@/modules/administration/dto/AccountResponse'
 
 export default function AdminAccountCard({
   account,
   onPress
 }: {
-  account: AdminAccount
+  account: AccountResponse
   onPress?: () => void
 }) {
   const role = account.roles.includes('ADMIN')

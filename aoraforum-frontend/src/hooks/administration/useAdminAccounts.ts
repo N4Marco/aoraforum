@@ -2,18 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { administrationApi } from '@/api/administrationApi'
 import { postError } from '@/api/postApi'
-import type {
-  AccountStatus,
-  AdminAccount,
-  AssignableRole
-} from '@/types/administration'
+import type { AccountStatus, AssignableRole } from '@/types/administration'
+import type { AccountResponse } from '@/modules/administration/dto/AccountResponse'
 
 export default function useAdminAccounts() {
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [role, setRole] = useState<AssignableRole | ''>('')
   const [status, setStatus] = useState<AccountStatus | ''>('')
-  const [items, setItems] = useState<AdminAccount[]>([])
+  const [items, setItems] = useState<AccountResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')

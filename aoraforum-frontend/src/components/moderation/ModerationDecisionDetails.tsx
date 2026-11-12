@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native'
-import type { ModerationAction } from '@/types/moderation'
+import type { ModerationActionResponse } from '@/modules/moderation/dto/ModerationActionResponse'
 import { moderationActions } from '@/constants/moderation'
 import SeverityBadge from './SeverityBadge'
 import ModerationDeadlines from './ModerationDeadlines'
@@ -7,7 +7,7 @@ import ModerationDeadlines from './ModerationDeadlines'
 export default function ModerationDecisionDetails({
   action
 }: {
-  action: ModerationAction
+  action: ModerationActionResponse
 }) {
   return (
     <View className='gap-3 rounded-xl border border-black-200 bg-black-100 p-4'>

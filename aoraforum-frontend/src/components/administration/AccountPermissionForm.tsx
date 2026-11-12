@@ -9,13 +9,10 @@ import ConfirmationModal from '@/components/ConfirmationModal'
 import PostButton from '@/components/content/PostButton'
 import ModerationChoices from '@/components/moderation/ModerationChoices'
 import useConfirmation from '@/hooks/useConfirmation'
-import type {
-  AccountRoleRequest,
-  AdminAccount,
-  AssignableRole,
-  RoleScope
-} from '@/types/administration'
-import type { Category } from '@/types/taxonomy'
+import type { AccountRoleRequest } from '@/modules/administration/dto/AccountRoleRequest'
+import type { AccountResponse } from '@/modules/administration/dto/AccountResponse'
+import type { AssignableRole, RoleScope } from '@/types/administration'
+import type { CategoryResponse } from '@/modules/taxonomy/dto/CategoryResponse'
 import RoleScopePicker from './RoleScopePicker'
 
 export default function AccountPermissionForm({
@@ -25,10 +22,10 @@ export default function AccountPermissionForm({
   onSaved,
   onReload
 }: {
-  account: AdminAccount
-  categories: Category[]
+  account: AccountResponse
+  categories: CategoryResponse[]
   disabled: boolean
-  onSaved: (value: AdminAccount) => void
+  onSaved: (value: AccountResponse) => void
   onReload: () => Promise<void>
 }) {
   const currentRole: AssignableRole = account.roles.includes('MODERATOR')
