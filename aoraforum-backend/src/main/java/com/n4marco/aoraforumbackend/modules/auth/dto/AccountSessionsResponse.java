@@ -9,9 +9,9 @@ public record AccountSessionsResponse(List<Session> sessions) {
         return new AccountSessionsResponse(sessions);
     }
 
-    public record Session(UUID id, String deviceName, Instant lastUsedAt, boolean current) {
-        public static Session from(UUID id, String deviceName, Instant lastUsedAt, boolean current) {
-            return new Session(id, deviceName, lastUsedAt, current);
+    public record Session(UUID id, String deviceName, Instant lastUsedAt, boolean current, Instant expiresAt) {
+        public static Session from(UUID id, String deviceName, Instant lastUsedAt, boolean current, Instant expiresAt) {
+            return new Session(id, deviceName, lastUsedAt, current, expiresAt);
         }
     }
 }

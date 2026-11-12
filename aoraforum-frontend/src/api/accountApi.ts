@@ -1,5 +1,6 @@
 import type {
   AccountSession,
+  AccountDeletionResponse,
   AccountChallengeRequest,
   RestoreAccountRequest
 } from '@/types/account'
@@ -22,8 +23,15 @@ export const accountApi = {
       await apiClient.post<OtpChallengeResponse>('/auth/account/delete/start')
     ).data
   },
-  async confirmDeletion(request: AccountChallengeRequest): Promise<void> {
-    await apiClient.post('/auth/account/delete/complete', request)
+  async confirmDeletion(
+    request: AccountChallengeRequest
+  ): Promise<AccountDeletionResponse> {
+    return (
+      await apiClient.post<AccountDeletionResponse>(
+        '/auth/account/delete/complete',
+        request
+      )
+    ).data
   },
   async requestRestore(email: string): Promise<OtpChallengeResponse> {
     return (

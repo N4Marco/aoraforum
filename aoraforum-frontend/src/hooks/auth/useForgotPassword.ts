@@ -3,11 +3,14 @@ import { useRouter } from 'expo-router'
 
 import { authApi, getAuthErrorMessage } from '@/api/authApi'
 import { EMAIL_PATTERN } from '@/constants/auth'
+import useCountdown from '@/hooks/useCountdown'
 
 export default function useForgotPassword() {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [transactionToken, setTransactionToken] = useState<string | null>(null)
+  const [otpExpiresAt, setOtpExpiresAt] = useState<string | null>(null)
+  const otpDeadline = useCountdown(otpExpiresAt)
   const [otp, setOtp] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -27,6 +30,8 @@ export default function useForgotPassword() {
         email: normalizedEmail
       })
       setTransactionToken(response.transactionToken)
+      setOtpExpiresAt(response.expiresAt)
+      setOtp('')
     } catch (requestError) {
       setError(getAuthErrorMessage(requestError))
     } finally {
@@ -34,6 +39,10 @@ export default function useForgotPassword() {
     }
   }
   const resetPassword = async () => {
+    if (otpDeadline.expired) {
+      setError('Mã xác minh đã hết hạn. Vui lòng yêu cầu mã mới.')
+      return
+    }
     if (!transactionToken) {
       return
     }
@@ -71,6 +80,8 @@ export default function useForgotPassword() {
     email,
     setEmail,
     transactionToken,
+    otpExpiresAt,
+    otpExpired: otpDeadline.expired,
     otp,
     setOtp,
     newPassword,

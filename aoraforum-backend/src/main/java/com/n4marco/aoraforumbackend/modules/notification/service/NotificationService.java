@@ -34,10 +34,10 @@ public class NotificationService {
             }
         }
         Instant now = Instant.now();
-        List<Notification> found = notifications.page(actor, now, before, beforeId, PageRequest.of(0, 21));
-        List<Notification> page = found.stream().limit(20).toList();
+        List<Notification> found = notifications.page(actor, now, before, beforeId, PageRequest.of(0, 11));
+        List<Notification> page = found.stream().limit(10).toList();
         String next = null;
-        if (found.size() > 20) {
+        if (found.size() > 10) {
             Notification last = page.get(page.size() - 1);
             next = last.getSentAt() + "|" + last.getId();
         }

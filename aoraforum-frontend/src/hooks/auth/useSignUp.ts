@@ -8,6 +8,7 @@ import { registerWithPasskey } from '@/api/passkeyFlow'
 import { EMAIL_PATTERN } from '@/constants/auth'
 import { useAuthStore } from '@/store/authStore'
 import type { OAuthProvider } from '@/types/auth'
+import useCountdown from '@/hooks/useCountdown'
 
 export default function useSignUp() {
   const router = useRouter()
@@ -19,6 +20,8 @@ export default function useSignUp() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [otp, setOtp] = useState('')
   const [transactionToken, setTransactionToken] = useState<string | null>(null)
+  const [otpExpiresAt, setOtpExpiresAt] = useState<string | null>(null)
+  const otpDeadline = useCountdown(otpExpiresAt)
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   useEffect(() => {
@@ -62,6 +65,7 @@ export default function useSignUp() {
         password
       })
       setTransactionToken(response.transactionToken)
+      setOtpExpiresAt(response.expiresAt)
       setPassword('')
       setConfirmPassword('')
     } catch (requestError) {
@@ -71,6 +75,10 @@ export default function useSignUp() {
     }
   }
   const completeEmailRegistration = async () => {
+    if (otpDeadline.expired) {
+      setError('Mã xác minh đã hết hạn. Vui lòng đăng ký lại.')
+      return
+    }
     if (!transactionToken || !/^\d{6}$/.test(otp)) {
       setError('Mã xác minh gồm 6 chữ số.')
       return
@@ -95,6 +103,13 @@ export default function useSignUp() {
     }
   }
   const resendRegistrationOtp = async () => {
+    if (otpDeadline.expired) {
+      setTransactionToken(null)
+      setOtpExpiresAt(null)
+      setOtp('')
+      setError('Mã xác minh đã hết hạn. Nhập lại mật khẩu để đăng ký lại.')
+      return
+    }
     if (!transactionToken) {
       return
     }
@@ -103,6 +118,7 @@ export default function useSignUp() {
     try {
       const response = await authApi.resendRegistrationOtp(transactionToken)
       setTransactionToken(response.transactionToken)
+      setOtpExpiresAt(response.expiresAt)
       setOtp('')
     } catch (requestError) {
       setError(getAuthErrorMessage(requestError))
@@ -165,6 +181,8 @@ export default function useSignUp() {
     otp,
     setOtp,
     transactionToken,
+    otpExpiresAt,
+    otpExpired: otpDeadline.expired,
     error,
     setError,
     isSubmitting,

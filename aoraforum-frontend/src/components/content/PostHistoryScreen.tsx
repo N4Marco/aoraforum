@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 
 import RefreshScrollView from '@/components/RefreshScrollView'
+import RelativeTime from '@/components/RelativeTime'
 import usePostHistory from '@/hooks/content/usePostHistory'
 import PostArticle from './PostArticle'
 import PostButton from './PostButton'
@@ -64,9 +65,9 @@ export default function PostHistoryScreen({ id }: { id: string }) {
                       Bản {revision.number} · Đã duyệt
                     </Text>
                     <Text className='mt-1 text-xs text-gray-100'>
-                      {new Date(
-                        revision.reviewedAt ?? revision.createdAt
-                      ).toLocaleString('vi-VN')}
+                      <RelativeTime
+                        date={revision.reviewedAt ?? revision.createdAt}
+                      />
                     </Text>
                   </View>
                   <Text className='text-xs text-secondary'>

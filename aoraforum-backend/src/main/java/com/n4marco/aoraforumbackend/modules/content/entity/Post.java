@@ -173,4 +173,9 @@ public class Post {
         updatedAt = Instant.now();
     }
 
+    public void markSpoiler(boolean value) {
+        spoiler = value;
+        touch();
+    }
+
 }

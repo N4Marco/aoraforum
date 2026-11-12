@@ -9,6 +9,8 @@ import com.n4marco.aoraforumbackend.modules.content.entity.PostRevision;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRetentionHoldRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRevisionRepository;
+import com.n4marco.aoraforumbackend.modules.moderation.entity.ModerationAction;
+import com.n4marco.aoraforumbackend.modules.moderation.repository.ModerationActionRepository;
 import com.n4marco.aoraforumbackend.modules.notification.entity.Notification;
 import com.n4marco.aoraforumbackend.modules.notification.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class PostPurgeWorker {
     private final AuditLogRepository audits;
     private final NotificationRepository notifications;
     private final OutboxEventRepository events;
+    private final ModerationActionRepository moderationActions;
 
     @Transactional
     public void purge(UUID id) {
@@ -48,6 +51,7 @@ public class PostPurgeWorker {
             revision.purge();
         }
         post.purge();
+        moderationActions.forPost(id).forEach(ModerationAction::clearContent);
         notifications.forPost(id.toString()).forEach(Notification::clearPostContent);
         events.findByAggregateTypeAndAggregateId("POST", id).forEach(OutboxEvent::clearPostContent);
         audits.save(AuditLog.create(null, "post:purge", "POST", id, null,

@@ -1,13 +1,15 @@
 import { Pressable, Text, View } from 'react-native'
+import { useState } from 'react'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 
-import PostList from '@/components/content/PostList'
-import ReviewQueueEmpty from '@/components/moderation/ReviewQueueEmpty'
+import ModerationQueue from '@/components/moderation/ModerationQueue'
+import ModerationChoices from '@/components/moderation/ModerationChoices'
 import { useAuthStore } from '@/store/authStore'
 
 export default function ModerateScreen() {
+  const [section, setSection] = useState('posts')
   const router = useRouter()
   const isAdmin = useAuthStore((state) => !!state.user?.roles.includes('ADMIN'))
 
@@ -48,13 +50,41 @@ export default function ModerateScreen() {
           accessibilityRole='header'
           className='font-psemibold text-xl text-white'
         >
-          Hàng chờ duyệt bài
+          {section === 'posts'
+            ? 'Hàng chờ duyệt bài'
+            : section === 'cases'
+              ? 'Hàng chờ vi phạm'
+              : 'Hàng chờ khiếu nại'}
         </Text>
         <Text className='mt-2 text-sm leading-5 text-gray-100'>
-          Bài viết mới và bản chỉnh sửa đang chờ bạn xét duyệt.
+          {section === 'posts'
+            ? 'Bài viết mới và bản chỉnh sửa đang chờ bạn xét duyệt.'
+            : section === 'cases'
+              ? 'Các báo cáo đang chờ xử lý, được gom theo bài viết.'
+              : 'Xem giải trình và đánh giá lại quyết định xử lý.'}
         </Text>
+        <View className='mt-4'>
+          <ModerationChoices
+            options={{
+              posts: 'Duyệt bài',
+              cases: 'Vi phạm',
+              appeals: 'Khiếu nại'
+            }}
+            value={section}
+            onChange={setSection}
+          />
+        </View>
       </View>
-      <PostList mode='review' embedded empty={<ReviewQueueEmpty />} />
+      <ModerationQueue
+        key={section}
+        kind={
+          section === 'posts'
+            ? 'posts'
+            : section === 'cases'
+              ? 'cases'
+              : 'appeals'
+        }
+      />
     </SafeAreaView>
   )
 }

@@ -97,11 +97,7 @@ export default function ProfileScreen() {
           <Text className='font-psemibold text-primary'>Đăng nhập</Text>
         </Pressable>
       ) : null}
-      {authenticated ? (
-        <Text className='mb-2 mt-7 font-psemibold text-lg text-white'>
-          Bài viết của tôi
-        </Text>
-      ) : null}
+      {authenticated ? <View className='mt-6 h-px bg-black-200' /> : null}
     </>
   )
 

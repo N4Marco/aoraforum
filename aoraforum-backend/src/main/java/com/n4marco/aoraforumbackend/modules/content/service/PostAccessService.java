@@ -7,10 +7,6 @@ import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.auth.repository.RoleAssignmentRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
 import com.n4marco.aoraforumbackend.modules.moderation.repository.AccountRestrictionRepository;
-import com.n4marco.aoraforumbackend.modules.profile.entity.UserReputation;
-import com.n4marco.aoraforumbackend.modules.profile.repository.UserReputationRepository;
-import com.n4marco.aoraforumbackend.modules.reputation.entity.LevelPolicy;
-import com.n4marco.aoraforumbackend.modules.reputation.repository.LevelPolicyRepository;
 import com.n4marco.aoraforumbackend.modules.taxonomy.entity.CategoryEntity;
 import com.n4marco.aoraforumbackend.modules.taxonomy.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
@@ -31,8 +27,6 @@ public class PostAccessService {
     private final UserRepository users;
     private final RoleAssignmentRepository roles;
     private final AccountRestrictionRepository restrictions;
-    private final UserReputationRepository reputations;
-    private final LevelPolicyRepository levels;
     private final CategoryRepository categories;
 
     public void assertPosting(UUID actor, UUID categoryId) {
@@ -40,15 +34,10 @@ public class PostAccessService {
             throw new AuthException(HttpStatus.FORBIDDEN, "ERR_POST_ACCOUNT", "Tài khoản không thể đăng bài.");
         }
 
-        if (restrictions.preventsPosting(actor, ancestors(categoryId), Instant.now())) {
+        if (!isAdmin(actor) && restrictions.preventsPosting(actor, ancestors(categoryId), Instant.now())) {
             throw new AuthException(HttpStatus.FORBIDDEN, "ERR_POST_MUTED",
                     "Tài khoản đang bị hạn chế đăng bài trong chuyên mục này.");
         }
-    }
-
-    public LevelPolicy level(UUID actor) {
-        String code = reputations.findById(actor).map(UserReputation::getLevelCode).orElse("LV1");
-        return levels.findById(code).orElseThrow();
     }
 
     public boolean isAdmin(UUID actor) {

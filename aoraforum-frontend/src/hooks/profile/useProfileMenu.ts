@@ -62,6 +62,12 @@ export default function useProfileMenu({
           action: () => router.push('/security')
         },
         {
+          label: 'Báo cáo và khiếu nại',
+          description: 'Lịch sử xử lý và giải trình của bạn',
+          icon: 'flag-outline' as const,
+          action: () => router.push('/moderation-history')
+        },
+        {
           label: 'Đăng xuất',
           description: 'Kết thúc phiên trên thiết bị này',
           icon: 'log-out-outline' as const,

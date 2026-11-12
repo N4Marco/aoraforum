@@ -73,7 +73,7 @@ public class PasswordService {
 
         return OtpChallengeResponse.from(
                 issuedOtp.transactionToken(),
-                Duration.ofMillis(applicationProperties.auth().otpExpirationMs()).toSeconds(),
+                issuedOtp.expiresAt(),
                 "Nếu email phù hợp với một tài khoản, mã xác minh đã được gửi."
         );
     }

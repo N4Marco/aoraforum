@@ -4,9 +4,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-public record OAuthCompleteResponse(boolean linkRequired, String linkTicket, String email, Session session) {
-    public static OAuthCompleteResponse from(boolean linkRequired, String linkTicket, String email, Session session) {
-        return new OAuthCompleteResponse(linkRequired, linkTicket, email, session);
+public record OAuthCompleteResponse(boolean linkRequired, String linkTicket, String email, Session session, Instant linkExpiresAt) {
+    public static OAuthCompleteResponse from(boolean linkRequired, String linkTicket, String email, Session session, Instant linkExpiresAt) {
+        return new OAuthCompleteResponse(linkRequired, linkTicket, email, session, linkExpiresAt);
     }
 
     public record Session(String accessToken, String refreshToken, String tokenType,

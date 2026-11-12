@@ -3,6 +3,8 @@ export interface NotificationItem {
   type: string
   payload: {
     postId?: string
+    actionId?: string
+    appealId?: string
     title?: string
     approved?: boolean
     reason?: string

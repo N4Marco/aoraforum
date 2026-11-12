@@ -27,8 +27,6 @@ import com.n4marco.aoraforumbackend.modules.content.repository.PostOperationRepo
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRetentionHoldRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRevisionRepository;
-import com.n4marco.aoraforumbackend.modules.reputation.entity.LevelPolicy;
-import com.n4marco.aoraforumbackend.modules.reputation.service.FeaturedReputationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -63,12 +61,10 @@ public class PostService {
     private final PostQueryService query;
     private final PostValidationService validation;
     private final PostMediaService media;
-    private final PostQuotaService quota;
     private final PostAccessService access;
     private final ObjectMapper mapper;
     private final FeaturedPostRepository featured;
     private final SystemConfigRepository configs;
-    private final FeaturedReputationService reputation;
     private final PostRetentionHoldRepository holds;
 
     @Transactional
@@ -123,20 +119,10 @@ public class PostService {
         post.edit(revision.getId(), request.categoryId(), request.spoiler());
 
         if (submit) {
-            LevelPolicy level = access.level(actor);
-            if (post.getFirstSubmittedAt() == null) {
-                quota.reserve(actor, level.getPostLimit());
-            }
-
-            revision.submit(level.getLevel(), level.getQueuePriority());
+            revision.submit();
             post.submit();
-            if (post.getPublishedRevisionId() == null && level.isDirectPublish()) {
-                publish(post, revision);
-                emit(post, "POST_PUBLISHED");
-            } else {
-                reviews.save(ContentReview.pending(revision.getId()));
-                emit(post, "POST_SUBMITTED");
-            }
+            reviews.save(ContentReview.pending(revision.getId()));
+            emit(post, "POST_SUBMITTED");
         }
 
         post.touch();
@@ -159,6 +145,11 @@ public class PostService {
 
         PostRevision revision = revisions.findById(request.revisionId()).orElseThrow();
         access.assertReviewer(actor, revision.getCategoryId());
+        if (!access.isAdmin(actor) && (Objects.equals(actor, post.getContent().getAuthorId())
+                || Objects.equals(actor, revision.getEditorId()))) {
+            throw new AuthException(HttpStatus.FORBIDDEN, "ERR_POST_REVIEW_CONFLICT",
+                    "QTV không được duyệt bài viết hoặc bản chỉnh sửa của mình.");
+        }
         if (!Objects.equals(post.getPendingRevisionId(), revision.getId())
                 || !revision.getStatus().equals("REVIEWING")
                 || Set.of("DELETED", "LOCKED").contains(post.getStatus())) {
@@ -240,7 +231,7 @@ public class PostService {
                     }
                 }
 
-                revokeFeatured(post, null, "featured-delete:" + request.requestId());
+                revokeFeatured(post, null);
                 post.delete(actor);
             }
             case "LOCK" -> {
@@ -253,7 +244,7 @@ public class PostService {
                     source = access.isAdmin(actor) ? "ADMIN" : "MODERATOR";
                 }
 
-                revokeFeatured(post, null, "featured-lock:" + request.requestId());
+                revokeFeatured(post, null);
                 post.lock(actor, source);
             }
             case "UNLOCK" -> {
@@ -321,18 +312,14 @@ public class PostService {
                         .orElseThrow();
                 position = oldest.getPosition();
                 Post previous = query.require(oldest.getPostId());
-                revokeFeatured(previous, route, "featured-replace:" + request.requestId());
+                revokeFeatured(previous, route);
                 featured.flush();
                 audit(actor, "post:unfeature-replaced", previous, snapshot(previous));
             }
 
-            boolean first = featured.findByPostIdAndRevokedAtIsNull(id).isEmpty();
             featured.saveAndFlush(FeaturedPost.create(id, actor, route, position));
-            if (first) {
-                reputation.change(post.getContent().getAuthorId(), id, true, "featured:" + request.requestId());
-            }
         } else if (!request.featured() && already) {
-            revokeFeatured(post, route, "featured:" + request.requestId());
+            revokeFeatured(post, route);
         }
 
         post.touch();
@@ -381,7 +368,7 @@ public class PostService {
 
     private void publish(Post post, PostRevision revision) {
         if (!post.getCategoryId().equals(revision.getCategoryId())) {
-            revokeFeatured(post, "category:" + post.getCategoryId(), "featured-move:" + revision.getId());
+            revokeFeatured(post, "category:" + post.getCategoryId());
         }
 
         revision.approve();
@@ -389,22 +376,10 @@ public class PostService {
         post.replaceTags(validation.tags(revision.getCategoryId(), revision.getTagIds()));
     }
 
-    private void revokeFeatured(Post post, String route, String key) {
-        List<FeaturedPost> existing = featured.findByPostIdAndRevokedAtIsNull(post.getId());
-        boolean changed = false;
-        boolean remaining = false;
-        for (FeaturedPost item : existing) {
-            if (route == null || item.getRouteKey().equals(route)) {
-                item.revoke();
-                changed = true;
-            } else {
-                remaining = true;
-            }
-        }
-
-        if (changed && !remaining) {
-            reputation.change(post.getContent().getAuthorId(), post.getId(), false, key);
-        }
+    private void revokeFeatured(Post post, String route) {
+        featured.findByPostIdAndRevokedAtIsNull(post.getId()).stream()
+                .filter(item -> route == null || item.getRouteKey().equals(route))
+                .forEach(FeaturedPost::revoke);
     }
 
     private void assertOwner(Post post, UUID actor) {

@@ -26,7 +26,6 @@ export default function EditProfileScreen() {
     change,
     save,
     back,
-    usernameLocked,
     confirmationProps
   } = useEditProfile()
   return (
@@ -72,7 +71,6 @@ export default function EditProfileScreen() {
               profile={profile}
               form={form}
               saving={saving}
-              usernameLocked={usernameLocked}
               onChange={change}
             />
           ) : null}

@@ -8,7 +8,6 @@ interface ProfileFormProps {
   profile: Profile
   form: ProfileUpdate
   saving: boolean
-  usernameLocked: boolean
   onChange: (patch: Partial<ProfileUpdate>) => void
 }
 
@@ -16,7 +15,6 @@ export default function ProfileForm({
   profile,
   form,
   saving,
-  usernameLocked,
   onChange
 }: ProfileFormProps) {
   return (
@@ -35,6 +33,16 @@ export default function ProfileForm({
           className='rounded-2xl border border-black-200 bg-black-100 p-4 text-gray-100 opacity-50'
         />
       </View>
+      <View className='mb-5'>
+        <Text className='mb-2 font-pmedium text-sm text-white'>Tham gia</Text>
+        <TextInput
+          accessibilityLabel='Ngày tham gia'
+          accessibilityState={{ disabled: true }}
+          value={new Date(profile.registeredAt).toLocaleDateString('vi-VN')}
+          editable={false}
+          className='rounded-2xl border border-black-200 bg-black-100 p-4 text-gray-100 opacity-50'
+        />
+      </View>
       {[
         {
           key: 'displayName' as const,
@@ -46,7 +54,7 @@ export default function ProfileForm({
           key: 'username' as const,
           label: 'Tên người dùng',
           max: 50,
-          locked: usernameLocked
+          locked: false
         },
         {
           key: 'bio' as const,
@@ -84,11 +92,6 @@ export default function ProfileForm({
             autoCapitalize={field.key === 'username' ? 'none' : 'sentences'}
             className={`rounded-2xl border border-black-200 bg-black-100 p-4 text-white ${field.locked ? 'opacity-50' : ''}`}
           />
-          {field.key === 'username' ? (
-            <Text className='mt-2 text-xs leading-5 text-gray-100'>
-              Tên người dùng chỉ đổi một lần trong 30 ngày.
-            </Text>
-          ) : null}
         </View>
       ))}
       <Text className='mb-2 font-pmedium text-sm text-white'>Ngày sinh</Text>

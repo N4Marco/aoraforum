@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import AuthMethodOptions from '@/components/auth/AuthMethodOptions'
 import RefreshScrollView from '@/components/RefreshScrollView'
 import useSignUp from '@/hooks/auth/useSignUp'
+import DeadlineText from '@/components/DeadlineText'
 
 export default function SignUpScreen() {
   const {
@@ -25,6 +26,8 @@ export default function SignUpScreen() {
     otp,
     setOtp,
     transactionToken,
+    otpExpiresAt,
+    otpExpired,
     error,
     setError,
     isSubmitting,
@@ -56,6 +59,13 @@ export default function SignUpScreen() {
             </Text>
 
             <View className='mt-7 gap-4'>
+              {transactionToken ? (
+                <DeadlineText
+                  expiresAt={otpExpiresAt}
+                  label='Mã xác minh'
+                  expiredLabel='Mã xác minh đã hết hạn. Vui lòng đăng ký lại.'
+                />
+              ) : null}
               {transactionToken ? (
                 <TextInput
                   value={otp}
@@ -142,13 +152,13 @@ export default function SignUpScreen() {
 
               <Pressable
                 accessibilityRole='button'
-                disabled={isSubmitting}
+                disabled={isSubmitting || (!!transactionToken && otpExpired)}
                 onPress={() =>
                   void (transactionToken
                     ? completeEmailRegistration()
                     : startEmailRegistration())
                 }
-                className='h-14 items-center justify-center rounded-2xl bg-secondary'
+                className={`h-14 items-center justify-center rounded-2xl bg-secondary ${transactionToken && otpExpired ? 'opacity-40' : ''}`}
               >
                 {isSubmitting ? (
                   <ActivityIndicator color='#161622' />
@@ -169,7 +179,7 @@ export default function SignUpScreen() {
                   className='items-center py-2'
                 >
                   <Text className='font-pmedium text-sm text-secondary'>
-                    Gửi lại mã xác minh
+                    {otpExpired ? 'Đăng ký lại' : 'Gửi lại mã xác minh'}
                   </Text>
                 </Pressable>
               ) : null}

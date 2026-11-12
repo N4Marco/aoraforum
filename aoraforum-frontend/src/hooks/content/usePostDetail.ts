@@ -14,13 +14,13 @@ const mutationCopy = {
     message: 'Đưa bài viết về trạng thái trước khi xóa.'
   },
   lock: {
-    title: 'Khóa tương tác',
+    title: 'Khóa bài viết',
     message:
-      'Bài vẫn đọc được, các tương tác mới sẽ bị khóa và trạng thái nổi bật sẽ được gỡ.'
+      'Bài vẫn đọc được nhưng không thể chỉnh sửa và sẽ được gỡ khỏi danh sách nổi bật.'
   },
   unlock: {
     title: 'Mở khóa',
-    message: 'Cho phép tương tác trở lại với bài viết.'
+    message: 'Cho phép chỉnh sửa bài viết trở lại.'
   },
   delete: {
     title: 'Xóa bài',

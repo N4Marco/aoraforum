@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import RefreshScrollView from '@/components/RefreshScrollView'
 import useForgotPassword from '@/hooks/auth/useForgotPassword'
+import DeadlineText from '@/components/DeadlineText'
 
 export default function ForgotPasswordScreen() {
   const {
@@ -17,6 +18,8 @@ export default function ForgotPasswordScreen() {
     email,
     setEmail,
     transactionToken,
+    otpExpiresAt,
+    otpExpired,
     otp,
     setOtp,
     newPassword,
@@ -63,6 +66,13 @@ export default function ForgotPasswordScreen() {
               </Pressable>
             ) : (
               <View className='mt-7 gap-4'>
+                {transactionToken ? (
+                  <DeadlineText
+                    expiresAt={otpExpiresAt}
+                    label='Mã xác minh'
+                    expiredLabel='Mã xác minh đã hết hạn. Vui lòng yêu cầu mã mới.'
+                  />
+                ) : null}
                 {!transactionToken ? (
                   <TextInput
                     value={email}
@@ -135,11 +145,11 @@ export default function ForgotPasswordScreen() {
 
                 <Pressable
                   accessibilityRole='button'
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || (!!transactionToken && otpExpired)}
                   onPress={() =>
                     void (transactionToken ? resetPassword() : sendOtp())
                   }
-                  className='h-14 items-center justify-center rounded-2xl bg-secondary'
+                  className={`h-14 items-center justify-center rounded-2xl bg-secondary ${transactionToken && otpExpired ? 'opacity-40' : ''}`}
                 >
                   {isSubmitting ? (
                     <ActivityIndicator color='#161622' />

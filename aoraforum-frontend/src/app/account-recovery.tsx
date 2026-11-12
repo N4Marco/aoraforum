@@ -5,6 +5,7 @@ import { Redirect } from 'expo-router'
 
 import RefreshScrollView from '@/components/RefreshScrollView'
 import useAccountRecovery from '@/hooks/auth/useAccountRecovery'
+import DeadlineText from '@/components/DeadlineText'
 
 export default function AccountRecoveryScreen() {
   const {
@@ -14,6 +15,10 @@ export default function AccountRecoveryScreen() {
     email,
     setEmail,
     token,
+    otpExpiresAt,
+    otpExpired,
+    recoveryDeadline,
+    recoveryExpired,
     setToken,
     otp,
     setOtp,
@@ -52,6 +57,11 @@ export default function AccountRecoveryScreen() {
             ? 'Bạn sẽ được đăng xuất trên mọi thiết bị. Sau 30 ngày, thông tin cá nhân sẽ được vô danh hóa và ảnh đại diện bị xóa. Bài viết công khai được giữ dưới tên tài khoản đã xóa. Trong thời gian ân hạn, bạn có thể khôi phục bằng email.'
             : 'Nhập email của tài khoản đang trong thời gian chờ xóa. Chúng tôi sẽ gửi mã xác minh để khôi phục trong vòng 30 ngày.'}
         </Text>
+        <DeadlineText
+          expiresAt={recoveryDeadline}
+          label='Thời hạn khôi phục tài khoản'
+          expiredLabel='Đã hết hạn khôi phục tài khoản'
+        />
         {!deletion ? (
           <TextInput
             accessibilityLabel='Email tài khoản'
@@ -69,7 +79,12 @@ export default function AccountRecoveryScreen() {
           />
         ) : null}
         {token ? (
-          <View>
+          <View className='gap-4'>
+            <DeadlineText
+              expiresAt={otpExpiresAt}
+              label='Mã xác minh'
+              expiredLabel='Mã xác minh đã hết hạn. Vui lòng yêu cầu mã mới.'
+            />
             <TextInput
               accessibilityLabel='Mã xác minh'
               value={otp}
@@ -84,9 +99,9 @@ export default function AccountRecoveryScreen() {
             />
             <Pressable
               accessibilityRole='button'
-              disabled={busy}
+              disabled={busy || otpExpired || recoveryExpired}
               onPress={() => void complete()}
-              className='items-center rounded-2xl bg-secondary p-4'
+              className={`items-center rounded-2xl bg-secondary p-4 ${otpExpired || recoveryExpired ? 'opacity-40' : ''}`}
             >
               <Text className='font-psemibold text-primary'>
                 {busy
@@ -100,7 +115,7 @@ export default function AccountRecoveryScreen() {
         ) : null}
         <Pressable
           accessibilityRole='button'
-          disabled={busy}
+          disabled={busy || recoveryExpired}
           onPress={() => void send()}
           className='mt-5 items-center rounded-2xl border border-secondary p-4'
         >

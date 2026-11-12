@@ -36,6 +36,7 @@ export interface RegistrationCompleteRequest {
 export interface OtpChallengeResponse {
   transactionToken: string
   expiresInSeconds: number
+  expiresAt: string
   message: string
 }
 
@@ -79,6 +80,7 @@ export interface OAuthLinkRequest {
 export interface OAuthCompleteResponse {
   linkRequired: boolean
   linkTicket: string | null
+  linkExpiresAt: string | null
   email: string | null
   session: AuthSessionResponse | null
 }

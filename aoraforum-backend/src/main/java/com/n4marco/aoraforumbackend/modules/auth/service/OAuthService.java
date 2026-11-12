@@ -128,7 +128,8 @@ public class OAuthService {
         Optional<User> existingUser = userRepository.findByEmailIgnoreCase(email);
         if (existingUser.isPresent()) {
             String linkTicket = issueLinkTicket(provider, subject, email, displayName);
-            return OAuthCompleteResponse.from(true, linkTicket, email, null);
+            return OAuthCompleteResponse.from(true, linkTicket, email, null,
+                    Instant.now().plusMillis(applicationProperties.oauth().linkTicketExpirationMs()));
         }
 
         Instant now = Instant.now();
@@ -241,7 +242,7 @@ public class OAuthService {
                 session.accessToken(), session.refreshToken(), session.tokenType(),
                 session.accessTokenExpiresInSeconds(), session.refreshTokenExpiresAt(), session.installationId(),
                 OAuthCompleteResponse.User.from(session.user().id(), session.user().email(),
-                        session.user().username(), session.user().roles())));
+                        session.user().username(), session.user().roles())), null);
     }
 
     private OAuthProfile authorize(

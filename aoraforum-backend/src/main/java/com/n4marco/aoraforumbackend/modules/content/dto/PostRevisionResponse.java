@@ -18,7 +18,6 @@ public record PostRevisionResponse(
         List<UUID> tagIds,
         boolean spoiler,
         String changeSummary,
-        String submittedLevel,
         Instant submittedAt,
         Instant reviewedAt,
         String reviewReason,
