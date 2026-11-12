@@ -12,7 +12,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.UuidGenerator;
 
-import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -24,8 +23,6 @@ public class UserDevice {
         label = null;
         installationId = "deleted-" + id;
     }
-
-    private static final String ANDROID_PLATFORM = "ANDROID";
 
     @Id
     @UuidGenerator
@@ -39,35 +36,22 @@ public class UserDevice {
     @Column(name = "installation_id", nullable = false, length = 255)
     private String installationId;
 
-    @Column(nullable = false, length = 20)
-    private String platform;
-
     @Column(length = 100)
     private String label;
 
-    @Column(name = "last_seen_at", nullable = false)
-    private Instant lastSeenAt;
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
-
-    private UserDevice(User user, String installationId, String label, Instant now) {
+    private UserDevice(User user, String installationId, String label) {
         this.user = user;
         this.installationId = installationId;
-        this.platform = ANDROID_PLATFORM;
         this.label = label;
-        this.lastSeenAt = now;
-        this.createdAt = now;
     }
 
-    public static UserDevice create(User user, String installationId, String label, Instant now) {
-        return new UserDevice(user, installationId, label, now);
+    public static UserDevice create(User user, String installationId, String label) {
+        return new UserDevice(user, installationId, label);
     }
 
-    public void markSeen(String deviceName, Instant now) {
+    public void updateLabel(String deviceName) {
         if (deviceName != null) {
             this.label = deviceName;
         }
-        this.lastSeenAt = now;
     }
 }

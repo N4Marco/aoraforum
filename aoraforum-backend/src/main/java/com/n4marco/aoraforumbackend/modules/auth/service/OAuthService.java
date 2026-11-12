@@ -238,11 +238,7 @@ public class OAuthService {
     }
 
     private OAuthCompleteResponse authenticated(AuthSessionResponse session) {
-        return OAuthCompleteResponse.from(false, null, null, OAuthCompleteResponse.Session.from(
-                session.accessToken(), session.refreshToken(), session.tokenType(),
-                session.accessTokenExpiresInSeconds(), session.refreshTokenExpiresAt(), session.installationId(),
-                OAuthCompleteResponse.User.from(session.user().id(), session.user().email(),
-                        session.user().username(), session.user().roles())), null);
+        return OAuthCompleteResponse.from(false, null, null, session, null);
     }
 
     private OAuthProfile authorize(

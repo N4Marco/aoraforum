@@ -23,12 +23,4 @@ public class Role {
     @Column(nullable = false, unique = true, length = 50)
     private String code;
 
-    @Column(nullable = false, length = 100)
-    private String name;
-
-    @Column(length = 500)
-    private String description;
-
-    @Column(name = "system_role", nullable = false)
-    private boolean systemRole;
 }
