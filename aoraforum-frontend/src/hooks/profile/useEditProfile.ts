@@ -27,7 +27,6 @@ export default function useEditProfile() {
         }
       : null)
   const dirty = draft !== null
-  const [openedAt] = useState(() => Date.now())
   const change = (patch: Partial<ProfileUpdate>) => {
     setMessage(null)
     setForm(
@@ -92,9 +91,6 @@ export default function useEditProfile() {
       onConfirm: () => router.back()
     })
   }
-  const usernameLocked =
-    !!profile?.usernameChangedAt &&
-    new Date(profile.usernameChangedAt).valueOf() + 30 * 86400000 > openedAt
   return {
     profile,
     loading,
@@ -106,7 +102,6 @@ export default function useEditProfile() {
     change,
     save,
     back,
-    usernameLocked,
     confirmationProps
   }
 }

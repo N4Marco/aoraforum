@@ -1,7 +1,9 @@
 import { ActivityIndicator, Text, View } from 'react-native'
 
 import Avatar from '@/components/Avatar'
-import { genderLabels } from '@/constants/profile'
+import { genders } from '@/constants/profile'
+import { Ionicons } from '@expo/vector-icons'
+import RelativeTime from '@/components/RelativeTime'
 import type { Profile } from '@/types/profile'
 
 export default function ProfileCard({
@@ -19,6 +21,8 @@ export default function ProfileCard({
   uploading: boolean
   onAvatarPress: () => void
 }) {
+  const gender =
+    genders.find((item) => item.value === profile?.gender) ?? genders[0]
   return (
     <View className='flex-row items-center gap-4 rounded-3xl border border-black-200 bg-black-100 p-4'>
       <View>
@@ -45,10 +49,7 @@ export default function ProfileCard({
               @{profile?.username ?? username}
             </Text>
             <Text className='text-xs text-gray-100'>
-              Ngày tham gia:{' '}
-              {profile?.registeredAt
-                ? new Date(profile.registeredAt).toLocaleDateString('vi-VN')
-                : '—'}
+              Tham gia: <RelativeTime date={profile?.registeredAt} />
             </Text>
             <Text className='text-xs text-gray-100'>
               Ngày sinh:{' '}
@@ -56,10 +57,10 @@ export default function ProfileCard({
                 ? profile.dateOfBirth.split('-').reverse().join('/')
                 : 'Chưa cập nhật'}
             </Text>
-            <Text className='text-xs text-gray-100'>
-              Giới tính:{' '}
-              {profile?.gender ? genderLabels[profile.gender] : 'Không tiết lộ'}
-            </Text>
+            <View className='flex-row items-center gap-1.5'>
+              <Ionicons name={gender.icon} size={15} color={gender.color} />
+              <Text className='text-xs text-gray-100'>{gender.label}</Text>
+            </View>
           </>
         ) : (
           <Text className='text-sm leading-6 text-gray-100'>
