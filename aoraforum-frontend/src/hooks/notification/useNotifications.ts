@@ -95,7 +95,17 @@ export default function useNotifications() {
       if (!item.readAt) {
         setUnread((current) => Math.max(0, current - 1))
       }
-      if (item.payload.postId) {
+      if (item.payload.appealId) {
+        router.push({
+          pathname: '/moderation-appeal',
+          params: { id: item.payload.appealId }
+        })
+      } else if (item.payload.actionId) {
+        router.push({
+          pathname: '/appeal-compose',
+          params: { id: item.payload.actionId }
+        })
+      } else if (item.payload.postId) {
         router.push({
           pathname: '/post-manage',
           params: { id: item.payload.postId }
@@ -110,7 +120,7 @@ export default function useNotifications() {
     }
   }
   const readAll = async () => {
-    if (busy) {
+    if (busy || fetching.current) {
       return
     }
     const request = ++version.current
