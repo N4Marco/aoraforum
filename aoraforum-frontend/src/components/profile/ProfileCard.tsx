@@ -4,7 +4,7 @@ import Avatar from '@/components/Avatar'
 import { genders } from '@/constants/profile'
 import { Ionicons } from '@expo/vector-icons'
 import RelativeTime from '@/components/RelativeTime'
-import type { Profile } from '@/types/profile'
+import type { ProfileResponse } from '@/modules/profile/dto/ProfileResponse'
 
 export default function ProfileCard({
   profile,
@@ -14,7 +14,10 @@ export default function ProfileCard({
   uploading,
   onAvatarPress
 }: {
-  profile: Profile | null
+  profile:
+    | (Pick<ProfileResponse, 'avatarUrl' | 'username' | 'registeredAt'> &
+        Partial<Pick<ProfileResponse, 'dateOfBirth' | 'gender'>>)
+    | null
   name: string
   username: string
   authenticated: boolean
@@ -51,17 +54,21 @@ export default function ProfileCard({
             <Text className='text-xs text-gray-100'>
               Tham gia: <RelativeTime date={profile?.registeredAt} />
             </Text>
-            <Text className='text-xs text-gray-100'>
-              Ngày sinh:{' '}
-              {profile?.dateOfBirth
-                ? profile.dateOfBirth.split('-').reverse().join('/')
-                : 'Chưa cập nhật'}
-            </Text>
-            <View className='flex-row items-center gap-1.5'>
-              <Text className='text-xs text-gray-100'>Giới tính:</Text>
-              <Ionicons name={gender.icon} size={15} color={gender.color} />
-              <Text className='text-xs text-gray-100'>{gender.label}</Text>
-            </View>
+            {profile && 'dateOfBirth' in profile ? (
+              <>
+                <Text className='text-xs text-gray-100'>
+                  Ngày sinh:{' '}
+                  {profile?.dateOfBirth
+                    ? profile.dateOfBirth.split('-').reverse().join('/')
+                    : 'Chưa cập nhật'}
+                </Text>
+                <View className='flex-row items-center gap-1.5'>
+                  <Text className='text-xs text-gray-100'>Giới tính:</Text>
+                  <Ionicons name={gender.icon} size={15} color={gender.color} />
+                  <Text className='text-xs text-gray-100'>{gender.label}</Text>
+                </View>
+              </>
+            ) : null}
           </>
         ) : (
           <Text className='text-sm leading-6 text-gray-100'>

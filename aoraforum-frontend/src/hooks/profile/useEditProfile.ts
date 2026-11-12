@@ -5,14 +5,14 @@ import { useRouter } from 'expo-router'
 import { getAuthErrorMessage } from '@/api/authApi'
 import { profileApi } from '@/api/profileApi'
 import useProfile, { syncProfileUser } from '@/hooks/profile/useProfile'
-import type { ProfileUpdate } from '@/types/profile'
+import type { UpdateProfileRequest } from '@/modules/profile/dto/UpdateProfileRequest'
 import useConfirmation from '@/hooks/useConfirmation'
 
 export default function useEditProfile() {
   const router = useRouter()
   const { requestConfirmation, confirmationProps } = useConfirmation()
   const { profile, loading, reload, error } = useProfile()
-  const [draft, setForm] = useState<ProfileUpdate | null>(null)
+  const [draft, setForm] = useState<UpdateProfileRequest | null>(null)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const form =
@@ -27,7 +27,7 @@ export default function useEditProfile() {
         }
       : null)
   const dirty = draft !== null
-  const change = (patch: Partial<ProfileUpdate>) => {
+  const change = (patch: Partial<UpdateProfileRequest>) => {
     setMessage(null)
     setForm(
       form

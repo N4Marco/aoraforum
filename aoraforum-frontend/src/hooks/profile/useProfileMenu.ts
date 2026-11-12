@@ -49,6 +49,16 @@ export default function useProfileMenu({
   const authenticated = status === 'authenticated'
   const options = authenticated
     ? [
+        ...(user?.roles.includes('ADMIN')
+          ? [
+              {
+                label: 'Cấu hình hệ thống',
+                description: 'Giới hạn media, bài nổi bật và ngưỡng báo cáo',
+                icon: 'settings-outline' as const,
+                action: () => router.push('/admin-system-settings')
+              }
+            ]
+          : []),
         {
           label: 'Chỉnh sửa hồ sơ',
           description: 'Thông tin cá nhân và tiểu sử',
