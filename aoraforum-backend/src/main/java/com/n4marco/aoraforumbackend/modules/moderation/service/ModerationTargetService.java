@@ -40,9 +40,6 @@ public class ModerationTargetService {
 
     public Target get(UUID id) {
         ContentItem content = contents.findById(id).orElseThrow(() -> missing());
-        if (!content.getContentType().equals("POST")) {
-            throw missing();
-        }
         Post post = posts.findById(id).orElseThrow(() -> missing());
         if (post.getPurgedAt() != null) {
             throw missing();
@@ -53,7 +50,7 @@ public class ModerationTargetService {
     public boolean publicContent(Target target) {
         return target.content().getDeletedAt() == null
                 && target.post().getContent().getDeletedAt() == null
-                && (target.post().getStatus().equals("PUBLISHED") || target.post().getStatus().equals("LOCKED"));
+                && target.post().getStatus().equals("PUBLISHED");
     }
 
     public Map<String, Object> snapshot(Target target) {

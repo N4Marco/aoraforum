@@ -1,5 +1,6 @@
 package com.n4marco.aoraforumbackend.modules.moderation.service;
 
+import com.n4marco.aoraforumbackend.core.repository.SystemConfigRepository;
 import com.n4marco.aoraforumbackend.integration.media.repository.MediaAssetRepository;
 import com.n4marco.aoraforumbackend.integration.media.service.MediaService;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
@@ -62,10 +63,16 @@ public class ModerationQueryService {
     private final MediaService media;
     private final PostRepository posts;
     private final PostRevisionRepository revisions;
+    private final SystemConfigRepository configs;
+
+    public int reportThreshold() {
+        return ((Number) configs.findById("moderation.report_count_threshold").orElseThrow(() ->
+                new IllegalStateException("Thiếu cấu hình hệ thống: moderation.report_count_threshold")).getValue().get("value")).intValue();
+    }
 
     public List<ViolationPolicyResponse> policies() {
         return policies.findByActiveTrue().stream().map(p -> new ViolationPolicyResponse(
-                p.getReason(), p.getSeverity(), p.getDefaultAction())).toList();
+                p.getReason(), p.getSeverity())).toList();
     }
 
     public ModerationCase requireCase(UUID id) {
@@ -97,7 +104,7 @@ public class ModerationQueryService {
     public List<ModerationCaseResponse> queue(UUID actor, int page) {
         checkPage(page);
         Set<UUID> scope = access.reviewCategories(actor);
-        return scope.isEmpty() ? List.of() : cases.queue(scope, PageRequest.of(page, 10)).stream()
+        return scope.isEmpty() ? List.of() : cases.queue(scope, reportThreshold(), PageRequest.of(page, 10)).stream()
                 .map(value -> response(value, actor, false)).toList();
     }
 
@@ -116,7 +123,7 @@ public class ModerationQueryService {
 
     private ModerationCaseResponse response(ModerationCase value, UUID actor, boolean detail) {
         ModerationTargetService.Target target = targets.get(value.getTargetId());
-        return new ModerationCaseResponse(value.getId(), value.getTargetId(), target.post().getId(),
+        return new ModerationCaseResponse(value.getId(), target.post().getId(),
                 String.valueOf(targets.snapshot(target).get("title")),
                 target.content().getAuthorId() == null ? "[Tài khoản đã xóa]" :
                         profiles.findById(target.content().getAuthorId()).map(p -> p.getDisplayName()).orElse("[Tài khoản đã xóa]"),
@@ -124,9 +131,9 @@ public class ModerationQueryService {
                 value.getStatus(), value.getSeverity(), value.getReportCount(),
                 value.getVersion(), value.getClaimedBy(), value.getOpenedAt(),
                 !value.getStatus().equals("RESOLVED")
+                        && (value.getReportCount() >= reportThreshold() || value.getStatus().equals("UNDER_REVIEW"))
                         && (access.isAdmin(actor) || (!conflict(actor, value)
                             && (value.getClaimedBy() == null || value.getClaimedBy().equals(actor)))),
-                targets.snapshot(target),
                 detail ? reports.findByCaseIdOrderBySubmittedAtAsc(value.getId()).stream().map(report -> report(report, actor)).toList() : List.of(),
                 detail ? actions.findByCaseIdOrderByDecidedAtDesc(value.getId()).stream().map(a -> action(a, actor)).toList() : List.of());
     }
@@ -141,7 +148,7 @@ public class ModerationQueryService {
                 decision.getDecidedAt(), decision.getReversedAt() != null);
         String title = decision == null ? "[Bài viết không còn khả dụng]"
                 : String.valueOf(decision.getBeforeState().getOrDefault("title", "[Bài viết không còn khả dụng]"));
-        return new ReportResponse(value.getId(), value.getTargetId(), Set.copyOf(value.getReasons()), value.getDetails(),
+        return new ReportResponse(value.getId(), Set.copyOf(value.getReasons()), value.getDetails(),
                 value.getStatus(), value.getSubmittedAt(), postReference(value.getTargetId(), actor, title), resolution);
     }
 
@@ -165,13 +172,13 @@ public class ModerationQueryService {
                 && !Set.of("RESTORE_PUBLISHED", "COMPENSATE_APPEAL", "UNLOCK_ACCOUNT").contains(value.getType())
                 && value.getDecidedAt().plus(Duration.ofDays(30)).isAfter(Instant.now())
                 && !appeals.existsByActionIdAndStatus(value.getId(), "PENDING");
-        return new ModerationActionResponse(value.getId(), value.getCaseId(), target,
+        return new ModerationActionResponse(value.getId(), value.getCaseId(),
                 postReference(target, actor, String.valueOf(beforeState.getOrDefault("title", "[Bài viết không còn khả dụng]"))),
-                value.getActorId(), actorName(value.getActorId()),
+                actorName(value.getActorId()),
                 origin.getSeverity(), value.getType(), value.getReason(),
                 value.getDecidedAt(), value.getReversedAt(),
                 targets.enrichSnapshot(beforeState, target),
-                targets.enrichSnapshot(value.getAfterState(), target), canAppeal,
+                canAppeal,
                 access.isAdmin(actor) && restrictions.findBySourceActionId(value.getId()).stream()
                         .anyMatch(r -> r.getType().equals("ACCOUNT_BAN") && r.getStatus().equals("ACTIVE")
                                 && (r.getEndsAt() == null || r.getEndsAt().isAfter(Instant.now()))),
@@ -275,7 +282,7 @@ public class ModerationQueryService {
             String title = post.getPublishedRevisionId() == null ? fallbackTitle
                     : revisions.findById(post.getPublishedRevisionId()).map(revision -> revision.getTitle()).orElse(fallbackTitle);
             String route = null;
-            if (post.getContent().getDeletedAt() == null && Set.of("PUBLISHED", "LOCKED").contains(post.getStatus())) {
+            if (post.getContent().getDeletedAt() == null && post.getStatus().equals("PUBLISHED")) {
                 route = "/post";
             } else if (Objects.equals(actor, post.getContent().getAuthorId())) {
                 route = "/post-manage";
