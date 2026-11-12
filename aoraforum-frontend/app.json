@@ -10,6 +10,7 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.n4marco.aoraforum",
+      "googleServicesFile": "./google-services.json",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -29,7 +30,8 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      ["expo-notifications", { "color": "#FF9C01", "defaultChannel": "aora-notifications" }]
     ],
     "experiments": {
       "typedRoutes": true,

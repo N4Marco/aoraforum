@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { Ionicons } from '@expo/vector-icons'
 
+import { useNotificationStore } from '@/store/notificationStore'
 import { useAuthStore } from '../../store/authStore'
 
 const EMPTY_ROLES = []
@@ -25,6 +26,7 @@ const TabIcon = ({ icon, color, name, focused, size }) => {
 }
 
 const TabsLayout = () => {
+  const unread = useNotificationStore((state) => state.unread)
   const status = useAuthStore((state) => state.status)
   const roles = useAuthStore((state) => state.user?.roles ?? EMPTY_ROLES)
   const isAuthLoading = status === 'idle' || status === 'initializing'
@@ -140,6 +142,8 @@ const TabsLayout = () => {
           name='notification'
           options={{
             title: 'Notification',
+            tabBarBadge: unread ? (unread > 99 ? '99+' : unread) : undefined,
+            tabBarBadgeStyle: { backgroundColor: '#FF9C01', color: '#13131a' },
             headerShown: false,
             tabBarIcon: ({ color, focused, size }) => (
               <TabIcon
