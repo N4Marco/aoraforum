@@ -11,10 +11,13 @@ public record NotificationResponse(
         String type,
         Map<String, Object> payload,
         Instant sentAt,
-        Instant readAt
+        Instant readAt,
+        String title,
+        String body
 ) {
     public static NotificationResponse from(Notification value) {
+        var text = NotificationText.from(value);
         return new NotificationResponse(value.getId(), value.getType(), value.getPayload(),
-                value.getSentAt(), value.getReadAt());
+                value.getSentAt(), value.getReadAt(), text.title(), text.body());
     }
 }

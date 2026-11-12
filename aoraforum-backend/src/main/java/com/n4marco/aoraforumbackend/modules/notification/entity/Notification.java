@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -51,6 +52,15 @@ public class Notification {
     @Column(name = "entity_version", nullable = false)
     private long version;
 
+    @Column(name = "push_status", nullable = false)
+    private String pushStatus;
+
+    @Column(name = "push_attempts", nullable = false)
+    private int pushAttempts;
+
+    @Column(name = "push_available_at", nullable = false)
+    private Instant pushAvailableAt;
+
     public static Notification review(UUID recipient, UUID event, Map<String, Object> payload) {
         Notification result = new Notification();
         result.id = UUID.randomUUID();
@@ -60,6 +70,8 @@ public class Notification {
         result.dedupeKey = "post-review:" + event;
         result.sentAt = Instant.now();
         result.expiresAt = result.sentAt.plus(Duration.ofDays(90));
+        result.pushStatus = "PENDING";
+        result.pushAvailableAt = result.sentAt;
         return result;
     }
 
@@ -81,5 +93,25 @@ public class Notification {
         cleaned.put("title", "[Bài viết đã xóa]");
         cleaned.remove("reason");
         payload = cleaned;
+    }
+
+    public boolean pushReady(Instant now) {
+        return expiresAt.isAfter(now) && !pushAvailableAt.isAfter(now)
+                && Set.of("PENDING", "RETRY", "SENDING").contains(pushStatus);
+    }
+
+    public void claimPush() {
+        pushStatus = "SENDING";
+        pushAttempts++;
+        pushAvailableAt = Instant.now().plusSeconds(300);
+    }
+
+    public void completePush(boolean sent) {
+        pushStatus = sent ? "SENT" : "SKIPPED";
+    }
+
+    public void retryPush() {
+        pushStatus = pushAttempts >= 5 ? "FAILED" : "RETRY";
+        pushAvailableAt = Instant.now().plusSeconds(30L * pushAttempts);
     }
 }

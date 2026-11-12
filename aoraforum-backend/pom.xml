@@ -11,7 +11,7 @@
 
     <groupId>com.n4marco</groupId>
     <artifactId>aoraforum-backend</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>aoraforum-backend</name>
     <description>Aora Forum — Mobile Forum Backend API</description>
 
@@ -37,6 +37,11 @@
     </dependencyManagement>
 
     <dependencies>
+        <dependency>
+            <groupId>com.google.firebase</groupId>
+            <artifactId>firebase-admin</artifactId>
+            <version>9.12.0</version>
+        </dependency>
         <!-- ===== WEB ===== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
