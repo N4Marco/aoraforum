@@ -109,7 +109,7 @@ public class AccountAdministrationService {
             }
         }
         assignments.flush();
-        auth.logoutAll(id);
+        auth.revokeSessionsAfterPermissionChange(id);
         AccountResponse after = response(actor, target);
         audits.save(AuditLog.create(actor, "role:change", "USER", id,
                 Map.of("assignments", before.assignments(), "permissionVersion", before.permissionVersion()),

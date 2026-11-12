@@ -12,5 +12,7 @@ public interface FeaturedPostRepository extends JpaRepository<FeaturedPost, UUID
 
     List<FeaturedPost> findByPostIdAndRevokedAtIsNull(UUID postId);
 
+    List<FeaturedPost> findByRevokedAtIsNullAndPositionGreaterThanEqual(int position);
+
     boolean existsByPostIdAndRouteKeyAndRevokedAtIsNull(UUID postId, String routeKey);
 }
