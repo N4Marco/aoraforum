@@ -58,6 +58,7 @@ export default function ProfileCard({
                 : 'Chưa cập nhật'}
             </Text>
             <View className='flex-row items-center gap-1.5'>
+              <Text className='text-xs text-gray-100'>Giới tính:</Text>
               <Ionicons name={gender.icon} size={15} color={gender.color} />
               <Text className='text-xs text-gray-100'>{gender.label}</Text>
             </View>
