@@ -13,13 +13,20 @@ export default function useAccountRecovery() {
   }>()
   const router = useRouter()
   const status = useAuthStore((state) => state.status)
+  const roles = useAuthStore((state) => state.user?.roles)
   const deletion = mode === 'delete' && status === 'authenticated'
+  const deletionBlocked =
+    deletion &&
+    !!roles?.some((role) => role === 'ADMIN' || role === 'MODERATOR')
   const [email, setEmail] = useState('')
   const [token, setToken] = useState<string | null>(null)
   const [otp, setOtp] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const send = async () => {
+    if (deletionBlocked) {
+      return
+    }
     if (!deletion && !email.trim()) {
       setError('Vui lòng nhập email tài khoản.')
       return
@@ -40,6 +47,9 @@ export default function useAccountRecovery() {
     }
   }
   const complete = async () => {
+    if (deletionBlocked) {
+      return
+    }
     if (!token || !/^\d{6}$/.test(otp)) {
       setError('Vui lòng nhập mã xác minh gồm 6 chữ số.')
       return
@@ -79,6 +89,7 @@ export default function useAccountRecovery() {
   return {
     router,
     deletion,
+    deletionBlocked,
     email,
     setEmail,
     token,

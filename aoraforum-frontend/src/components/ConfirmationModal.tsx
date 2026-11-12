@@ -8,6 +8,7 @@ export interface ConfirmationModalProps {
   confirmLabel: string
   cancelLabel: string
   destructive: boolean
+  hideCancel?: boolean
   busy: boolean
   error: string | null
   onConfirm: () => void
@@ -21,6 +22,7 @@ export default function ConfirmationModal({
   confirmLabel,
   cancelLabel,
   destructive,
+  hideCancel = false,
   busy,
   error,
   onConfirm,
@@ -68,16 +70,18 @@ export default function ConfirmationModal({
             </Text>
           ) : null}
           <View className='mt-6 flex-row gap-3'>
-            <Pressable
-              accessibilityRole='button'
-              disabled={busy}
-              onPress={onCancel}
-              className='min-h-12 flex-1 items-center justify-center rounded-xl border border-black-200 px-3'
-            >
-              <Text className='font-pmedium text-sm text-gray-100'>
-                {cancelLabel}
-              </Text>
-            </Pressable>
+            {!hideCancel ? (
+              <Pressable
+                accessibilityRole='button'
+                disabled={busy}
+                onPress={onCancel}
+                className='min-h-12 flex-1 items-center justify-center rounded-xl border border-black-200 px-3'
+              >
+                <Text className='font-pmedium text-sm text-gray-100'>
+                  {cancelLabel}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole='button'
               disabled={busy}

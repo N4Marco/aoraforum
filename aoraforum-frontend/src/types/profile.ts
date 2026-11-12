@@ -1,6 +1,7 @@
 import type { AppRole } from '@/types/auth'
 
 export interface Profile {
+  registeredAt: string
   id: string
   username: string
   displayName: string

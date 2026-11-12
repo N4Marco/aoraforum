@@ -21,6 +21,7 @@ import com.n4marco.aoraforumbackend.modules.auth.repository.AuthIdentityReposito
 import com.n4marco.aoraforumbackend.modules.auth.repository.PasskeyCredentialRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserDeviceRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
+import com.n4marco.aoraforumbackend.modules.auth.repository.RoleAssignmentRepository;
 import com.n4marco.aoraforumbackend.modules.profile.repository.ProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -42,6 +43,7 @@ public class AccountLifecycleService {
     private static final String DELETE = "DELETE_ACCOUNT";
     private static final String RESTORE = "RESTORE_ACCOUNT";
     private final UserRepository users;
+    private final RoleAssignmentRepository roles;
     private final ProfileRepository profiles;
     private final AuthIdentityRepository identities;
     private final PasskeyCredentialRepository passkeys;
@@ -58,6 +60,7 @@ public class AccountLifecycleService {
 
     @Transactional
     public OtpChallengeResponse startDeletion(UUID userId, String ip) {
+        assertCanDelete(userId);
         User user = users.findById(userId).orElseThrow(this::invalid);
         limiter.recordSend(user.getEmail(), ip);
         return issue(user, user.getEmail(), DELETE, OtpMailPurpose.DELETE_ACCOUNT);
@@ -65,6 +68,7 @@ public class AccountLifecycleService {
 
     @Transactional(noRollbackFor = AuthException.class)
     public void delete(UUID userId, String transactionToken, String otp) {
+        assertCanDelete(userId);
         AuthChallenge challenge = verify(transactionToken, otp, DELETE);
         if (!challenge.getUser().getId().equals(userId)) throw invalid();
         User user = users.findForUpdate(userId).orElseThrow(this::invalid);
@@ -126,6 +130,18 @@ public class AccountLifecycleService {
             challengeRepository.deleteIdentifyingChallenges(user.getId(), user.getEmail());
             devices.findByUserId(user.getId()).forEach(device -> device.anonymize());
             user.anonymize(now);
+        }
+    }
+
+    private void assertCanDelete(UUID userId) {
+        boolean staff = roles.findActiveAssignments(userId, Instant.now()).stream()
+                .anyMatch(assignment -> {
+                    String role = assignment.getRole().getCode();
+                    return role.equals("ADMIN") || role.equals("MODERATOR");
+                });
+        if (staff) {
+            throw new AuthException(HttpStatus.FORBIDDEN, "ERR_ACCOUNT_DELETE_FORBIDDEN",
+                    "Admin và quản trị viên không thể tự xóa tài khoản.");
         }
     }
 

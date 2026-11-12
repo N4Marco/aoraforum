@@ -76,6 +76,13 @@ export default function RootLayout() {
     (state) =>
       state.status === 'authenticated' && !!state.user?.roles.includes('ADMIN')
   )
+  const canReview = useAuthStore(
+    (state) =>
+      state.status === 'authenticated' &&
+      !!state.user?.roles.some(
+        (role) => role === 'ADMIN' || role === 'MODERATOR'
+      )
+  )
 
   return (
     <SafeAreaProvider>
@@ -83,6 +90,13 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name='index' />
         <Stack.Screen name='account-recovery' />
+        <Stack.Screen name='post' />
+        <Stack.Screen name='post-history' />
+        <Stack.Protected guard={canReview}>
+          <Stack.Screen name='post-review' />
+          <Stack.Screen name='post-review-detail' />
+          <Stack.Screen name='post-moderate' />
+        </Stack.Protected>
         <Stack.Protected guard={isAdmin}>
           <Stack.Screen name='taxonomy' />
         </Stack.Protected>
@@ -92,6 +106,8 @@ export default function RootLayout() {
         <Stack.Protected guard={isAuthenticated}>
           <Stack.Screen name='security' />
           <Stack.Screen name='edit-profile' />
+          <Stack.Screen name='post-editor' />
+          <Stack.Screen name='post-manage' />
         </Stack.Protected>
         <Stack.Screen name='(tabs)' />
       </Stack>
