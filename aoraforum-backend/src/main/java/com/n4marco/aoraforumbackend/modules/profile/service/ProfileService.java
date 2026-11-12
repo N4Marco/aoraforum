@@ -27,6 +27,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class ProfileService {
+
     private final ProfileRepository profiles;
     private final UserRepository users;
     private final AuthIdentityRepository identities;
@@ -86,7 +87,7 @@ public class ProfileService {
                 own ? profile.getGender() : null, own ? profile.getUsernameChangedAt() : null,
                 roles.getSnapshot(user.getId(), Instant.now()).roles(),
                 own ? identities.findByUserId(user.getId()).stream().map(identity -> identity.getProvider().name()).toList() : List.of(),
-                own ? passkeys.countByUserIdAndRevokedAtIsNull(user.getId()) : 0);
+                own ? passkeys.countByUserIdAndRevokedAtIsNull(user.getId()) : 0, user.getRegisteredAt());
     }
 
     private AuthException notFound() {

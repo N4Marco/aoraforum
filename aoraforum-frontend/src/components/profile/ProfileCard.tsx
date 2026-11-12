@@ -31,7 +31,7 @@ export default function ProfileCard({
         {uploading ? (
           <View
             pointerEvents='none'
-            className='absolute inset-0 items-center justify-center rounded-2xl bg-black/60'
+            className='absolute inset-0 items-center justify-center rounded-full bg-black/60'
           >
             <ActivityIndicator color='#FF9C01' />
           </View>
@@ -43,6 +43,12 @@ export default function ProfileCard({
           <>
             <Text className='text-xs text-gray-100'>
               @{profile?.username ?? username}
+            </Text>
+            <Text className='text-xs text-gray-100'>
+              Ngày tham gia:{' '}
+              {profile?.registeredAt
+                ? new Date(profile.registeredAt).toLocaleDateString('vi-VN')
+                : '—'}
             </Text>
             <Text className='text-xs text-gray-100'>
               Ngày sinh:{' '}

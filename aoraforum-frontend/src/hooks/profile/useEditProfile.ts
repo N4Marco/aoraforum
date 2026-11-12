@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert } from 'react-native'
+import { Keyboard } from 'react-native'
 import { useRouter } from 'expo-router'
 
 import { getAuthErrorMessage } from '@/api/authApi'
@@ -63,8 +63,15 @@ export default function useEditProfile() {
     try {
       syncProfileUser(await profileApi.update(form))
       setForm(null)
-      Alert.alert('Đã lưu hồ sơ', 'Thông tin của bạn đã được cập nhật.')
-      router.back()
+      Keyboard.dismiss()
+      requestConfirmation({
+        title: 'Đã lưu hồ sơ',
+        message: 'Thông tin của bạn đã được cập nhật.',
+        confirmLabel: 'Đóng',
+        hideCancel: true,
+        onConfirm: () => router.back(),
+        onCancel: () => router.back()
+      })
     } catch (failure) {
       setMessage(getAuthErrorMessage(failure))
     } finally {

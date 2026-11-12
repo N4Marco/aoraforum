@@ -21,7 +21,7 @@ export default function Avatar({
   const style = {
     width: size,
     height: size,
-    borderRadius: Math.round(size * 0.2),
+    borderRadius: size / 2,
     borderWidth: 1,
     borderColor: '#FF9C01'
   }
