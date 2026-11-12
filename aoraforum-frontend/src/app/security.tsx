@@ -6,6 +6,7 @@ import {
   View
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { Ionicons } from '@expo/vector-icons'
 
 import AuthMethodOptions from '@/components/auth/AuthMethodOptions'
 import AccountSessions from '@/components/auth/AccountSessions'
@@ -13,8 +14,10 @@ import RefreshScrollView from '@/components/RefreshScrollView'
 import useAccountSecurity from '@/hooks/auth/useAccountSecurity'
 import ConfirmationModal from '@/components/ConfirmationModal'
 import useConfirmation from '@/hooks/useConfirmation'
+import { useAuthStore } from '@/store/authStore'
 
 export default function SecurityScreen() {
+  const user = useAuthStore((state) => state.user)
   const { requestConfirmation, confirmationProps } = useConfirmation()
   const {
     router,
@@ -34,6 +37,9 @@ export default function SecurityScreen() {
     linkOAuth,
     logoutEverywhere
   } = useAccountSecurity()
+  const canDeleteAccount = !(profile?.roles ?? user?.roles ?? []).some(
+    (role) => role === 'ADMIN' || role === 'MODERATOR'
+  )
   return (
     <SafeAreaView className='flex-1 bg-primary'>
       <View className='flex-1'>
@@ -48,20 +54,20 @@ export default function SecurityScreen() {
           }}
           keyboardShouldPersistTaps='handled'
         >
-          <Pressable
-            accessibilityRole='button'
-            disabled={isSubmitting}
-            onPress={() => router.back()}
-            className='mb-6 self-start py-2'
-          >
-            <Text className='font-pmedium text-sm text-secondary'>
-              Quay lại
+          <View className='flex-row items-center gap-3'>
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel='Quay lại'
+              disabled={isSubmitting}
+              onPress={() => router.back()}
+              className='h-12 w-12 items-center justify-center'
+            >
+              <Ionicons name='arrow-back' size={25} color='white' />
+            </Pressable>
+            <Text className='flex-1 font-psemibold text-lg text-white'>
+              Bảo mật tài khoản
             </Text>
-          </Pressable>
-
-          <Text className='font-pbold text-3xl text-white'>
-            Bảo mật tài khoản
-          </Text>
+          </View>
           <Text className='mt-3 font-pregular text-sm leading-6 text-gray-100'>
             Đổi hoặc tạo mật khẩu, thêm passkey và quản lý các phiên đăng nhập.
           </Text>
@@ -153,9 +159,9 @@ export default function SecurityScreen() {
             disabled={isSubmitting}
             onPress={() =>
               requestConfirmation({
-                title: 'Đăng xuất trên mọi thiết bị?',
+                title: 'Đăng xuất?',
                 message: 'Tất cả phiên đăng nhập hiện tại sẽ kết thúc.',
-                confirmLabel: 'Đăng xuất tất cả',
+                confirmLabel: 'Đăng xuất',
                 destructive: true,
                 onConfirm: logoutEverywhere
               })
@@ -163,26 +169,28 @@ export default function SecurityScreen() {
             className='mt-7 h-14 items-center justify-center rounded-2xl border border-red-500/60'
           >
             <Text className='font-psemibold text-sm text-red-300'>
-              Đăng xuất trên mọi thiết bị
+              Đăng xuất
             </Text>
           </Pressable>
-          <Pressable
-            accessibilityRole='button'
-            disabled={isSubmitting}
-            onPress={() =>
-              router.push({
-                pathname: '/account-recovery',
-                params: {
-                  mode: 'delete'
-                }
-              })
-            }
-            className='mt-5 items-center p-4'
-          >
-            <Text className='font-pmedium text-sm text-red-300'>
-              Yêu cầu xóa tài khoản
-            </Text>
-          </Pressable>
+          {canDeleteAccount ? (
+            <Pressable
+              accessibilityRole='button'
+              disabled={isSubmitting}
+              onPress={() =>
+                router.push({
+                  pathname: '/account-recovery',
+                  params: {
+                    mode: 'delete'
+                  }
+                })
+              }
+              className='mt-5 items-center p-4'
+            >
+              <Text className='font-pmedium text-sm text-red-300 underline'>
+                Yêu cầu xóa tài khoản
+              </Text>
+            </Pressable>
+          ) : null}
         </RefreshScrollView>
       </View>
       <ConfirmationModal {...confirmationProps} />

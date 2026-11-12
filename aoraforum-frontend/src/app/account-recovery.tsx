@@ -1,6 +1,7 @@
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
+import { Redirect } from 'expo-router'
 
 import RefreshScrollView from '@/components/RefreshScrollView'
 import useAccountRecovery from '@/hooks/auth/useAccountRecovery'
@@ -9,6 +10,7 @@ export default function AccountRecoveryScreen() {
   const {
     router,
     deletion,
+    deletionBlocked,
     email,
     setEmail,
     token,
@@ -20,6 +22,10 @@ export default function AccountRecoveryScreen() {
     send,
     complete
   } = useAccountRecovery()
+  if (deletionBlocked) {
+    return <Redirect href='/security' />
+  }
+
   return (
     <SafeAreaView className='flex-1 bg-primary'>
       <RefreshScrollView
