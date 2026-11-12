@@ -51,6 +51,9 @@ public class PostRevision {
     @Column(nullable = false, columnDefinition = "jsonb")
     private PostBody body;
 
+    @Column(name = "search_text", columnDefinition = "text", insertable = false, updatable = false)
+    private String searchText;
+
     @Column(name = "category_id", nullable = false)
     private UUID categoryId;
 
@@ -124,6 +127,13 @@ public class PostRevision {
 
     public void supersede() {
         status = "DRAFT";
+    }
+
+    public void purge() {
+        title = "[Bài viết đã xóa]";
+        body = new PostBody(List.of());
+        changeSummary = null;
+        tagIds = List.of();
     }
 
 }

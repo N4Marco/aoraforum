@@ -10,6 +10,7 @@ import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostFeatureRequest;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostMutationRequest;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostResponse;
+import com.n4marco.aoraforumbackend.modules.content.dto.PostRetentionHoldRequest;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostReviewRequest;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostWriteRequest;
 import com.n4marco.aoraforumbackend.modules.content.entity.ContentItem;
@@ -17,12 +18,14 @@ import com.n4marco.aoraforumbackend.modules.content.entity.ContentReview;
 import com.n4marco.aoraforumbackend.modules.content.entity.FeaturedPost;
 import com.n4marco.aoraforumbackend.modules.content.entity.Post;
 import com.n4marco.aoraforumbackend.modules.content.entity.PostOperation;
+import com.n4marco.aoraforumbackend.modules.content.entity.PostRetentionHold;
 import com.n4marco.aoraforumbackend.modules.content.entity.PostRevision;
 import com.n4marco.aoraforumbackend.modules.content.repository.ContentItemRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.ContentReviewRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.FeaturedPostRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostOperationRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRepository;
+import com.n4marco.aoraforumbackend.modules.content.repository.PostRetentionHoldRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRevisionRepository;
 import com.n4marco.aoraforumbackend.modules.reputation.entity.LevelPolicy;
 import com.n4marco.aoraforumbackend.modules.reputation.service.FeaturedReputationService;
@@ -33,6 +36,9 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 import java.security.MessageDigest;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -63,6 +69,7 @@ public class PostService {
     private final FeaturedPostRepository featured;
     private final SystemConfigRepository configs;
     private final FeaturedReputationService reputation;
+    private final PostRetentionHoldRepository holds;
 
     @Transactional
     public PostResponse write(UUID id, UUID actor, PostWriteRequest request, boolean submit) {
@@ -102,8 +109,8 @@ public class PostService {
                 ? null
                 : revisions.findById(post.getPendingRevisionId()).orElseThrow();
         if (revision != null && revision.getStatus().equals("REVIEWING")) {
-            cancelReview(revision);
-            revision = null;
+            throw new AuthException(HttpStatus.CONFLICT, "ERR_POST_STATE",
+                    "Bài viết đang chờ duyệt, không thể chỉnh sửa đến khi có kết quả.");
         }
 
         if (revision == null || !revision.getStatus().equals("DRAFT")) {
@@ -213,13 +220,28 @@ public class PostService {
 
         Map<String, Object> before = snapshot(post);
         switch (action) {
+            case "RESTORE" -> {
+                if (!reviewer && !Objects.equals(post.getDeletedBy(), actor)) {
+                    throw new AuthException(HttpStatus.FORBIDDEN, "ERR_POST_OWNER",
+                            "Bài bị người kiểm duyệt gỡ cần được xem xét trước khi khôi phục.");
+                }
+                if (!post.getStatus().equals("DELETED") || post.getContent().getDeletedAt() == null
+                        || !post.getContent().getDeletedAt().isAfter(Instant.now().minus(Duration.ofDays(30)))) {
+                    throw new AuthException(HttpStatus.CONFLICT, "ERR_POST_STATE", "Bài viết đã hết thời hạn khôi phục.");
+                }
+                post.restore();
+            }
             case "DELETE" -> {
-                revokeFeatured(post, null, "featured-delete:" + request.requestId());
                 if (post.getPendingRevisionId() != null) {
-                    cancelReview(revisions.findById(post.getPendingRevisionId()).orElseThrow());
+                    PostRevision pending = revisions.findById(post.getPendingRevisionId()).orElseThrow();
+                    if (pending.getStatus().equals("REVIEWING")) {
+                        throw new AuthException(HttpStatus.CONFLICT, "ERR_POST_STATE",
+                                "Bài viết đang chờ duyệt, không thể xóa đến khi có kết quả.");
+                    }
                 }
 
-                post.delete();
+                revokeFeatured(post, null, "featured-delete:" + request.requestId());
+                post.delete(actor);
             }
             case "LOCK" -> {
                 if (!post.getStatus().equals("PUBLISHED")) {
@@ -231,6 +253,7 @@ public class PostService {
                     source = access.isAdmin(actor) ? "ADMIN" : "MODERATOR";
                 }
 
+                revokeFeatured(post, null, "featured-lock:" + request.requestId());
                 post.lock(actor, source);
             }
             case "UNLOCK" -> {
@@ -251,6 +274,7 @@ public class PostService {
         emit(post, switch (action) {
             case "LOCK" -> "POST_LOCKED";
             case "UNLOCK" -> "POST_UNLOCKED";
+            case "RESTORE" -> "POST_RESTORED";
             default -> "POST_DELETED";
         });
         return query.get(id, actor);
@@ -290,8 +314,16 @@ public class PostService {
             }
 
             if (position >= maximum) {
-                throw new AuthException(HttpStatus.CONFLICT, "ERR_FEATURED_LIMIT",
-                        "Đã đủ số bài nổi bật trong khu vực này.");
+                FeaturedPost oldest = existing.stream()
+                        .filter(item -> item.getPosition() < maximum)
+                        .min(Comparator.comparing(FeaturedPost::getFeaturedAt)
+                                .thenComparing(FeaturedPost::getId))
+                        .orElseThrow();
+                position = oldest.getPosition();
+                Post previous = query.require(oldest.getPostId());
+                revokeFeatured(previous, route, "featured-replace:" + request.requestId());
+                featured.flush();
+                audit(actor, "post:unfeature-replaced", previous, snapshot(previous));
             }
 
             boolean first = featured.findByPostIdAndRevokedAtIsNull(id).isEmpty();
@@ -308,6 +340,42 @@ public class PostService {
         operations.save(PostOperation.create(request.requestId(), actor, id, "FEATURE", hash));
         audits.save(AuditLog.create(actor, "post:feature", "POST", id, null,
                 Map.of("route", route, "featured", request.featured(), "version", post.getVersion())));
+        return query.get(id, actor);
+    }
+
+    @Transactional
+    public PostResponse hold(UUID id, UUID actor, PostRetentionHoldRequest request) {
+        Post post = query.require(id);
+        access.assertReviewer(actor, post.getCategoryId());
+        Optional<PostRetentionHold> previous = holds.findById(request.id());
+        if (previous.isPresent()) {
+            PostRetentionHold hold = previous.get();
+            if (!hold.getPostId().equals(id) || !hold.getReason().equals(request.reason().trim())
+                    || !Objects.equals(hold.getExpiresAt(), request.expiresAt())) {
+                throw conflict();
+            }
+            return query.get(id, actor);
+        }
+        checkVersion(post, request.baseVersion());
+        if (request.expiresAt() != null && !request.expiresAt().isAfter(Instant.now())) {
+            throw new AuthException(HttpStatus.BAD_REQUEST, "ERR_POST_VALIDATION", "Thời hạn bảo toàn phải ở tương lai.");
+        }
+        holds.save(PostRetentionHold.create(request.id(), id, request.reason(), request.expiresAt()));
+        post.touch();
+        posts.flush();
+        audit(actor, "post:hold", post, Map.of("reason", request.reason()));
+        return query.get(id, actor);
+    }
+
+    @Transactional
+    public PostResponse releaseHold(UUID id, UUID holdId, UUID actor) {
+        Post post = query.require(id);
+        access.assertReviewer(actor, post.getCategoryId());
+        PostRetentionHold hold = holds.findById(holdId).filter(value -> value.getPostId().equals(id)).orElseThrow();
+        hold.release();
+        post.touch();
+        posts.flush();
+        audit(actor, "post:release-hold", post, Map.of("holdId", holdId));
         return query.get(id, actor);
     }
 
@@ -337,21 +405,6 @@ public class PostService {
         if (changed && !remaining) {
             reputation.change(post.getContent().getAuthorId(), post.getId(), false, key);
         }
-    }
-
-    private void cancelReview(PostRevision revision) {
-        if (!revision.getStatus().equals("REVIEWING")) {
-            return;
-        }
-
-        List<ContentReview> open = reviews.findByRevisionIdAndStatusIn(
-                revision.getId(), List.of("PENDING", "CLAIMED"));
-        for (ContentReview review : open) {
-            review.cancel();
-        }
-
-        revision.supersede();
-        revisions.flush();
     }
 
     private void assertOwner(Post post, UUID actor) {
@@ -418,6 +471,16 @@ public class PostService {
                 ? post.getPublishedRevisionId()
                 : post.getPendingRevisionId();
         payload.put("revisionId", revisionId);
+        payload.put("approved", event.equals("POST_PUBLISHED"));
+        if (revisionId != null) {
+            PostRevision revision = revisions.findById(revisionId).orElseThrow();
+            payload.put("title", revision.getTitle());
+            String reason = reviews.findByRevisionIdOrderByDecidedAtDesc(revisionId).stream()
+                    .filter(review -> review.getStatus().equals("DECIDED"))
+                    .map(review -> review.getReason() == null ? "" : review.getReason())
+                    .findFirst().orElse("");
+            payload.put("reason", reason);
+        }
         outbox.save(OutboxEvent.post(post.getId(), event, payload));
     }
 }

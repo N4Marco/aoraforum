@@ -49,4 +49,8 @@ public class ContentItem {
         deletedAt = Instant.now();
     }
 
+    public void restore() {
+        deletedAt = null;
+    }
+
 }

@@ -72,6 +72,15 @@ public class Post {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
+    @Column(name = "deleted_from_status")
+    private String deletedFromStatus;
+
+    @Column(name = "deleted_by")
+    private UUID deletedBy;
+
+    @Column(name = "purged_at")
+    private Instant purgedAt;
+
     @ManyToMany
     @JoinTable(name = "post_tags",
             joinColumns = @JoinColumn(name = "post_id"),
@@ -140,9 +149,23 @@ public class Post {
         lockedAt = null;
     }
 
-    public void delete() {
+    public void delete(UUID actor) {
+        deletedFromStatus = status;
+        deletedBy = actor;
         status = "DELETED";
         content.delete();
+    }
+
+    public void restore() {
+        status = deletedFromStatus;
+        deletedFromStatus = null;
+        deletedBy = null;
+        content.restore();
+    }
+
+    public void purge() {
+        purgedAt = Instant.now();
+        tags.clear();
     }
 
     public void touch() {

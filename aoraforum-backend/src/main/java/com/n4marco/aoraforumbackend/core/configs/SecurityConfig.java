@@ -90,6 +90,7 @@ public class SecurityConfig {
                                 "/api/v1/posts",
                                 "/api/v1/posts/*",
                                 "/api/v1/posts/*/revisions",
+                                "/api/v1/posts/*/revisions/*",
                                 "/api/v1/characters/**",
                                 "/api/v1/weapons/**",
                                 "/api/v1/echoes/**",

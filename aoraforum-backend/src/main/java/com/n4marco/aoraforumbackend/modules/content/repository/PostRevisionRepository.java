@@ -14,6 +14,8 @@ public interface PostRevisionRepository extends JpaRepository<PostRevision, UUID
 
     List<PostRevision> findByPostIdOrderByNumberDesc(UUID postId);
 
+    boolean existsByPostIdAndBaseRevisionIdIsNotNullAndSubmittedAtIsNotNull(UUID postId);
+
     @Query("SELECT coalesce(max(r.number), 0) FROM PostRevision r WHERE r.postId = :postId")
     int lastNumber(UUID postId);
 

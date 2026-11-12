@@ -4,16 +4,20 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
 @Entity
+@Getter
 @Table(name = "outbox_events")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OutboxEvent {
@@ -38,6 +42,13 @@ public class OutboxEvent {
 
     private int attempts;
 
+    @Version
+    @Column(name = "entity_version", nullable = false)
+    private long version;
+
+    @Column(name = "processed_at")
+    private Instant processedAt;
+
     @Column(name = "available_at")
     private Instant availableAt;
 
@@ -55,5 +66,27 @@ public class OutboxEvent {
         event.createdAt = Instant.now();
         event.availableAt = event.createdAt;
         return event;
+    }
+
+    public boolean ready() {
+        return (status.equals("PENDING") || status.equals("RETRY")) && !availableAt.isAfter(Instant.now());
+    }
+
+    public void processed() {
+        status = "PROCESSED";
+        processedAt = Instant.now();
+    }
+
+    public void retry() {
+        attempts++;
+        status = attempts >= 5 ? "DEAD_LETTER" : "RETRY";
+        availableAt = Instant.now().plusSeconds(30L * attempts);
+    }
+
+    public void clearPostContent() {
+        Map<String, Object> cleaned = new LinkedHashMap<>(payload);
+        cleaned.put("title", "[Bài viết đã xóa]");
+        cleaned.remove("reason");
+        payload = cleaned;
     }
 }

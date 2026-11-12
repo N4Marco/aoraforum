@@ -8,6 +8,7 @@ import com.n4marco.aoraforumbackend.modules.content.dto.PostMediaResponse;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostMutationRequest;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostPageResponse;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostResponse;
+import com.n4marco.aoraforumbackend.modules.content.dto.PostRetentionHoldRequest;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostReviewRequest;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostRevisionResponse;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostSummaryResponse;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -45,9 +47,13 @@ public class PostController {
     @GetMapping
     public PostPageResponse list(
             @RequestParam(required = false) UUID categoryId,
-            @RequestParam(required = false) String cursor
+            @RequestParam(required = false) String cursor,
+            @RequestParam(name = "query", required = false) String search,
+            @RequestParam(required = false) List<UUID> tagIds,
+            @RequestParam(defaultValue = "latest") String sort,
+            @RequestParam(required = false) Instant from
     ) {
-        return query.list(null, false, categoryId, cursor);
+        return query.list(null, false, categoryId, cursor, search, tagIds, sort, from, false);
     }
 
     @GetMapping("/featured")
@@ -73,18 +79,26 @@ public class PostController {
     @GetMapping("/{id}/revisions")
     public List<PostRevisionResponse> history(
             @PathVariable UUID id,
+            @RequestParam(defaultValue = "false") boolean approvedOnly,
             @AuthenticationPrincipal AuthPrincipal actor
     ) {
-        return query.history(id, actor == null ? null : actor.userId());
+        return query.history(id, actor == null ? null : actor.userId(), approvedOnly);
+    }
+
+    @GetMapping("/{id}/revisions/{revisionId}")
+    public PostRevisionResponse revision(@PathVariable UUID id, @PathVariable UUID revisionId,
+                                         @AuthenticationPrincipal AuthPrincipal actor) {
+        return query.revision(id, revisionId, actor == null ? null : actor.userId());
     }
 
     @GetMapping("/mine")
     @PreAuthorize("isAuthenticated()")
     public PostPageResponse mine(
             @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "false") boolean publishedOnly,
             @AuthenticationPrincipal AuthPrincipal actor
     ) {
-        return query.list(actor.userId(), true, null, cursor);
+        return query.list(actor.userId(), true, null, cursor, null, null, "latest", null, publishedOnly);
     }
 
     @GetMapping("/review-queue")
@@ -154,6 +168,27 @@ public class PostController {
             @AuthenticationPrincipal AuthPrincipal actor
     ) {
         return service.mutate(id, actor.userId(), request, "DELETE");
+    }
+
+    @PostMapping("/{id}/restore")
+    @PreAuthorize("isAuthenticated()")
+    public PostResponse restore(@PathVariable UUID id, @Valid @RequestBody PostMutationRequest request,
+                                @AuthenticationPrincipal AuthPrincipal actor) {
+        return service.mutate(id, actor.userId(), request, "RESTORE");
+    }
+
+    @PostMapping("/{id}/holds")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
+    public PostResponse hold(@PathVariable UUID id, @Valid @RequestBody PostRetentionHoldRequest request,
+                             @AuthenticationPrincipal AuthPrincipal actor) {
+        return service.hold(id, actor.userId(), request);
+    }
+
+    @PostMapping("/{id}/holds/{holdId}/release")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
+    public PostResponse releaseHold(@PathVariable UUID id, @PathVariable UUID holdId,
+                                    @AuthenticationPrincipal AuthPrincipal actor) {
+        return service.releaseHold(id, holdId, actor.userId());
     }
 
     @GetMapping("/media/limits")
