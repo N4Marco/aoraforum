@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import type usePostDetail from '@/hooks/content/usePostDetail'
 import PostButton from './PostButton'
+import DeadlineText from '@/components/DeadlineText'
 
 export default function PostRetentionPanel({
   detail,
@@ -36,6 +37,10 @@ export default function PostRetentionPanel({
               <Text className='text-xs text-gray-100'>
                 {new Date(hold.createdAt).toLocaleString('vi-VN')}
               </Text>
+              <DeadlineText
+                expiresAt={hold.expiresAt}
+                label='Bảo toàn dữ liệu'
+              />
               <PostButton
                 title='Giải phóng'
                 disabled={disabled}

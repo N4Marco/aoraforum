@@ -96,6 +96,8 @@ export default function RootLayout() {
           <Stack.Screen name='post-review' />
           <Stack.Screen name='post-review-detail' />
           <Stack.Screen name='post-moderate' />
+          <Stack.Screen name='moderation-case' />
+          <Stack.Screen name='post-moderation-history' />
         </Stack.Protected>
         <Stack.Protected guard={isAdmin}>
           <Stack.Screen name='taxonomy' />
@@ -108,6 +110,10 @@ export default function RootLayout() {
           <Stack.Screen name='edit-profile' />
           <Stack.Screen name='post-editor' />
           <Stack.Screen name='post-manage' />
+          <Stack.Screen name='content-report' />
+          <Stack.Screen name='moderation-history' />
+          <Stack.Screen name='moderation-appeal' />
+          <Stack.Screen name='appeal-compose' />
         </Stack.Protected>
         <Stack.Screen name='(tabs)' />
       </Stack>

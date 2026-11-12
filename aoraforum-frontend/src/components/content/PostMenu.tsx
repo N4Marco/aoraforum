@@ -15,6 +15,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import ConfirmationModal from '@/components/ConfirmationModal'
 import usePostDetail from '@/hooks/content/usePostDetail'
+import { useAuthStore } from '@/store/authStore'
+import { moderationApi } from '@/api/moderationApi'
+import { postError } from '@/api/postApi'
+import DeadlineText from '@/components/DeadlineText'
+import useCountdown from '@/hooks/useCountdown'
 
 export default function PostMenu({
   id,
@@ -63,6 +68,25 @@ function PostMenuSheet({
     onUpdated?.()
   })
   const post = detail.post
+  const actor = useAuthStore((state) => state.user?.id)
+  const isOwner = !!actor && actor === post?.author.id
+  const restoration = useCountdown(post?.restoreUntil)
+  const isAdmin = useAuthStore((state) => !!state.user?.roles.includes('ADMIN'))
+  const [starting, setStarting] = useState(false)
+  const [moderationError, setModerationError] = useState('')
+  const startModeration = async () => {
+    setStarting(true)
+    setModerationError('')
+    try {
+      const value = await moderationApi.start(id)
+      onClose()
+      router.push({ pathname: '/moderation-case', params: { id: value.id } })
+    } catch (failure) {
+      setModerationError(postError(failure))
+    } finally {
+      setStarting(false)
+    }
+  }
 
   return (
     <>
@@ -79,19 +103,30 @@ function PostMenuSheet({
             style={{ maxHeight: height * 0.8, flexGrow: 0 }}
             contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
           >
-            <Pressable
-              accessibilityRole='button'
-              onPress={() => {
-                onClose()
-                router.push({ pathname: '/post-history', params: { id } })
-              }}
-              className='flex-row items-center gap-3 py-4'
-            >
-              <Ionicons name='time-outline' size={22} color='#CDCDE0' />
-              <Text className='font-pmedium text-sm text-white'>
-                Các bản sửa đã duyệt
-              </Text>
-            </Pressable>
+            {post?.publishedRevision &&
+            ['PUBLISHED', 'LOCKED'].includes(post.status) ? (
+              <MenuAction
+                title='Các bản sửa đã duyệt'
+                icon='time-outline'
+                onPress={() => {
+                  onClose()
+                  router.push({ pathname: '/post-history', params: { id } })
+                }}
+              />
+            ) : null}
+            {actor &&
+            post &&
+            (actor !== post.author.id || isAdmin) &&
+            ['PUBLISHED', 'LOCKED'].includes(post.status) ? (
+              <MenuAction
+                title='Báo cáo nội dung'
+                icon='flag-outline'
+                onPress={() => {
+                  onClose()
+                  router.push({ pathname: '/content-report', params: { id } })
+                }}
+              />
+            ) : null}
             {detail.loading ? (
               <ActivityIndicator color='#FF9C01' className='py-3' />
             ) : null}
@@ -112,6 +147,82 @@ function PostMenuSheet({
                 </Pressable>
               </View>
             ) : null}
+            {isOwner && post ? (
+              <>
+                <MenuAction
+                  title='Lịch sử vi phạm và khiếu nại'
+                  icon='receipt-outline'
+                  onPress={() => {
+                    onClose()
+                    router.push({
+                      pathname: '/moderation-history',
+                      params: { postId: id }
+                    })
+                  }}
+                />
+                {post.canEdit ? (
+                  <MenuAction
+                    title='Chỉnh sửa bài viết'
+                    icon='pencil-outline'
+                    onPress={() => {
+                      onClose()
+                      router.push({ pathname: '/post-editor', params: { id } })
+                    }}
+                  />
+                ) : null}
+                {post.pendingRevision ? (
+                  <MenuAction
+                    title={
+                      post.pendingRevision.status === 'REVIEWING'
+                        ? 'Xem bản đang chờ duyệt'
+                        : 'Xem bản đang chỉnh sửa'
+                    }
+                    icon='document-text-outline'
+                    onPress={() => {
+                      onClose()
+                      router.push({ pathname: '/post-manage', params: { id } })
+                    }}
+                  />
+                ) : null}
+                {post.canLock ? (
+                  <MenuAction
+                    title='Khóa bài viết'
+                    icon='lock-closed-outline'
+                    onPress={() => detail.mutate('lock')}
+                  />
+                ) : null}
+                {post.canUnlock ? (
+                  <MenuAction
+                    title='Mở khóa bài viết'
+                    icon='lock-open-outline'
+                    onPress={() => detail.mutate('unlock')}
+                  />
+                ) : null}
+                {post.canRestore ? (
+                  <>
+                    <MenuAction
+                      title='Khôi phục bài viết'
+                      icon='refresh-outline'
+                      disabled={restoration.expired}
+                      onPress={() => detail.mutate('restore')}
+                    />
+                    <DeadlineText
+                      expiresAt={post.restoreUntil}
+                      label='Thời hạn khôi phục bài viết'
+                      expiredLabel='Đã hết hạn khôi phục bài viết'
+                    />
+                  </>
+                ) : null}
+                {post.canDelete ? (
+                  <MenuAction
+                    title='Xóa bài viết'
+                    icon='trash-outline'
+                    danger
+                    onPress={() => detail.mutate('delete')}
+                  />
+                ) : null}
+              </>
+            ) : null}
             {post?.canManage ? (
               <View className='mt-2 border-t border-black-200 pt-4'>
                 <Text
@@ -120,6 +231,33 @@ function PostMenuSheet({
                 >
                   Chức năng quản trị
                 </Text>
+                <MenuAction
+                  title='Lịch sử xử lý báo cáo'
+                  icon='receipt-outline'
+                  onPress={() => {
+                    onClose()
+                    router.push({
+                      pathname: '/post-moderation-history',
+                      params: { id }
+                    })
+                  }}
+                />
+                {moderationError ? (
+                  <Text className='py-2 text-sm text-red-300'>
+                    {moderationError}
+                  </Text>
+                ) : null}
+                {['PUBLISHED', 'LOCKED'].includes(post.status) ? (
+                  <MenuAction
+                    title={starting ? 'Đang mở hồ sơ...' : 'Xử lý vi phạm'}
+                    icon='shield-checkmark-outline'
+                    onPress={() => {
+                      if (!starting) {
+                        void startModeration()
+                      }
+                    }}
+                  />
+                ) : null}
                 {post.canFeature ? (
                   <MenuAction
                     title={
@@ -142,28 +280,36 @@ function PostMenuSheet({
                     onPress={() => detail.feature('home')}
                   />
                 ) : null}
-                {post.canLock ? (
+                {!isOwner && post.canLock ? (
                   <MenuAction
-                    title='Khóa tương tác'
+                    title='Khóa bài viết'
                     icon='lock-closed-outline'
                     onPress={() => detail.mutate('lock')}
                   />
                 ) : null}
-                {post.canUnlock ? (
+                {!isOwner && post.canUnlock ? (
                   <MenuAction
-                    title='Mở khóa tương tác'
+                    title='Mở khóa bài viết'
                     icon='lock-open-outline'
                     onPress={() => detail.mutate('unlock')}
                   />
                 ) : null}
-                {post.canRestore ? (
-                  <MenuAction
-                    title='Khôi phục bài viết'
-                    icon='refresh-outline'
-                    onPress={() => detail.mutate('restore')}
-                  />
+                {!isOwner && post.canRestore ? (
+                  <>
+                    <MenuAction
+                      title='Khôi phục bài viết'
+                      icon='refresh-outline'
+                      disabled={restoration.expired}
+                      onPress={() => detail.mutate('restore')}
+                    />
+                    <DeadlineText
+                      expiresAt={post.restoreUntil}
+                      label='Thời hạn khôi phục bài viết'
+                      expiredLabel='Đã hết hạn khôi phục bài viết'
+                    />
+                  </>
                 ) : null}
-                {post.canDelete ? (
+                {!isOwner && post.canDelete ? (
                   <MenuAction
                     title='Xóa bài viết'
                     icon='trash-outline'
@@ -185,18 +331,21 @@ function MenuAction({
   title,
   icon,
   onPress,
-  danger = false
+  danger = false,
+  disabled = false
 }: {
   title: string
   icon: ComponentProps<typeof Ionicons>['name']
   onPress: () => void
   danger?: boolean
+  disabled?: boolean
 }) {
   return (
     <Pressable
       accessibilityRole='button'
+      disabled={disabled}
       onPress={onPress}
-      className='flex-row items-center gap-3 py-4'
+      className={`flex-row items-center gap-3 py-4 ${disabled ? 'opacity-40' : ''}`}
     >
       <Ionicons name={icon} size={22} color={danger ? '#FCA5A5' : '#CDCDE0'} />
       <Text

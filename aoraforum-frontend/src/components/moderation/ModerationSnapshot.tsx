@@ -1,0 +1,47 @@
+import { Text, View } from 'react-native'
+import PostBodyView from '@/components/content/PostBodyView'
+import PostArticle from '@/components/content/PostArticle'
+import type { PostAuthor, PostBlock, PostMedia } from '@/types/post'
+
+export default function ModerationSnapshot({
+  snapshot
+}: {
+  snapshot: Record<string, unknown>
+}) {
+  const body = snapshot.body as
+    { blocks?: PostBlock[]; text?: string } | undefined
+  const media = (snapshot.media as PostMedia[] | undefined) ?? []
+  const author = snapshot.author as PostAuthor | undefined
+  if (author && body?.blocks) {
+    return (
+      <PostArticle
+        author={author}
+        categoryName={String(snapshot.categoryName ?? '')}
+        date={typeof snapshot.date === 'string' ? snapshot.date : null}
+        title={String(snapshot.title ?? '')}
+        blocks={body.blocks}
+        media={Object.fromEntries(media.map((item) => [item.id, item]))}
+        tags={
+          (snapshot.tags as { id: string; name: string }[] | undefined) ?? []
+        }
+      />
+    )
+  }
+  return (
+    <View className='gap-3'>
+      {typeof snapshot.title === 'string' ? (
+        <Text className='font-psemibold text-sm text-white'>
+          {snapshot.title}
+        </Text>
+      ) : null}
+      {body?.blocks ? (
+        <PostBodyView
+          blocks={body.blocks}
+          media={Object.fromEntries(media.map((item) => [item.id, item]))}
+        />
+      ) : typeof body?.text === 'string' ? (
+        <Text className='text-sm text-gray-100'>{body.text}</Text>
+      ) : null}
+    </View>
+  )
+}

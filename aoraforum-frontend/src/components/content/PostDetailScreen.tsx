@@ -10,6 +10,9 @@ import PostButton from '@/components/content/PostButton'
 import PostRevisionDiff from '@/components/content/PostRevisionDiff'
 import usePostDetail from '@/hooks/content/usePostDetail'
 import { postStatusLabels } from '@/utils/post'
+import DeadlineText from '@/components/DeadlineText'
+import RelativeTime from '@/components/RelativeTime'
+import useCountdown from '@/hooks/useCountdown'
 
 export default function PostDetailScreen({
   id,
@@ -20,6 +23,7 @@ export default function PostDetailScreen({
 }) {
   const detail = usePostDetail(id, mode === 'owner')
   const post = detail.post
+  const restoration = useCountdown(post?.restoreUntil)
   let revision = post?.publishedRevision ?? post?.pendingRevision ?? null
   if (detail.showPending && post?.pendingRevision) {
     revision = post?.pendingRevision ?? null
@@ -47,7 +51,8 @@ export default function PostDetailScreen({
         <Text className='ml-2 flex-1 font-psemibold text-lg text-white'>
           Bài viết
         </Text>
-        {mode === 'feed' && post?.publishedRevision ? (
+        {post &&
+        (mode === 'owner' || (mode === 'feed' && post.publishedRevision)) ? (
           <PostMenu id={post.id} onUpdated={() => void detail.load()} />
         ) : null}
         {mode !== 'moderation' && post?.canManage ? (
@@ -128,13 +133,6 @@ export default function PostDetailScreen({
                 Lý do từ chối: {revision.reviewReason}
               </Text>
             ) : null}
-            {!post.interactive &&
-            post.status !== 'DRAFT' &&
-            post.status !== 'REVIEWING' ? (
-              <Text className='mt-4 text-xs text-gray-100'>
-                Nội dung hiện không mở tương tác công khai.
-              </Text>
-            ) : null}
             {mode !== 'feed' ? (
               <View className='mt-8 gap-3 border-t border-black-200 pt-5'>
                 {mode === 'moderation' && post.canFeature ? (
@@ -173,7 +171,7 @@ export default function PostDetailScreen({
                 ) : null}
                 {post.canLock ? (
                   <PostButton
-                    title='Khóa tương tác'
+                    title='Khóa bài viết'
                     disabled={disabled}
                     onPress={() => detail.mutate('lock')}
                   />
@@ -188,18 +186,21 @@ export default function PostDetailScreen({
                 {post.canRestore ? (
                   <PostButton
                     title='Khôi phục bài viết'
-                    disabled={disabled}
+                    disabled={disabled || restoration.expired}
                     onPress={() => detail.mutate('restore')}
                   />
                 ) : null}
                 {post.deletedAt ? (
                   <Text className='text-xs text-gray-100'>
-                    Đã xóa: {new Date(post.deletedAt).toLocaleString('vi-VN')}.
-                    {post.canRestore
-                      ? ' Có thể khôi phục trong 30 ngày.'
-                      : ' Bài này không thể tự khôi phục.'}
+                    Đã xóa: <RelativeTime date={post.deletedAt} />.
+                    {!post.canRestore ? ' Bài này không thể tự khôi phục.' : ''}
                   </Text>
                 ) : null}
+                <DeadlineText
+                  expiresAt={post.restoreUntil}
+                  label='Thời hạn khôi phục bài viết'
+                  expiredLabel='Đã hết hạn khôi phục bài viết'
+                />
                 {post.canDelete ? (
                   <PostButton
                     title='Xóa bài'
@@ -234,18 +235,17 @@ export default function PostDetailScreen({
                   {item.title || 'Bản nháp'}
                 </Text>
                 <Text className='mt-2 text-xs text-gray-100'>
-                  Tạo lúc: {new Date(item.createdAt).toLocaleString('vi-VN')}
+                  Tạo: <RelativeTime date={item.createdAt} />
                 </Text>
                 {item.submittedAt ? (
                   <Text className='mt-1 text-xs text-gray-100'>
-                    Gửi lúc:{' '}
-                    {new Date(item.submittedAt).toLocaleString('vi-VN')}
+                    Gửi: <RelativeTime date={item.submittedAt} />
                   </Text>
                 ) : null}
                 {item.reviewedAt ? (
                   <Text className='mt-1 text-xs text-gray-100'>
                     Xử lý: {item.reviewer?.displayName ?? 'Người kiểm duyệt'} ·{' '}
-                    {new Date(item.reviewedAt).toLocaleString('vi-VN')}
+                    <RelativeTime date={item.reviewedAt} />
                   </Text>
                 ) : null}
                 {item.reviewReason ? (

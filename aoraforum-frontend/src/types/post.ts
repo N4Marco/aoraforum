@@ -1,6 +1,6 @@
 import type { Tag } from './taxonomy'
 
-export type PostSort = 'latest' | 'trending24h' | 'trending7d'
+export type PostSort = 'latest'
 
 export type PostListMode = 'public' | 'mine' | 'review'
 
@@ -77,7 +77,6 @@ export interface PostRevision {
   tagIds: string[]
   spoiler: boolean
   changeSummary: string | null
-  submittedLevel: string | null
   submittedAt: string | null
   reviewedAt: string | null
   reviewReason: string | null
@@ -106,13 +105,13 @@ export interface PostDetail {
   canDelete: boolean
   canRestore: boolean
   deletedAt: string | null
+  restoreUntil: string | null
   retentionHolds: {
     id: string
     reason: string
     createdAt: string
     expiresAt: string | null
   }[]
-  interactive: boolean
   canFeature: boolean
   canFeatureHome: boolean
   featuredInCategory: boolean
@@ -142,7 +141,6 @@ export interface PostSummary {
   preview: { blocks: PostBlock[] }
   hasMoreContent: boolean
   previewMedia: PostMedia[]
-  submittedLevel: string | null
   submittedAt: string | null
   revision: boolean
 }
