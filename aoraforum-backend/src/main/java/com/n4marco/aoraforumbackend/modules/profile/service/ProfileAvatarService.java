@@ -32,13 +32,13 @@ public class ProfileAvatarService {
         UserProfile profile = lockedProfile(userId);
         MediaAsset next = media.finalizeImage(userId, intentId, "avatars");
         replace(profile, next);
-        return profiles.get(userId, true);
+        return profiles.get(userId);
     }
 
     @Transactional
     public ProfileResponse remove(UUID userId) {
         replace(lockedProfile(userId), null);
-        return profiles.get(userId, true);
+        return profiles.get(userId);
     }
 
     private void replace(UserProfile profile, MediaAsset next) {
