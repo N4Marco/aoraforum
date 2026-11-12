@@ -44,7 +44,6 @@ export default function HomeFilters({
   const count =
     Number(!!value.categoryId) +
     value.tagIds.length +
-    Number(value.sort !== 'latest') +
     Number(value.timeRange !== 'all')
 
   useEffect(() => {
@@ -151,32 +150,6 @@ export default function HomeFilters({
                 </View>
               ) : (
                 <>
-                  <Text className='mb-2 font-pmedium text-sm text-white'>
-                    Sắp xếp
-                  </Text>
-                  <View className='mb-5 flex-row flex-wrap gap-2'>
-                    {(
-                      [
-                        { id: 'latest', name: 'Mới nhất' },
-                        { id: 'trending24h', name: 'Thịnh hành 24 giờ' },
-                        { id: 'trending7d', name: 'Thịnh hành 7 ngày' }
-                      ] as const
-                    ).map((item) => (
-                      <Pressable
-                        key={item.id}
-                        accessibilityRole='radio'
-                        accessibilityState={{ checked: draft.sort === item.id }}
-                        onPress={() => setDraft({ ...draft, sort: item.id })}
-                        className={`rounded-lg border px-3 py-2 ${draft.sort === item.id ? 'border-secondary bg-secondary/10' : 'border-black-200'}`}
-                      >
-                        <Text
-                          className={`text-xs ${draft.sort === item.id ? 'text-secondary' : 'text-gray-100'}`}
-                        >
-                          {item.name}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
                   <Text className='mb-2 font-pmedium text-sm text-white'>
                     Thời gian đăng
                   </Text>

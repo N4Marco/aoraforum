@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native'
 
 import Avatar from '@/components/Avatar'
+import RelativeTime from '@/components/RelativeTime'
 import type { PostAuthor } from '@/types/post'
 
 export default function PostAuthorBar({
@@ -21,7 +22,12 @@ export default function PostAuthorBar({
         </Text>
         <Text numberOfLines={1} className='mt-1 text-xs text-gray-100'>
           {categoryName}
-          {date ? ` · ${new Date(date).toLocaleString('vi-VN')}` : ''}
+          {date ? (
+            <>
+              {' '}
+              · <RelativeTime date={date} />
+            </>
+          ) : null}
         </Text>
       </View>
     </View>

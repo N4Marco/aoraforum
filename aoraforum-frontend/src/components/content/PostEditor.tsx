@@ -18,6 +18,7 @@ import { useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 
 import CategoryChoice from '@/components/taxonomy/CategoryChoice'
+import RelativeTime from '@/components/RelativeTime'
 import usePostEditor from '@/hooks/content/usePostEditor'
 import PostArticle from './PostArticle'
 import useProfile from '@/hooks/profile/useProfile'
@@ -160,8 +161,7 @@ export default function PostEditor({ id }: { id?: string }) {
           {editor.loading ? <ActivityIndicator color='#FF9C01' /> : null}
           {!editor.preview && editor.draft.savedAt ? (
             <Text className='mb-4 text-xs text-gray-100'>
-              Lần cuối sửa:{' '}
-              {new Date(editor.draft.savedAt).toLocaleString('vi-VN')}
+              Lần cuối sửa: <RelativeTime date={editor.draft.savedAt} />
             </Text>
           ) : null}
           {editor.conflict ? (

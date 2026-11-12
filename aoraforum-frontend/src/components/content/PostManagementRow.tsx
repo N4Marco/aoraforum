@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 
 import Ribbon from '@/components/Ribbon'
+import RelativeTime from '@/components/RelativeTime'
 import type { PostSummary } from '@/types/post'
 import { postStatusColors, postStatusLabels } from '@/utils/post'
 
@@ -84,7 +85,7 @@ export default function PostManagementRow({ post }: { post: PostSummary }) {
         ) : null}
       </View>
       <Text className='mt-3 text-xs text-gray-100'>
-        Lần cuối sửa: {new Date(post.updatedAt).toLocaleString('vi-VN')}
+        Lần cuối sửa: <RelativeTime date={post.updatedAt} />
       </Text>
       <Ribbon
         label={postStatusLabels[status] ?? status}
