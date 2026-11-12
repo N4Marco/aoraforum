@@ -21,8 +21,6 @@ import com.n4marco.aoraforumbackend.modules.content.repository.PostRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRetentionHoldRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRevisionRepository;
 import com.n4marco.aoraforumbackend.modules.content.utils.PostUrls;
-import com.n4marco.aoraforumbackend.modules.discovery.dto.TrendingPageResponse;
-import com.n4marco.aoraforumbackend.modules.discovery.service.TrendingService;
 import com.n4marco.aoraforumbackend.modules.profile.repository.ProfileRepository;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TagResponse;
 import com.n4marco.aoraforumbackend.modules.taxonomy.entity.CategoryEntity;
@@ -51,7 +49,7 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class PostQueryService {
 
-    private static final int PAGE_SIZE = 15;
+    private static final int PAGE_SIZE = 10;
 
     private final PostRepository posts;
     private final PostRevisionRepository revisions;
@@ -65,7 +63,6 @@ public class PostQueryService {
     private final FeaturedPostRepository featured;
     private final SystemConfigRepository configs;
     private final PostRetentionHoldRepository holds;
-    private final TrendingService trending;
 
     public Post require(UUID id) {
         return posts.findById(id).filter(post -> post.getPurgedAt() == null)
@@ -95,7 +92,8 @@ public class PostQueryService {
         CategoryEntity category = categories.findById(post.getCategoryId()).orElseThrow();
         boolean canEdit = owner && !locked && !deleted
                 && (pending == null || !pending.getStatus().equals("REVIEWING"));
-        boolean canReview = !locked && !deleted && canReviewPending && pending.getStatus().equals("REVIEWING");
+        boolean canReview = !locked && !deleted && canReviewPending && pending.getStatus().equals("REVIEWING")
+                && (access.isAdmin(actor) || (!owner && !Objects.equals(actor, pending.getEditorId())));
         boolean canLock = published && (owner || reviewer);
         boolean canUnlock = locked && (reviewer || (owner && "AUTHOR".equals(post.getLockSource())));
         boolean canDelete = !deleted && (owner || reviewer)
@@ -135,8 +133,8 @@ public class PostQueryService {
                         && post.getContent().getDeletedAt() != null
                         && post.getContent().getDeletedAt().isAfter(Instant.now().minus(Duration.ofDays(30))),
                 post.getContent().getDeletedAt(),
+                post.getContent().getDeletedAt() == null ? null : post.getContent().getDeletedAt().plus(Duration.ofDays(30)),
                 reviewer ? holds.active(id, Instant.now()).stream().map(PostRetentionHoldResponse::from).toList() : List.of(),
-                published && category.isInteractive(),
                 reviewer && published,
                 access.isAdmin(actor) && published,
                 featuredInCategory,
@@ -186,7 +184,7 @@ public class PostQueryService {
 
     public PostPageResponse list(UUID actor, boolean mine, UUID categoryId, String cursor, String query,
                                 List<UUID> tagIds, String sort, Instant from, boolean publishedOnly) {
-        if (!Set.of("latest", "trending24h", "trending7d").contains(sort)) {
+        if (!"latest".equals(sort)) {
             throw new IllegalArgumentException("Thứ tự bảng tin không hợp lệ.");
         }
         boolean filterTags = tagIds != null && !tagIds.isEmpty();
@@ -200,16 +198,6 @@ public class PostQueryService {
         }
         if (!search.isEmpty()) {
             search = "%" + search.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-        }
-
-        if (!mine && !sort.equals("latest")) {
-            TrendingPageResponse page = trending.list(sort, categoryId, tagIds, search, from, cursor);
-            List<PostSummaryResponse> items = page.ids().stream()
-                    .flatMap(id -> posts.findById(id).stream())
-                    .filter(post -> post.getStatus().equals("PUBLISHED") && post.getContent().getDeletedAt() == null)
-                    .map(post -> summary(post, false))
-                    .toList();
-            return new PostPageResponse(items, page.nextCursor());
         }
 
         Instant before = Instant.parse("9999-12-31T23:59:59Z");
@@ -266,7 +254,7 @@ public class PostQueryService {
             return new PostPageResponse(List.of(), null);
         }
 
-        Slice<PostRevision> found = revisions.queue(allowed, PageRequest.of(page, PAGE_SIZE));
+        Slice<PostRevision> found = revisions.queue(allowed, PageRequest.of(page, 10));
         List<PostSummaryResponse> items = found.getContent().stream()
                 .map(revision -> summary(require(revision.getPostId()), revision))
                 .toList();
@@ -314,7 +302,6 @@ public class PostQueryService {
                 new PostBody(revision.getBody().blocks().stream().limit(2).toList()),
                 revision.getBody().blocks().size() > 2,
                 attachments,
-                revision.getSubmittedLevel(),
                 revision.getSubmittedAt(),
                 revision.getBaseRevisionId() != null,
                 tags.findAllById(revision.getTagIds()).stream().map(TagResponse::from).toList()
@@ -377,7 +364,6 @@ public class PostQueryService {
                 revision.getTagIds(),
                 revision.isSpoiler(),
                 revision.getChangeSummary(),
-                revision.getSubmittedLevel(),
                 revision.getSubmittedAt(),
                 revision.getReviewedAt(),
                 reason,

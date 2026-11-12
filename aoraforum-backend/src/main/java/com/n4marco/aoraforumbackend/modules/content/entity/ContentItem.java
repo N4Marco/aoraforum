@@ -53,4 +53,8 @@ public class ContentItem {
         deletedAt = null;
     }
 
+    public void moderate(String status) {
+        moderationStatus = status;
+    }
+
 }

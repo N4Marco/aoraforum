@@ -51,7 +51,8 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
             WHERE p.publication_status = 'DELETED' AND p.purged_at IS NULL AND content.deleted_at <= :before
               AND NOT EXISTS (SELECT 1 FROM post_retention_holds h WHERE h.post_id = p.id
                   AND h.released_at IS NULL AND (h.expires_at IS NULL OR h.expires_at > CURRENT_TIMESTAMP))
-              AND NOT EXISTS (SELECT 1 FROM moderation_cases c WHERE c.target_id = p.id AND c.status <> 'RESOLVED')
+              AND NOT EXISTS (SELECT 1 FROM moderation_cases c
+                  WHERE c.target_id = p.id AND c.status <> 'RESOLVED')
               AND NOT EXISTS (SELECT 1 FROM appeals a
                   JOIN moderation_actions action ON action.id = a.action_id
                   JOIN moderation_cases c ON c.id = action.moderation_case_id

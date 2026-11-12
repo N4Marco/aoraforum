@@ -14,12 +14,10 @@ import com.n4marco.aoraforumbackend.modules.profile.dto.UpdateProfileRequest;
 import com.n4marco.aoraforumbackend.modules.profile.entity.UserProfile;
 import com.n4marco.aoraforumbackend.modules.profile.repository.ProfileRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -35,7 +33,6 @@ public class ProfileService {
     private final RoleAuthorizationService roles;
     private final UsernamePolicy usernames;
     private final MediaService media;
-    private final StringRedisTemplate redis;
 
     @Transactional(readOnly = true)
     public ProfileResponse get(UUID id, boolean own) {
@@ -46,16 +43,10 @@ public class ProfileService {
 
     @Transactional
     public ProfileResponse update(UUID id, UpdateProfileRequest request) {
-        assertUpdateAllowed(id);
         UserProfile profile = profiles.findForUpdate(id).orElseThrow(this::notFound);
         User user = profile.getUser();
         String username = usernames.normalizeAndValidate(request.username());
         if (!username.equals(user.getUsername())) {
-            Instant changedAt = profile.getUsernameChangedAt();
-            if (changedAt != null && changedAt.plus(Duration.ofDays(30)).isAfter(Instant.now())) {
-                throw new AuthException(HttpStatus.CONFLICT, "ERR_PROFILE_USERNAME_COOLDOWN",
-                        "Bạn chỉ có thể đổi tên người dùng một lần trong 30 ngày.");
-            }
             if (!username.equalsIgnoreCase(user.getUsername()) && users.existsByUsernameIgnoreCase(username)) {
                 throw new AuthException(HttpStatus.CONFLICT, "ERR_PROFILE_USERNAME_TAKEN",
                         "Tên người dùng đã được sử dụng. Vui lòng chọn tên khác.");
@@ -67,16 +58,6 @@ public class ProfileService {
                 request.dateOfBirth(), request.gender());
         profiles.flush();
         return response(profile, true);
-    }
-
-    public void assertUpdateAllowed(UUID id) {
-        String key = "profile:update:" + id;
-        Long count = redis.opsForValue().increment(key);
-        if (Long.valueOf(1).equals(count)) redis.expire(key, Duration.ofMinutes(1));
-        if (count != null && count > 10) {
-            throw new AuthException(HttpStatus.TOO_MANY_REQUESTS, "ERR_PROFILE_RATE_LIMITED",
-                    "Bạn cập nhật quá nhanh. Vui lòng chờ một phút rồi thử lại.");
-        }
     }
 
     private ProfileResponse response(UserProfile profile, boolean own) {

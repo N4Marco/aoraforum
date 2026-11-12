@@ -4,9 +4,10 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.AccessLevel;
+import jakarta.persistence.Version;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -14,7 +15,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "account_restrictions")
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Setter
+@NoArgsConstructor
 public class AccountRestriction {
 
     @Id
@@ -36,5 +38,18 @@ public class AccountRestriction {
 
     @Column(name = "ends_at")
     private Instant endsAt;
+
+    @Column(name = "source_action_id")
+    private UUID sourceActionId;
+
+    @Column(name = "scope_type")
+    private String scopeType;
+
+    @Column(name = "revoked_at")
+    private Instant revokedAt;
+
+    @Version
+    @Column(name = "entity_version")
+    private long version;
 
 }

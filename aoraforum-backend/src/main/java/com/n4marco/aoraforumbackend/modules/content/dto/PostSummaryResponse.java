@@ -25,7 +25,6 @@ public record PostSummaryResponse(
         PostBody preview,
         boolean hasMoreContent,
         List<PostMediaResponse> previewMedia,
-        String submittedLevel,
         Instant submittedAt,
         boolean revision,
         List<TagResponse> tags

@@ -69,6 +69,13 @@ public class Notification {
         }
     }
 
+    public static Notification moderation(UUID user, UUID event, String type, Map<String, Object> payload) {
+        Notification result = review(user, event, payload);
+        result.type = type;
+        result.dedupeKey = type + ":" + event + ":" + user;
+        return result;
+    }
+
     public void clearPostContent() {
         Map<String, Object> cleaned = new LinkedHashMap<>(payload);
         cleaned.put("title", "[Bài viết đã xóa]");

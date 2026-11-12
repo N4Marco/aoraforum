@@ -27,7 +27,7 @@ public interface PostRevisionRepository extends JpaRepository<PostRevision, UUID
                           AND p.pendingRevisionId = r.id AND p.content.deletedAt IS NULL
                           AND p.categoryId IN :categories
                           AND p.status IN ('PUBLISHED', 'REVIEWING'))
-            ORDER BY r.queuePriority DESC, r.submittedAt ASC, r.id ASC
+            ORDER BY r.submittedAt ASC, r.id ASC
             """)
     Slice<PostRevision> queue(Collection<UUID> categories, Pageable pageable);
 

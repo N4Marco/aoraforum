@@ -24,7 +24,6 @@ public class ProfileAvatarService {
 
     @Transactional
     public MediaUploadResponse start(UUID userId, String mime) {
-        profiles.assertUpdateAllowed(userId);
         return media.startImage(userId, mime, "avatars", 5 * 1024 * 1024);
     }
 
@@ -38,7 +37,6 @@ public class ProfileAvatarService {
 
     @Transactional
     public ProfileResponse remove(UUID userId) {
-        profiles.assertUpdateAllowed(userId);
         replace(lockedProfile(userId), null);
         return profiles.get(userId, true);
     }

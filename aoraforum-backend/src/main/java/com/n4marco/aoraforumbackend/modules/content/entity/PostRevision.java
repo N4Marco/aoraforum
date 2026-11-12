@@ -64,12 +64,6 @@ public class PostRevision {
     @Column(name = "tag_ids", nullable = false, columnDefinition = "jsonb")
     private List<UUID> tagIds;
 
-    @Column(name = "submitted_level")
-    private String submittedLevel;
-
-    @Column(name = "queue_priority", nullable = false)
-    private int queuePriority;
-
     @Column(name = "change_summary", length = 1000)
     private String changeSummary;
 
@@ -108,10 +102,8 @@ public class PostRevision {
         changeSummary = request.changeSummary();
     }
 
-    public void submit(String level, int priority) {
+    public void submit() {
         status = "REVIEWING";
-        submittedLevel = level;
-        queuePriority = priority;
         submittedAt = Instant.now();
     }
 
@@ -127,6 +119,10 @@ public class PostRevision {
 
     public void supersede() {
         status = "DRAFT";
+    }
+
+    public void markSpoiler(boolean value) {
+        spoiler = value;
     }
 
     public void purge() {
