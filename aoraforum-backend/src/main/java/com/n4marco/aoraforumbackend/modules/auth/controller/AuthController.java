@@ -1,8 +1,8 @@
 package com.n4marco.aoraforumbackend.modules.auth.controller;
 
 import com.n4marco.aoraforumbackend.core.security.AuthPrincipal;
-import com.n4marco.aoraforumbackend.core.service.passkey.PasskeyService;
-import com.n4marco.aoraforumbackend.core.utils.IpResolver;
+import com.n4marco.aoraforumbackend.modules.auth.service.passkey.PasskeyService;
+import com.n4marco.aoraforumbackend.core.util.IpResolver;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AuthSessionResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.ChangePasswordRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.ChallengeTokenRequest;

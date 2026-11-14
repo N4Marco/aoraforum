@@ -10,13 +10,9 @@ public record AnnouncementResponse(UUID id, String title, String body, String ki
                                    Instant createdAt, String authorName, int recipientCount, long version,
                                    boolean canEdit, boolean canCancel, String cancelReason) {
 
-    public static AnnouncementResponse from(SystemAnnouncement value, String authorName, boolean administrator) {
-        boolean scheduled = value.getStatus().equals("SCHEDULED");
-        boolean upcomingMaintenance = value.getKind().equals("MAINTENANCE") && value.getEndsAt().isAfter(Instant.now())
-                && value.getStatus().equals("PUBLISHED");
+    public static AnnouncementResponse from(SystemAnnouncement value, String authorName, boolean canEdit, boolean canCancel) {
         return new AnnouncementResponse(value.getId(), value.getTitle(), value.getBody(), value.getKind(), value.getStatus(),
                 value.getPublishAt(), value.getStartsAt(), value.getEndsAt(), value.getPublishedAt(), value.getCreatedAt(),
-                authorName, value.getRecipientCount(), value.getVersion(), administrator && scheduled,
-                administrator && (scheduled || upcomingMaintenance), value.getCancelReason());
+                authorName, value.getRecipientCount(), value.getVersion(), canEdit, canCancel, value.getCancelReason());
     }
 }

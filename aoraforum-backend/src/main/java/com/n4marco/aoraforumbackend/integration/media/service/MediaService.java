@@ -1,7 +1,7 @@
 package com.n4marco.aoraforumbackend.integration.media.service;
 
-import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
-import com.n4marco.aoraforumbackend.core.exceptions.BadRequestException;
+import com.n4marco.aoraforumbackend.core.config.ApplicationProperties;
+import com.n4marco.aoraforumbackend.core.exception.BadRequestException;
 import com.n4marco.aoraforumbackend.integration.media.dto.MediaUploadResponse;
 import com.n4marco.aoraforumbackend.integration.media.entity.MediaAsset;
 import com.n4marco.aoraforumbackend.integration.media.entity.MediaUploadIntent;

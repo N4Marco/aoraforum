@@ -1,6 +1,6 @@
 package com.n4marco.aoraforumbackend.core.security;
 
-import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
+import com.n4marco.aoraforumbackend.core.config.ApplicationProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;

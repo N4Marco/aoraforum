@@ -1,7 +1,7 @@
 package com.n4marco.aoraforumbackend.core.controller;
 
 import com.n4marco.aoraforumbackend.core.dto.AssetLinksResponse;
-import com.n4marco.aoraforumbackend.core.service.passkey.PasskeyService;
+import com.n4marco.aoraforumbackend.modules.auth.service.passkey.PasskeyService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
