@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router'
-import AdminAccountScreen from '@/components/administration/AdminAccountScreen'
+import AdminAccountScreen from '@/features/administration/screens/AdminAccountScreen'
 
 export default function AdminAccountRoute() {
   const { id } = useLocalSearchParams<{ id: string }>()

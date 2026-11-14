@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router'
 
-import { useAuthStore } from '@/store/authStore'
+import { useAuthStore } from '@/features/auth/model/authStore'
 
 export default function Index() {
   const status = useAuthStore((state) => state.status)

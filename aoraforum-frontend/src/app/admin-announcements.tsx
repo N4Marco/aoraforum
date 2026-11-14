@@ -1,4 +1,4 @@
-import AdminAnnouncementsScreen from '@/components/notification/AdminAnnouncementsScreen'
+import AdminAnnouncementsScreen from '@/features/notification/screens/AdminAnnouncementsScreen'
 
 export default function AdminAnnouncementsRoute() {
   return <AdminAnnouncementsScreen />

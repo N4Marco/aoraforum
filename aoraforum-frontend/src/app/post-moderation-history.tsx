@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router'
 
-import PostModerationHistoryScreen from '@/components/moderation/PostModerationHistoryScreen'
+import PostModerationHistoryScreen from '@/features/moderation/screens/PostModerationHistoryScreen'
 
 export default function PostModerationHistoryRoute() {
   const { id } = useLocalSearchParams<{ id: string }>()
