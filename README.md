@@ -1,5 +1,7 @@
 # Aora Forum
 
+Cấu trúc và quy ước đặt mã nguồn: [frontend](aoraforum-frontend/README.md) và [backend](aoraforum-backend/README.md).
+
 ## Mục lục
 
 - [Công nghệ](#công-nghệ)
