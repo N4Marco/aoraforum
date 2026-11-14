@@ -1,4 +1,4 @@
-import AnnouncementEditorScreen from '@/components/notification/AnnouncementEditorScreen'
+import AnnouncementEditorScreen from '@/features/notification/screens/AnnouncementEditorScreen'
 import { useLocalSearchParams } from 'expo-router'
 
 export default function AdminAnnouncementRoute() {

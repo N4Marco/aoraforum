@@ -1,7 +1,7 @@
 package com.n4marco.aoraforumbackend.integration.mail.service;
 
 import com.n4marco.aoraforumbackend.integration.mail.enums.OtpMailPurpose;
-import com.n4marco.aoraforumbackend.integration.mail.dto.EmailMessage;
+import com.n4marco.aoraforumbackend.integration.mail.model.EmailMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

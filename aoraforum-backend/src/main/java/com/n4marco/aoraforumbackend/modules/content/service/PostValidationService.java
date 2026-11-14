@@ -4,7 +4,7 @@ import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostBlock;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostTextSpan;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostWriteRequest;
-import com.n4marco.aoraforumbackend.modules.content.utils.PostUrls;
+import com.n4marco.aoraforumbackend.modules.content.util.PostUrls;
 import com.n4marco.aoraforumbackend.modules.taxonomy.entity.TagEntity;
 import com.n4marco.aoraforumbackend.modules.taxonomy.repository.TagRepository;
 import com.n4marco.aoraforumbackend.modules.taxonomy.service.TaxonomyService;

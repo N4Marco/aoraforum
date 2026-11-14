@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.time.Instant;
 
 @Slf4j
 @Component
@@ -50,6 +51,6 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
         response.setStatus(status.value());
         response.setCharacterEncoding("UTF-8");
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(), ApiErrorResponse.from(status, errorCode, message));
+        objectMapper.writeValue(response.getOutputStream(), ApiErrorResponse.from(status, errorCode, message, Instant.now()));
     }
 }

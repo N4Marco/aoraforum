@@ -1,6 +1,6 @@
 package com.n4marco.aoraforumbackend.modules.notification.service;
 
-import com.n4marco.aoraforumbackend.modules.notification.dto.PushMessage;
+import com.n4marco.aoraforumbackend.modules.notification.model.PushMessage;
 import com.n4marco.aoraforumbackend.modules.notification.entity.NotificationPreference;
 import com.n4marco.aoraforumbackend.modules.notification.repository.NotificationRepository;
 import com.n4marco.aoraforumbackend.modules.notification.repository.NotificationPreferenceRepository;
@@ -18,6 +18,7 @@ public class PushDeliveryService {
 
     private final NotificationRepository notifications;
     private final NotificationPreferenceRepository preferences;
+    private final NotificationTextFormatter textFormatter;
 
     @Transactional
     public PushMessage claim(UUID id) {
@@ -32,7 +33,7 @@ public class PushDeliveryService {
         }
         value.claimPush();
         notifications.flush();
-        return PushMessage.from(value);
+        return PushMessage.from(value, textFormatter.format(value));
     }
 
     @Transactional

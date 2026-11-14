@@ -1,6 +1,6 @@
 package com.n4marco.aoraforumbackend.modules.content.service;
 
-import com.n4marco.aoraforumbackend.core.exceptions.ResourceNotFoundException;
+import com.n4marco.aoraforumbackend.core.exception.ResourceNotFoundException;
 import com.n4marco.aoraforumbackend.core.repository.SystemConfigRepository;
 import com.n4marco.aoraforumbackend.integration.media.service.MediaService;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostAuthorResponse;
@@ -21,7 +21,7 @@ import com.n4marco.aoraforumbackend.modules.content.repository.FeaturedPostRepos
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRetentionHoldRepository;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRevisionRepository;
-import com.n4marco.aoraforumbackend.modules.content.utils.PostUrls;
+import com.n4marco.aoraforumbackend.modules.content.util.PostUrls;
 import com.n4marco.aoraforumbackend.modules.profile.repository.ProfileRepository;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TagResponse;
 import com.n4marco.aoraforumbackend.modules.taxonomy.entity.CategoryEntity;

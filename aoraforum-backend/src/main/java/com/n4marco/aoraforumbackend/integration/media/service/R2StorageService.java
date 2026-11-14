@@ -1,8 +1,8 @@
 package com.n4marco.aoraforumbackend.integration.media.service;
 
-import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
-import com.n4marco.aoraforumbackend.core.exceptions.BadRequestException;
-import com.n4marco.aoraforumbackend.integration.media.dto.ValidatedVideo;
+import com.n4marco.aoraforumbackend.core.config.ApplicationProperties;
+import com.n4marco.aoraforumbackend.core.exception.BadRequestException;
+import com.n4marco.aoraforumbackend.integration.media.model.ValidatedVideo;
 import com.n4marco.aoraforumbackend.integration.media.model.ImageContent;
 import jakarta.annotation.PreDestroy;
 import org.springframework.stereotype.Service;

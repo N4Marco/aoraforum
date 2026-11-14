@@ -1,9 +1,9 @@
 package com.n4marco.aoraforumbackend.modules.auth.service;
 
-import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
+import com.n4marco.aoraforumbackend.core.config.ApplicationProperties;
 import com.n4marco.aoraforumbackend.core.security.JwtTokenProvider;
 import com.n4marco.aoraforumbackend.integration.mail.validation.EmailPolicy;
-import com.n4marco.aoraforumbackend.core.service.security.OpaqueTokenService;
+import com.n4marco.aoraforumbackend.core.security.OpaqueTokenService;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AuthSessionResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.LoginRequest;
 import com.n4marco.aoraforumbackend.modules.auth.entity.AuthIdentity;

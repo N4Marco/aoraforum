@@ -1,11 +1,11 @@
 package com.n4marco.aoraforumbackend.modules.auth.service;
 
-import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
+import com.n4marco.aoraforumbackend.core.config.ApplicationProperties;
 import com.n4marco.aoraforumbackend.integration.mail.validation.EmailPolicy;
 import com.n4marco.aoraforumbackend.integration.mail.enums.OtpMailPurpose;
 import com.n4marco.aoraforumbackend.integration.mail.service.OtpMailService;
-import com.n4marco.aoraforumbackend.core.service.otp.OtpChallengeService;
-import com.n4marco.aoraforumbackend.core.service.otp.OtpRateLimiter;
+import com.n4marco.aoraforumbackend.modules.auth.service.otp.OtpChallengeService;
+import com.n4marco.aoraforumbackend.modules.auth.service.otp.OtpRateLimiter;
 import com.n4marco.aoraforumbackend.modules.auth.dto.ChangePasswordRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.OtpChallengeResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.PasswordResetCompleteRequest;

@@ -2,7 +2,7 @@ package com.n4marco.aoraforumbackend.modules.notification.service;
 
 import com.n4marco.aoraforumbackend.integration.firebase.service.FcmSender;
 import com.n4marco.aoraforumbackend.modules.notification.repository.NotificationRepository;
-import com.n4marco.aoraforumbackend.modules.notification.dto.PushMessage;
+import com.n4marco.aoraforumbackend.modules.notification.model.PushMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;

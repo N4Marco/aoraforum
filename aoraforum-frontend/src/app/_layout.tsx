@@ -1,75 +1,14 @@
-import '@/config/env'
-import '../../assets/styles/global.css'
+import '@/shared/config/env'
+import '@/bootstrap/session'
+import '@/assets/styles/global.css'
 
-import { useEffect } from 'react'
-import { ActivityIndicator, Text, View } from 'react-native'
-import { SplashScreen, Stack, usePathname, useRouter } from 'expo-router'
-import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { Stack } from 'expo-router'
 
-import GlobalToast from '@/components/GlobalToast'
-import { useAuthStore } from '@/store/authStore'
-import usePushNotifications from '@/hooks/notification/usePushNotifications'
-
-SplashScreen.preventAutoHideAsync()
-
-const AuthBootstrap = () => {
-  usePushNotifications()
-  const router = useRouter()
-  const pathname = usePathname()
-  const status = useAuthStore((state) => state.status)
-  const initialize = useAuthStore((state) => state.initialize)
-  const shouldRedirectToSignIn = useAuthStore(
-    (state) => state.shouldRedirectToSignIn
-  )
-  const consumeSignInRedirect = useAuthStore(
-    (state) => state.consumeSignInRedirect
-  )
-
-  useEffect(() => {
-    void initialize()
-  }, [initialize])
-
-  useEffect(() => {
-    if (status !== 'idle' && status !== 'initializing') {
-      SplashScreen.hide()
-    }
-  }, [status])
-
-  useEffect(() => {
-    if (
-      !shouldRedirectToSignIn ||
-      status === 'idle' ||
-      status === 'initializing'
-    ) {
-      return
-    }
-
-    consumeSignInRedirect()
-
-    if (pathname !== '/sign-in') {
-      router.replace('/sign-in')
-    }
-  }, [consumeSignInRedirect, pathname, router, shouldRedirectToSignIn, status])
-
-  return null
-}
-
-const AuthLoadingOverlay = () => {
-  const status = useAuthStore((state) => state.status)
-
-  if (status !== 'idle' && status !== 'initializing') {
-    return null
-  }
-
-  return (
-    <View className='absolute inset-0 z-50 items-center justify-center bg-primary px-8'>
-      <ActivityIndicator color='#FF9C01' size='large' />
-      <Text className='mt-4 text-center font-pregular text-sm text-gray-100'>
-        Đang khôi phục phiên đăng nhập...
-      </Text>
-    </View>
-  )
-}
+import AuthBootstrap from '@/bootstrap/auth/AuthBootstrap'
+import AuthLoadingOverlay from '@/bootstrap/auth/AuthLoadingOverlay'
+import ApplicationProviders from '@/bootstrap/providers/ApplicationProviders'
+import GlobalToast from '@/shared/ui/GlobalToast'
+import { useAuthStore } from '@/features/auth/model/authStore'
 
 export default function RootLayout() {
   const isAuthenticated =
@@ -87,7 +26,7 @@ export default function RootLayout() {
   )
 
   return (
-    <SafeAreaProvider>
+    <ApplicationProviders>
       <AuthBootstrap />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name='index' />
@@ -129,6 +68,6 @@ export default function RootLayout() {
       </Stack>
       <AuthLoadingOverlay />
       <GlobalToast />
-    </SafeAreaProvider>
+    </ApplicationProviders>
   )
 }

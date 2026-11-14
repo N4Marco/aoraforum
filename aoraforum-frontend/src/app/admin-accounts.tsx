@@ -1,4 +1,4 @@
-import AdminAccountsScreen from '@/components/administration/AdminAccountsScreen'
+import AdminAccountsScreen from '@/features/administration/screens/AdminAccountsScreen'
 
 export default function AdminAccountsRoute() {
   return <AdminAccountsScreen />

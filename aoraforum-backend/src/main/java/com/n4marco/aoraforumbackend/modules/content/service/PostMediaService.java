@@ -1,9 +1,9 @@
 package com.n4marco.aoraforumbackend.modules.content.service;
 
-import com.n4marco.aoraforumbackend.core.exceptions.BadRequestException;
+import com.n4marco.aoraforumbackend.core.exception.BadRequestException;
 import com.n4marco.aoraforumbackend.core.repository.SystemConfigRepository;
 import com.n4marco.aoraforumbackend.integration.media.dto.MediaUploadResponse;
-import com.n4marco.aoraforumbackend.integration.media.dto.ValidatedVideo;
+import com.n4marco.aoraforumbackend.integration.media.model.ValidatedVideo;
 import com.n4marco.aoraforumbackend.integration.media.entity.MediaAsset;
 import com.n4marco.aoraforumbackend.integration.media.entity.MediaUploadIntent;
 import com.n4marco.aoraforumbackend.integration.media.repository.MediaAssetRepository;

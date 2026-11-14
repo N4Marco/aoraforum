@@ -1,12 +1,12 @@
 package com.n4marco.aoraforumbackend.modules.notification.service;
 
 import com.n4marco.aoraforumbackend.core.security.AuthPrincipal;
-import com.n4marco.aoraforumbackend.core.service.security.OpaqueTokenService;
+import com.n4marco.aoraforumbackend.core.security.OpaqueTokenService;
 import com.n4marco.aoraforumbackend.integration.firebase.service.FcmTokenCipher;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.auth.enums.AuthSessionStatus;
 import com.n4marco.aoraforumbackend.modules.auth.repository.AuthSessionRepository;
-import com.n4marco.aoraforumbackend.modules.notification.dto.FcmRecipient;
+import com.n4marco.aoraforumbackend.modules.notification.model.FcmRecipient;
 import com.n4marco.aoraforumbackend.modules.notification.entity.DeviceToken;
 import com.n4marco.aoraforumbackend.modules.notification.repository.DeviceTokenRepository;
 import lombok.RequiredArgsConstructor;

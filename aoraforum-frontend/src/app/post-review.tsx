@@ -1,5 +1,5 @@
-import PostList from '@/components/content/PostList'
-import ReviewQueueEmpty from '@/components/moderation/ReviewQueueEmpty'
+import PostList from '@/features/content/components/PostList'
+import ReviewQueueEmpty from '@/features/moderation/components/ReviewQueueEmpty'
 
 export default function PostReviewScreen() {
   return (

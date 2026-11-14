@@ -1,6 +1,6 @@
 package com.n4marco.aoraforumbackend.modules.auth.seed;
 
-import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
+import com.n4marco.aoraforumbackend.core.config.ApplicationProperties;
 import com.n4marco.aoraforumbackend.integration.mail.validation.EmailPolicy;
 import com.n4marco.aoraforumbackend.modules.auth.entity.Role;
 import com.n4marco.aoraforumbackend.modules.auth.entity.RoleAssignment;
