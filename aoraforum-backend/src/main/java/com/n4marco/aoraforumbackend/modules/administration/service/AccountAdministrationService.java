@@ -1,8 +1,5 @@
 package com.n4marco.aoraforumbackend.modules.administration.service;
 
-import com.n4marco.aoraforumbackend.core.entity.AuditLog;
-import com.n4marco.aoraforumbackend.core.repository.AuditLogRepository;
-import com.n4marco.aoraforumbackend.integration.media.service.MediaService;
 import com.n4marco.aoraforumbackend.modules.administration.dto.AccountPageResponse;
 import com.n4marco.aoraforumbackend.modules.administration.dto.AccountResponse;
 import com.n4marco.aoraforumbackend.modules.administration.dto.AccountRoleRequest;
@@ -18,8 +15,6 @@ import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
 import com.n4marco.aoraforumbackend.modules.auth.service.AuthService;
 import com.n4marco.aoraforumbackend.modules.auth.service.RoleAuthorizationService;
 import com.n4marco.aoraforumbackend.modules.content.service.PostAccessService;
-import com.n4marco.aoraforumbackend.modules.moderation.repository.AccountRestrictionRepository;
-import com.n4marco.aoraforumbackend.modules.profile.repository.ProfileRepository;
 import com.n4marco.aoraforumbackend.modules.taxonomy.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -30,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -44,13 +38,10 @@ public class AccountAdministrationService {
     private final RoleAssignmentRepository assignments;
     private final RoleAuthorizationService authorization;
     private final PostAccessService access;
-    private final ProfileRepository profiles;
     private final CategoryRepository categories;
-    private final MediaService media;
     private final AuthService auth;
-    private final AuditLogRepository audits;
-    private final AccountRestrictionRepository restrictions;
 
+    // Tìm tài khoản để cấp quyền.
     public AccountPageResponse list(UUID actor, String search, String role, UserStatus status, int page) {
         assertAdmin(actor);
         if (page < 0 || search.length() > 320 || !List.of("", "USER", "MODERATOR").contains(role)) {
@@ -64,11 +55,13 @@ public class AccountAdministrationService {
                 found.hasNext());
     }
 
+    // Đọc quyền của tài khoản.
     public AccountResponse detail(UUID actor, UUID id) {
         assertAdmin(actor);
         return response(actor, requireUser(id));
     }
 
+    // Thay phạm vi và thu hồi phiên cũ.
     @Transactional
     public AccountResponse changeRoles(UUID actor, UUID id, AccountRoleRequest request) {
         assertAdmin(actor);
@@ -110,17 +103,12 @@ public class AccountAdministrationService {
         }
         assignments.flush();
         auth.revokeSessionsAfterPermissionChange(id);
-        AccountResponse after = response(actor, target);
-        audits.save(AuditLog.create(actor, "role:change", "USER", id,
-                Map.of("assignments", before.assignments(), "permissionVersion", before.permissionVersion()),
-                Map.of("assignments", after.assignments(), "permissionVersion", after.permissionVersion(),
-                        "reason", request.reason().trim())));
-        return after;
+        return response(actor, target);
     }
 
+    // Dựng dữ liệu phân quyền.
     private AccountResponse response(UUID actor, User user) {
         Instant now = Instant.now();
-        var profile = profiles.findById(user.getId()).orElse(null);
         var snapshot = authorization.getSnapshot(user.getId(), now);
         String blockedReason = null;
         if (Objects.equals(actor, user.getId())) {
@@ -137,28 +125,28 @@ public class AccountAdministrationService {
                                 .map(category -> category.getName()).orElse("Chuyên mục không còn tồn tại"),
                         assignment.getValidFrom(), assignment.getValidUntil(), assignment.getAssignedBy().getUsername()))
                 .toList();
-        UserStatus status = user.getStatus() == UserStatus.ACTIVE && restrictions.banned(user.getId(), now)
-                ? UserStatus.BANNED : user.getStatus();
-        return new AccountResponse(user.getId(), user.getUsername(), profile == null ? user.getUsername() : profile.getDisplayName(),
-                user.getEmail(), profile == null || profile.getAvatar() == null ? null : media.publicUrl(profile.getAvatar().getObjectKey()),
-                status, user.getRegisteredAt(), snapshot.roles(), Long.toString(snapshot.permissionVersion()),
+        return new AccountResponse(user.getId(), user.getUsername(), user.getEmail(), user.getStatus(), user.getRegisteredAt(), snapshot.roles(), Long.toString(snapshot.permissionVersion()),
                 active, blockedReason == null, blockedReason);
     }
 
+    // Kiểm quyền Admin.
     private void assertAdmin(UUID actor) {
         if (!access.isAdmin(actor)) {
             throw new AuthException(HttpStatus.FORBIDDEN, "ERR_ADMIN_REQUIRED", "Chỉ Admin được quản lý quyền hệ thống.");
         }
     }
 
+    // Tìm tài khoản.
     private User requireUser(UUID id) {
         return users.findById(id).orElseThrow(() -> missing());
     }
 
+    // Trả lỗi thiếu tài khoản.
     private AuthException missing() {
         return new AuthException(HttpStatus.NOT_FOUND, "ERR_ACCOUNT_NOT_FOUND", "Tài khoản không tồn tại.");
     }
 
+    // Trả lỗi dữ liệu quyền.
     private AuthException invalid(String message) {
         return new AuthException(HttpStatus.BAD_REQUEST, "ERR_ROLE_VALIDATION", message);
     }

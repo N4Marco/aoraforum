@@ -1,10 +1,7 @@
 package com.n4marco.aoraforumbackend.modules.taxonomy.controller;
 
-import com.n4marco.aoraforumbackend.core.security.AuthPrincipal;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.CategoryResponse;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.CategoryRequest;
-import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TransferCategoryRequest;
-import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TransferCategoryResponse;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.ReorderTaxonomyRequest;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TagResponse;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TagRequest;
@@ -13,7 +10,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,66 +30,62 @@ import java.util.UUID;
 public class AdminTaxonomyController {
     private final TaxonomyService service;
 
+    // Liệt kê chuyên mục.
     @GetMapping("/categories")
     public List<CategoryResponse> categories() {
         return service.categories();
     }
 
+    // Liệt kê thẻ.
     @GetMapping("/tags")
     public List<TagResponse> tags() {
         return service.tags();
     }
 
+    // Tạo chuyên mục.
     @PostMapping("/categories")
     @ResponseStatus(HttpStatus.CREATED)
-    public CategoryResponse createCategory(@Valid @RequestBody CategoryRequest request,
-                                   @AuthenticationPrincipal AuthPrincipal actor) {
-        return service.saveCategory(null, request, actor.userId());
+    public CategoryResponse createCategory(@Valid @RequestBody CategoryRequest request) {
+        return service.saveCategory(null, request);
     }
 
+    // Sửa chuyên mục.
     @PutMapping("/categories/{id}")
-    public CategoryResponse updateCategory(@PathVariable UUID id, @Valid @RequestBody CategoryRequest request,
-                                   @AuthenticationPrincipal AuthPrincipal actor) {
-        return service.saveCategory(id, request, actor.userId());
+    public CategoryResponse updateCategory(@PathVariable UUID id, @Valid @RequestBody CategoryRequest request) {
+        return service.saveCategory(id, request);
     }
 
+    // Xóa chuyên mục.
     @DeleteMapping("/categories/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteCategory(@PathVariable UUID id,
-                               @AuthenticationPrincipal AuthPrincipal actor) {
-        service.deleteCategory(id, actor.userId());
+    public void deleteCategory(@PathVariable UUID id) {
+        service.deleteCategory(id);
     }
 
-    @PostMapping("/categories/{id}/transfer")
-    public TransferCategoryResponse transferCategory(@PathVariable UUID id,
-                                                     @Valid @RequestBody TransferCategoryRequest request,
-                                                     @AuthenticationPrincipal AuthPrincipal actor) {
-        return service.transferCategory(id, request, actor.userId());
-    }
-
+    // Đổi thứ tự chuyên mục.
     @PostMapping("/categories/{id}/order")
     public List<CategoryResponse> reorderCategory(@PathVariable UUID id,
-                                                   @Valid @RequestBody ReorderTaxonomyRequest request,
-                                                   @AuthenticationPrincipal AuthPrincipal actor) {
-        return service.reorderCategory(id, request.direction(), actor.userId());
+                                                   @Valid @RequestBody ReorderTaxonomyRequest request) {
+        return service.reorderCategory(id, request.direction());
     }
 
+    // Tạo thẻ.
     @PostMapping("/tags")
     @ResponseStatus(HttpStatus.CREATED)
-    public TagResponse createTag(@Valid @RequestBody TagRequest request,
-                         @AuthenticationPrincipal AuthPrincipal actor) {
-        return service.saveTag(null, request, actor.userId());
+    public TagResponse createTag(@Valid @RequestBody TagRequest request) {
+        return service.saveTag(null, request);
     }
 
+    // Sửa thẻ.
     @PutMapping("/tags/{id}")
-    public TagResponse updateTag(@PathVariable UUID id, @Valid @RequestBody TagRequest request,
-                         @AuthenticationPrincipal AuthPrincipal actor) {
-        return service.saveTag(id, request, actor.userId());
+    public TagResponse updateTag(@PathVariable UUID id, @Valid @RequestBody TagRequest request) {
+        return service.saveTag(id, request);
     }
 
+    // Xóa thẻ.
     @DeleteMapping("/tags/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteTag(@PathVariable UUID id, @AuthenticationPrincipal AuthPrincipal actor) {
-        service.deleteTag(id, actor.userId());
+    public void deleteTag(@PathVariable UUID id) {
+        service.deleteTag(id);
     }
 }

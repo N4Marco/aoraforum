@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class UsernamePolicy {
 
+    // Chuẩn hóa và kiểm username.
     public String normalizeAndValidate(String username) {
         String normalized = username.trim();
         if (normalized.length() < 3 || normalized.length() > 50) {

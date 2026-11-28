@@ -6,7 +6,6 @@ import BlankPage from '@/shared/ui/BlankPage'
 import ConfirmationModal from '@/shared/ui/ConfirmationModal'
 import RefreshScrollView from '@/shared/ui/RefreshScrollView'
 import CategoryEditor from '@/features/taxonomy/components/CategoryEditor'
-import TransferCategoryDialog from '@/features/taxonomy/components/TransferCategoryDialog'
 import TagEditor from '@/features/taxonomy/components/TagEditor'
 import TagGroupCard from '@/features/taxonomy/components/TagGroupCard'
 import TagGroupEditor from '@/features/taxonomy/components/TagGroupEditor'
@@ -155,7 +154,6 @@ export default function TaxonomyScreen() {
                 {...taxonomy.orderActions(category)}
                 onEdit={() => taxonomy.setCategoryEditor({ category })}
                 onDelete={() => taxonomy.deleteItem(category)}
-                onTransfer={() => taxonomy.setTransferCategory(category)}
                 onReorder={(direction) => taxonomy.reorder(category, direction)}
               />
             ))}
@@ -166,14 +164,6 @@ export default function TaxonomyScreen() {
           categories={taxonomy.categories}
           onClose={() => taxonomy.setCategoryEditor(null)}
           onSaved={taxonomy.categorySaved}
-        />
-      ) : null}
-      {taxonomy.transferCategory ? (
-        <TransferCategoryDialog
-          category={taxonomy.transferCategory}
-          categories={taxonomy.categories}
-          onClose={() => taxonomy.setTransferCategory(null)}
-          onTransferred={taxonomy.categoryTransferred}
         />
       ) : null}
       {groups.groupEditor ? (

@@ -5,8 +5,6 @@ import com.n4marco.aoraforumbackend.modules.content.dto.PostBlock;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostTextSpan;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostWriteRequest;
 import com.n4marco.aoraforumbackend.modules.content.util.PostUrls;
-import com.n4marco.aoraforumbackend.modules.taxonomy.entity.TagEntity;
-import com.n4marco.aoraforumbackend.modules.taxonomy.repository.TagRepository;
 import com.n4marco.aoraforumbackend.modules.taxonomy.service.TaxonomyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,23 +23,18 @@ public class PostValidationService {
             "text", "heading", "quote", "bullet", "ordered", "link", "image", "video", "divider", "youtube");
 
     private final TaxonomyService taxonomy;
-    private final TagRepository tags;
 
-    public Set<TagEntity> tags(UUID categoryId, List<UUID> ids) {
+    // Kiểm chuyên mục và thẻ được chọn.
+    public void tags(UUID categoryId, List<UUID> ids) {
         taxonomy.assertCategoryInteractive(categoryId);
         if (new HashSet<>(ids).size() != ids.size()) {
             throw invalid("Không chọn trùng thẻ.");
         }
 
-        Set<TagEntity> result = new HashSet<>();
-        for (UUID id : ids) {
-            taxonomy.assertTagInteractive(id);
-            result.add(tags.findById(id).orElseThrow());
-        }
-
-        return result;
+        ids.forEach(taxonomy::assertTagInteractive);
     }
 
+    // Kiểm nội dung nháp hoặc bài gửi.
     public void validate(PostWriteRequest request, boolean submit) {
         if (request.body().blocks().size() > 200) {
             throw invalid("Nội dung quá dài.");
@@ -103,6 +96,7 @@ public class PostValidationService {
         }
     }
 
+    // Kiểm định dạng block.
     private void validateLayout(PostBlock block) {
         if (block.align() != null && !Set.of("left", "center", "right").contains(block.align())) {
             throw invalid("Căn lề nội dung không hợp lệ.");
@@ -117,6 +111,7 @@ public class PostValidationService {
         }
     }
 
+    // Kiểm định dạng chữ.
     private void validateSpans(PostBlock block) {
         if (block.spans() == null) {
             return;
@@ -155,6 +150,7 @@ public class PostValidationService {
         }
     }
 
+    // Trả lỗi nội dung.
     private AuthException invalid(String message) {
         return new AuthException(HttpStatus.BAD_REQUEST, "ERR_POST_VALIDATION", message);
     }

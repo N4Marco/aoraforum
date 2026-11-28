@@ -1,31 +1,25 @@
 import { useState } from 'react'
-import { Pressable, Share, Text, View, useWindowDimensions } from 'react-native'
+import { Pressable, Share, Text, View } from 'react-native'
 import * as Linking from 'expo-linking'
 import { useRouter } from 'expo-router'
 import Toast from 'react-native-toast-message'
 
 import PostAuthorBar from '@/features/content/components/PostAuthorBar'
 import PostBodyView from '@/features/content/components/PostBodyView'
-import PostMenu from '@/features/content/components/PostMenu'
 import PostTagRow from '@/features/content/components/PostTagRow'
 import type { PostSummaryResponse } from '@/features/content/dto/PostSummaryResponse'
 import PostCardActions from './PostCardActions'
 
 export default function PostCard({
   post,
-  featured = false,
   mine = false,
-  maxHeight,
-  onUpdated
+  maxHeight
 }: {
   post: PostSummaryResponse
-  featured?: boolean
   mine?: boolean
   maxHeight?: number
-  onUpdated?: () => void
 }) {
   const router = useRouter()
-  const { fontScale } = useWindowDimensions()
   const [contentHeight, setContentHeight] = useState(0)
   const [previewHeight, setPreviewHeight] = useState(0)
   const hasMore = post.hasMoreContent || contentHeight > previewHeight + 1
@@ -56,7 +50,6 @@ export default function PostCard({
             date={post.publishedAt ?? post.createdAt}
           />
         </View>
-        <PostMenu id={post.id} onUpdated={onUpdated} />
       </View>
       <Pressable
         accessibilityRole='button'
@@ -76,24 +69,6 @@ export default function PostCard({
             className='font-psemibold text-base leading-7 text-white'
             style={{ includeFontPadding: false }}
           >
-            {featured ? (
-              <View
-                className='items-center justify-center overflow-hidden rounded-md border border-blue-500 bg-blue-600'
-                style={{ width: 68 * fontScale, height: 20 * fontScale }}
-              >
-                <Text
-                  className='font-psemibold text-white'
-                  style={{
-                    fontSize: 13,
-                    lineHeight: 18,
-                    includeFontPadding: false
-                  }}
-                >
-                  Nổi bật
-                </Text>
-              </View>
-            ) : null}
-            {featured ? ' ' : ''}
             {post.title || 'Bản nháp chưa có tiêu đề'}
           </Text>
           <View pointerEvents='none' accessible={false} className='mt-2'>

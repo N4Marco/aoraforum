@@ -20,16 +20,19 @@ public class TaxonomyController {
     private final TaxonomyService service;
     private final TagGroupService tagGroupService;
 
+    // Liệt kê nhóm thẻ.
     @GetMapping("/tag-groups")
     public List<TagGroupResponse> tagGroups() {
         return tagGroupService.groups();
     }
 
+    // Liệt kê chuyên mục.
     @GetMapping("/categories")
     public List<CategoryResponse> categories() {
         return service.categories();
     }
 
+    // Liệt kê thẻ.
     @GetMapping("/tags")
     public List<TagResponse> tags() {
         return service.tags();

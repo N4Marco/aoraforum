@@ -21,6 +21,7 @@ public class SmtpEmailSender implements EmailSender {
     private final JavaMailSender mailSender;
     private final ApplicationProperties applicationProperties;
 
+    // Gửi email qua SMTP.
     @Override
     public void send(EmailMessage email) {
         var message = mailSender.createMimeMessage();

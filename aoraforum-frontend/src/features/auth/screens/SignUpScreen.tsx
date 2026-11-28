@@ -8,7 +8,6 @@ import {
 import { Link } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import AuthMethodOptions from '@/features/auth/components/AuthMethodOptions'
 import RefreshScrollView from '@/shared/ui/RefreshScrollView'
 import useSignUp from '@/features/auth/hooks/useSignUp'
 import DeadlineText from '@/shared/ui/DeadlineText'
@@ -33,9 +32,7 @@ export default function SignUpScreen() {
     isSubmitting,
     startEmailRegistration,
     completeEmailRegistration,
-    resendRegistrationOtp,
-    handleOAuth,
-    handlePasskey
+    resendRegistrationOtp
   } = useSignUp()
   return (
     <SafeAreaView className='flex-1 bg-primary'>
@@ -184,15 +181,6 @@ export default function SignUpScreen() {
                 </Pressable>
               ) : null}
             </View>
-
-            {!transactionToken ? (
-              <AuthMethodOptions
-                mode='sign-up'
-                disabled={isSubmitting}
-                onOAuth={(provider) => void handleOAuth(provider)}
-                onPasskey={() => void handlePasskey()}
-              />
-            ) : null}
 
             <Link href='/sign-in' asChild>
               <Pressable

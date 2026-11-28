@@ -1,5 +1,6 @@
 package com.n4marco.aoraforumbackend.modules.content.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TagResponse;
 
 import java.time.Instant;
@@ -19,18 +20,10 @@ public record PostResponse(
         PostAuthorResponse author,
         boolean canEdit,
         boolean hasRevisions,
-        boolean canManage,
         boolean canReview,
-        boolean canDelete,
-        boolean canRestore,
-        Instant deletedAt,
-        Instant restoreUntil,
-        List<PostRetentionHoldResponse> retentionHolds,
-        boolean canFeature,
-        boolean canFeatureHome,
-        boolean featuredInCategory,
-        boolean featuredHome,
         PostRevisionResponse publishedRevision,
         PostRevisionResponse pendingRevision,
-        List<TagResponse> tags
+        List<TagResponse> tags,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        PostReviewClaimResponse reviewClaim
 ) {}

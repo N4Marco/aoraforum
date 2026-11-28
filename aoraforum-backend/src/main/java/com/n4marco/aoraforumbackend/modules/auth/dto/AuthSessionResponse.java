@@ -8,7 +8,6 @@ public record AuthSessionResponse(
         String accessToken,
         String refreshToken,
         Instant refreshTokenExpiresAt,
-        String installationId,
         User user
 ) {
     public record User(UUID id, String username, List<String> roles) {

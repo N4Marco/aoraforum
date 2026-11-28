@@ -13,6 +13,7 @@ export default function PostArticle({
   title,
   blocks,
   media,
+  spoiler = false,
   tags
 }: {
   author: PostAuthorResponse
@@ -21,6 +22,7 @@ export default function PostArticle({
   title: string
   blocks: PostBlock[]
   media: Record<string, PostDraftMedia>
+  spoiler?: boolean
   tags: { id: string; name: string }[]
 }) {
   return (
@@ -29,7 +31,7 @@ export default function PostArticle({
       <Text className='mb-2 w-full font-psemibold text-base leading-6 text-white'>
         {title || 'Chưa có tiêu đề'}
       </Text>
-      <PostBodyView blocks={blocks} media={media} />
+      <PostBodyView blocks={blocks} media={media} spoiler={spoiler} />
       {tags.length ? (
         <View className='mt-5 flex-row flex-wrap gap-2'>
           {tags.map((tag) => (

@@ -22,7 +22,7 @@ export default function usePostHistory(id: string) {
     try {
       const [post, revisions] = await Promise.all([
         postApi.get(id),
-        postApi.history(id, true)
+        postApi.history(id)
       ])
       if (request !== version.current) {
         return

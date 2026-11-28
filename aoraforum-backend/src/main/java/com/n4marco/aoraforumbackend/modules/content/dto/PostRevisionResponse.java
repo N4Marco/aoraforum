@@ -8,8 +8,6 @@ import java.util.UUID;
 
 public record PostRevisionResponse(
         UUID id,
-        UUID baseRevisionId,
-        int number,
         String status,
         String title,
         PostBody body,
@@ -19,9 +17,7 @@ public record PostRevisionResponse(
         boolean spoiler,
         Instant submittedAt,
         Instant reviewedAt,
-        String reviewReason,
         List<PostMediaResponse> media,
         Instant createdAt,
-        PostAuthorResponse reviewer,
         List<TagResponse> tags
 ) {}

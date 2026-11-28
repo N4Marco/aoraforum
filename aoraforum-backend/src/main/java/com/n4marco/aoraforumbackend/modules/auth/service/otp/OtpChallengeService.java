@@ -27,6 +27,7 @@ public class OtpChallengeService {
     private final ApplicationProperties applicationProperties;
     private final SecureRandom secureRandom = new SecureRandom();
 
+    // Tạo OTP và token giao dịch.
     public IssuedOtp create(
             User user,
             String email,
@@ -49,7 +50,6 @@ public class OtpChallengeService {
                 passwordHash,
                 purpose,
                 hashOtp(transactionToken, otp),
-                null,
                 now.plusMillis(applicationProperties.auth().otpExpirationMs()),
                 now
         );
@@ -57,6 +57,7 @@ public class OtpChallengeService {
         return new IssuedOtp(transactionToken, otp, challenge.getExpiresAt());
     }
 
+    // Kiểm OTP và đánh dấu đã dùng.
     public AuthChallenge verify(String transactionToken, String otp, AuthChallengePurpose purpose, Instant now) {
         AuthChallenge challenge = requireUsable(transactionToken, purpose, now);
 
@@ -80,6 +81,7 @@ public class OtpChallengeService {
         return challenge;
     }
 
+    // Tìm challenge còn hiệu lực.
     public AuthChallenge requireUsable(
             String transactionToken,
             AuthChallengePurpose purpose,
@@ -94,12 +96,14 @@ public class OtpChallengeService {
         return challenge;
     }
 
+    // Băm OTP theo challenge.
     private String hashOtp(String transactionToken, String otp) {
         return opaqueTokenService.hash(
                 applicationProperties.auth().otpPepper() + "\u0000" + transactionToken + "\u0000" + otp
         );
     }
 
+    // Trả lỗi OTP.
     private AuthException invalidOtp() {
         return new AuthException(
                 HttpStatus.BAD_REQUEST,

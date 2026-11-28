@@ -7,7 +7,7 @@ import { postError } from '@/features/content/api/postApi'
 import { assignableRoles } from '@/features/administration/constants/administration'
 import ConfirmationModal from '@/shared/ui/ConfirmationModal'
 import ActionButton from '@/shared/ui/ActionButton'
-import ModerationChoices from '@/features/moderation/components/ModerationChoices'
+import ChoiceGroup from '@/shared/ui/ChoiceGroup'
 import useConfirmation from '@/shared/hooks/useConfirmation'
 import type { AccountRoleRequest } from '@/features/administration/dto/AccountRoleRequest'
 import type { AccountResponse } from '@/features/administration/dto/AccountResponse'
@@ -53,7 +53,6 @@ export default function AccountPermissionForm({
   const [scope, setScope] = useState<RoleScope>(currentScope)
   const [categoryIds, setCategoryIds] = useState(currentCategories)
   const [expiresOn, setExpiresOn] = useState(currentExpiry?.slice(0, 10) ?? '')
-  const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const { requestConfirmation, confirmationProps } = useConfirmation()
   const busy = disabled || confirmationProps.busy
@@ -78,10 +77,6 @@ export default function AccountPermissionForm({
 
   const save = () => {
     setError('')
-    if (!reason.trim()) {
-      setError('Nhập lý do thay đổi quyền.')
-      return
-    }
     if (scope === 'CATEGORY' && !categoryIds.length) {
       setError('Chọn ít nhất một chuyên mục.')
       return
@@ -109,8 +104,7 @@ export default function AccountPermissionForm({
       scope,
       categoryIds,
       validUntil,
-      permissionVersion: account.permissionVersion,
-      reason: reason.trim()
+      permissionVersion: account.permissionVersion
     }
     const scopeText =
       scope === 'GLOBAL'
@@ -123,7 +117,7 @@ export default function AccountPermissionForm({
       title:
         role === 'USER' ? 'Gỡ quyền quản trị?' : 'Thay đổi quyền tài khoản?',
       message: [
-        `${account.displayName} sẽ có vai trò ${assignableRoles[role]}${role === 'USER' ? '' : ' tại ' + scopeText}.`,
+        `${account.username} sẽ có vai trò ${assignableRoles[role]}${role === 'USER' ? '' : ' tại ' + scopeText}.`,
         validUntil
           ? `Quyền có hiệu lực đến ${new Date(validUntil).toLocaleString('vi-VN')}.`
           : '',
@@ -156,7 +150,7 @@ export default function AccountPermissionForm({
   return (
     <View className='gap-4'>
       <Text className='font-psemibold text-base text-white'>Vai trò mới</Text>
-      <ModerationChoices
+      <ChoiceGroup
         options={assignableRoles}
         value={role}
         onChange={(value) => changeRole(value as AssignableRole)}
@@ -167,7 +161,7 @@ export default function AccountPermissionForm({
           <Text className='font-pmedium text-sm text-white'>
             Phạm vi kiểm duyệt
           </Text>
-          <ModerationChoices
+          <ChoiceGroup
             options={{ GLOBAL: 'Toàn hệ thống', CATEGORY: 'Theo chuyên mục' }}
             value={scope}
             onChange={(value) => {
@@ -210,18 +204,6 @@ export default function AccountPermissionForm({
           </Text>
         </>
       ) : null}
-      <Text className='font-pmedium text-sm text-white'>Lý do thay đổi</Text>
-      <TextInput
-        value={reason}
-        onChangeText={setReason}
-        editable={!busy}
-        multiline
-        maxLength={1000}
-        textAlignVertical='top'
-        placeholder='Lý do cấp, điều chỉnh hoặc gỡ quyền'
-        placeholderTextColor='#74748A'
-        className='min-h-24 rounded-xl border border-black-200 bg-black-100 p-4 text-white'
-      />
       {error ? (
         <Text accessibilityRole='alert' className='text-sm text-red-300'>
           {error}
@@ -234,7 +216,7 @@ export default function AccountPermissionForm({
             : 'Lưu quyền'
         }
         primary
-        disabled={busy || !dirty || !reason.trim()}
+        disabled={busy || !dirty}
         onPress={save}
       />
       <ConfirmationModal {...confirmationProps} />

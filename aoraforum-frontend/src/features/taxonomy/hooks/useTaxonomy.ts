@@ -10,7 +10,6 @@ import useConfirmation from '@/shared/hooks/useConfirmation'
 import { useAuthStore } from '@/features/auth/model/authStore'
 import type { CategoryResponse } from '@/features/taxonomy/dto/CategoryResponse'
 import type { SortDirection } from '@/features/taxonomy/enums/SortDirection'
-import type { TransferCategoryResponse } from '@/features/taxonomy/dto/TransferCategoryResponse'
 import { categoryRows, sortTaxonomy } from '@/features/taxonomy/lib/taxonomy'
 
 export default function useTaxonomy() {
@@ -29,8 +28,6 @@ export default function useTaxonomy() {
   const [categoryEditor, setCategoryEditor] = useState<{
     category: CategoryResponse | null
   } | null>(null)
-  const [transferCategory, setTransferCategory] =
-    useState<CategoryResponse | null>(null)
   const [mutatingId, setMutatingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const mutation = useRef(false)
@@ -123,18 +120,10 @@ export default function useTaxonomy() {
     Toast.show({ type: 'success', text1: 'Đã lưu chuyên mục' })
     void load()
   }
-  const categoryTransferred = (result: TransferCategoryResponse) => {
-    setTransferCategory(null)
-    Toast.show({
-      type: 'success',
-      text1: `Đã chuyển ${result.postsMoved} bài viết và ${result.categoriesMoved} chuyên mục con`
-    })
-    void load()
-  }
   const deleteItem = (category: CategoryResponse) => {
     requestConfirmation({
       title: 'Xóa chuyên mục?',
-      message: `Xóa “${category.name}”. Nếu còn bài viết hoặc chuyên mục con, hãy dùng Chuyển trước.`,
+      message: `Xóa “${category.name}”. Có thể lưu trữ chuyên mục còn được sử dụng.`,
       confirmLabel: 'Xóa',
       destructive: true,
       onConfirm: () => removeCategory(category)
@@ -166,16 +155,12 @@ export default function useTaxonomy() {
     error,
     categoryEditor,
     setCategoryEditor,
-    transferCategory,
-    setTransferCategory,
     deletingId,
     load,
     rows,
-    modalOpen:
-      !!categoryEditor || !!transferCategory || confirmationProps.visible,
+    modalOpen: !!categoryEditor || confirmationProps.visible,
     disabled: loading || mutatingId !== null,
     categorySaved,
-    categoryTransferred,
     deleteItem,
     reorder: confirmReorder,
     confirmationProps,

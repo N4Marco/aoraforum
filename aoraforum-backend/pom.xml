@@ -20,7 +20,6 @@
         <jjwt.version>0.13.0</jjwt.version>
         <springdoc.version>3.0.3</springdoc.version>
         <awssdk.version>2.46.10</awssdk.version>
-        <webauthn.version>2.10.1</webauthn.version>
     </properties>
 
     <dependencyManagement>
@@ -37,11 +36,6 @@
     </dependencyManagement>
 
     <dependencies>
-        <dependency>
-            <groupId>com.google.firebase</groupId>
-            <artifactId>firebase-admin</artifactId>
-            <version>9.12.0</version>
-        </dependency>
         <!-- ===== WEB ===== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -91,21 +85,10 @@
             <artifactId>commons-pool2</artifactId>
         </dependency>
 
-
         <!-- ===== SECURITY ===== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-oauth2-jose</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>com.yubico</groupId>
-            <artifactId>webauthn-server-core</artifactId>
-            <version>${webauthn.version}</version>
         </dependency>
 
         <dependency>

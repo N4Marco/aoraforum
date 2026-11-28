@@ -6,5 +6,4 @@ export interface AccountRoleRequest {
   categoryIds: string[]
   validUntil?: string | null
   permissionVersion: string
-  reason: string
 }

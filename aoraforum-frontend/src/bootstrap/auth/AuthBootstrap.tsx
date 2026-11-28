@@ -2,12 +2,10 @@ import { useEffect } from 'react'
 import { SplashScreen, usePathname, useRouter } from 'expo-router'
 
 import { useAuthStore } from '@/features/auth/model/authStore'
-import usePushNotifications from '@/features/notification/hooks/usePushNotifications'
 
 SplashScreen.preventAutoHideAsync()
 
 export default function AuthBootstrap() {
-  usePushNotifications()
   const router = useRouter()
   const pathname = usePathname()
   const status = useAuthStore((state) => state.status)

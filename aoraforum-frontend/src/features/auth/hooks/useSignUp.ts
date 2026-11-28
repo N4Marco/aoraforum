@@ -4,12 +4,8 @@ import { useRouter } from 'expo-router'
 import { authApi } from '@/features/auth/api/authApi'
 import { getApiErrorMessage } from '@/shared/api/errorMessage'
 import { AuthFlowError } from '@/shared/api/AuthFlowError'
-import { authTokenVault } from '@/features/auth/storage/authTokenVault'
-import { runOAuthSignIn } from '@/features/auth/services/oauthFlow'
-import { registerWithPasskey } from '@/features/auth/services/passkeyFlow'
 import { EMAIL_PATTERN } from '@/features/auth/constants/auth'
 import { useAuthStore } from '@/features/auth/model/authStore'
-import type { OAuthProvider } from '@/features/auth/model/types'
 import useCountdown from '@/shared/hooks/useCountdown'
 
 export default function useSignUp() {
@@ -88,11 +84,9 @@ export default function useSignUp() {
     setIsSubmitting(true)
     setError(null)
     try {
-      const installationId = await authTokenVault.getInstallationId()
       const session = await authApi.completeRegistration({
         transactionToken,
-        otp,
-        installationId: installationId || undefined
+        otp
       })
       if (!(await acceptSession(session))) {
         throw new AuthFlowError('Không thể hoàn tất đăng ký. Vui lòng thử lại.')
@@ -128,49 +122,7 @@ export default function useSignUp() {
       setIsSubmitting(false)
     }
   }
-  const handleOAuth = async (provider: OAuthProvider) => {
-    setIsSubmitting(true)
-    setError(null)
-    try {
-      const response = await runOAuthSignIn(provider)
-      if (response.linkRequired) {
-        throw new AuthFlowError(
-          'Email này đã có tài khoản. Vui lòng đăng nhập để liên kết an toàn.'
-        )
-      }
-      if (!response.session || !(await acceptSession(response.session))) {
-        throw new AuthFlowError('Không thể hoàn tất đăng ký. Vui lòng thử lại.')
-      }
-      router.replace('/home')
-    } catch (requestError) {
-      setError(getApiErrorMessage(requestError))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-  const handlePasskey = async () => {
-    const validationError = validateIdentity()
-    if (validationError) {
-      setError(validationError)
-      return
-    }
-    setIsSubmitting(true)
-    setError(null)
-    try {
-      const session = await registerWithPasskey({
-        username: username.trim(),
-        email: email.trim()
-      })
-      if (!(await acceptSession(session))) {
-        throw new AuthFlowError('Không thể hoàn tất đăng ký. Vui lòng thử lại.')
-      }
-      router.replace('/home')
-    } catch (requestError) {
-      setError(getApiErrorMessage(requestError))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
+
   return {
     username,
     setUsername,
@@ -190,8 +142,6 @@ export default function useSignUp() {
     isSubmitting,
     startEmailRegistration,
     completeEmailRegistration,
-    resendRegistrationOtp,
-    handleOAuth,
-    handlePasskey
+    resendRegistrationOtp
   }
 }

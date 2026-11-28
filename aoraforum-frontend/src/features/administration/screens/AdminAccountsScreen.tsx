@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons'
 import ScreenHeader from '@/shared/ui/ScreenHeader'
 import AdminAccountCard from '@/features/administration/components/AdminAccountCard'
 import useAdminAccounts from '@/features/administration/hooks/useAdminAccounts'
-import ModerationChoices from '@/features/moderation/components/ModerationChoices'
+import ChoiceGroup from '@/shared/ui/ChoiceGroup'
 import ActionButton from '@/shared/ui/ActionButton'
 import {
   accountRoles,
@@ -61,7 +61,7 @@ export default function AdminAccountsScreen() {
         {filters ? (
           <>
             <Text className='text-xs text-gray-100'>Vai trò</Text>
-            <ModerationChoices
+            <ChoiceGroup
               options={{ '': 'Tất cả', ...assignableRoles }}
               value={accounts.role}
               onChange={(value) =>
@@ -69,7 +69,7 @@ export default function AdminAccountsScreen() {
               }
             />
             <Text className='text-xs text-gray-100'>Trạng thái</Text>
-            <ModerationChoices
+            <ChoiceGroup
               options={{ '': 'Tất cả', ...eligibleAccountStatuses }}
               value={accounts.status}
               onChange={(value) => accounts.setStatus(value as UserStatus | '')}

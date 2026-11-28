@@ -33,9 +33,7 @@ public class LoginRateLimiter {
     private final OpaqueTokenService opaqueTokenService;
     private final ApplicationProperties applicationProperties;
 
-    /**
-     * Chặn sớm yêu cầu nếu cặp email/IP đã đạt số lần đăng nhập sai cho phép.
-     */
+    // Kiểm giới hạn đăng nhập.
     public void assertAllowed(String normalizedEmail, String clientIp) {
         String key = buildKey(normalizedEmail, clientIp);
         try {
@@ -47,9 +45,7 @@ public class LoginRateLimiter {
         }
     }
 
-    /**
-     * Tăng bộ đếm lỗi bằng Lua để thao tác INCR và đặt TTL diễn ra nguyên tử trong Redis.
-     */
+    // Tăng số lần nhập sai.
     public void recordFailure(String normalizedEmail, String clientIp) {
         String key = buildKey(normalizedEmail, clientIp);
         try {
@@ -66,9 +62,7 @@ public class LoginRateLimiter {
         }
     }
 
-    /**
-     * Xóa bộ đếm của đúng cặp email/IP sau khi mật khẩu được xác thực thành công.
-     */
+    // Xóa bộ đếm nhập sai.
     public void clear(String normalizedEmail, String clientIp) {
         try {
             redisTemplate.delete(buildKey(normalizedEmail, clientIp));
@@ -77,6 +71,7 @@ public class LoginRateLimiter {
         }
     }
 
+    // Đọc số lần nhập sai.
     private long getAttempts(String key) {
         String rawAttempts = redisTemplate.opsForValue().get(key);
         if (rawAttempts == null) {
@@ -90,11 +85,13 @@ public class LoginRateLimiter {
         }
     }
 
+    // Tạo khóa giới hạn.
     private String buildKey(String normalizedEmail, String clientIp) {
         String safeIp = clientIp == null || clientIp.isBlank() ? "unknown" : clientIp.trim();
         return KEY_PREFIX + opaqueTokenService.hash(normalizedEmail + "\u0000" + safeIp);
     }
 
+    // Trả lỗi quá số lần.
     private AuthException rateLimited(String key) {
         long defaultTtl = Math.max(
                 1L,
@@ -110,6 +107,7 @@ public class LoginRateLimiter {
         );
     }
 
+    // Đọc thời gian chờ.
     private Long getTtlSafely(String key) {
         try {
             return redisTemplate.getExpire(key, TimeUnit.SECONDS);

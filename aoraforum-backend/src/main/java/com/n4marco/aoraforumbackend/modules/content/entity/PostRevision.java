@@ -4,9 +4,10 @@ import com.n4marco.aoraforumbackend.modules.content.dto.PostBody;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostWriteRequest;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -29,17 +30,8 @@ public class PostRevision {
     @Column(name = "post_id", nullable = false)
     private UUID postId;
 
-    @Column(name = "editor_id", nullable = false)
-    private UUID editorId;
-
-    @Column(name = "base_revision_id")
-    private UUID baseRevisionId;
-
-    @Column(name = "revision_number", nullable = false)
-    private int number;
-
-    @Column(nullable = false)
-    private String status;
+    @Column(name = "category_id", nullable = false)
+    private UUID categoryId;
 
     @Column(nullable = false, length = 300)
     private String title;
@@ -48,15 +40,16 @@ public class PostRevision {
     @Column(nullable = false, columnDefinition = "jsonb")
     private PostBody body;
 
-    @Column(name = "category_id", nullable = false)
-    private UUID categoryId;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "tag_ids", nullable = false, columnDefinition = "jsonb")
+    private List<UUID> tagIds;
 
     @Column(nullable = false)
     private boolean spoiler;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "tag_ids", nullable = false, columnDefinition = "jsonb")
-    private List<UUID> tagIds;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private PostStatus status;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -67,23 +60,22 @@ public class PostRevision {
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
-    @Version
-    @Column(name = "entity_version", nullable = false)
-    private long version;
+    @Column(name = "reviewer_id")
+    private UUID reviewerId;
 
-    public static PostRevision create(Post post, UUID actor, int number) {
+    @Column(name = "rejection_reason", length = 2000)
+    private String rejectionReason;
+
+    public static PostRevision draft(UUID postId) {
         PostRevision revision = new PostRevision();
         revision.id = UUID.randomUUID();
-        revision.postId = post.getId();
-        revision.editorId = actor;
-        revision.number = number;
-        revision.baseRevisionId = post.getPublishedRevisionId();
-        revision.status = "DRAFT";
+        revision.postId = postId;
+        revision.status = PostStatus.DRAFT;
         revision.createdAt = Instant.now();
         return revision;
     }
 
-    public void update(PostWriteRequest request) {
+    public void write(PostWriteRequest request) {
         title = request.title().trim();
         body = request.body();
         categoryId = request.categoryId();
@@ -92,28 +84,17 @@ public class PostRevision {
     }
 
     public void submit() {
-        status = "REVIEWING";
+        status = PostStatus.REVIEWING;
         submittedAt = Instant.now();
     }
 
-    public void approve() {
-        status = "PUBLISHED";
+    public void claim(UUID actor) {
+        reviewerId = actor;
+    }
+
+    public void decide(boolean approved, String reason) {
+        status = approved ? PostStatus.PUBLISHED : PostStatus.REJECTED;
+        rejectionReason = approved ? null : reason;
         reviewedAt = Instant.now();
     }
-
-    public void reject() {
-        status = "REJECTED";
-        reviewedAt = Instant.now();
-    }
-
-    public void markSpoiler(boolean value) {
-        spoiler = value;
-    }
-
-    public void purge() {
-        title = "[Bài viết đã xóa]";
-        body = new PostBody(List.of());
-        tagIds = List.of();
-    }
-
 }

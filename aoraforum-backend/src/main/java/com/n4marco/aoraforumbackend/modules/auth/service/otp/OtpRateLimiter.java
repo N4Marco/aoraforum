@@ -33,6 +33,7 @@ public class OtpRateLimiter {
     private final OpaqueTokenService opaqueTokenService;
     private final ApplicationProperties applicationProperties;
 
+    // Giới hạn gửi OTP.
     public void recordSend(String normalizedEmail, String clientIp) {
         String emailKey = EMAIL_PREFIX + opaqueTokenService.hash(normalizedEmail);
         String safeIp = clientIp == null || clientIp.isBlank() ? "unknown" : clientIp.trim();
@@ -50,6 +51,7 @@ public class OtpRateLimiter {
         }
     }
 
+    // Tăng bộ đếm gửi mã.
     private long increment(String key, long windowMs) {
         Long count = redisTemplate.execute(
                 INCREMENT_SCRIPT,
@@ -59,6 +61,7 @@ public class OtpRateLimiter {
         return count == null ? 0L : count;
     }
 
+    // Trả lỗi gửi quá nhiều.
     private AuthException rateLimited() {
         long retryAfter = Math.max(
                 1L,

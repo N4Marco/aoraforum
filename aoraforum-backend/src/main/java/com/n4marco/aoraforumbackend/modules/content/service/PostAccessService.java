@@ -6,7 +6,6 @@ import com.n4marco.aoraforumbackend.modules.auth.enums.UserStatus;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.auth.repository.RoleAssignmentRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
-import com.n4marco.aoraforumbackend.modules.moderation.repository.AccountRestrictionRepository;
 import com.n4marco.aoraforumbackend.modules.taxonomy.entity.CategoryEntity;
 import com.n4marco.aoraforumbackend.modules.taxonomy.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,25 +26,22 @@ public class PostAccessService {
 
     private final UserRepository users;
     private final RoleAssignmentRepository roles;
-    private final AccountRestrictionRepository restrictions;
     private final CategoryRepository categories;
 
-    public void assertPosting(UUID actor, UUID categoryId) {
+    // Kiểm tài khoản được phép đăng.
+    public void assertPosting(UUID actor) {
         if (users.findById(actor).filter(user -> user.getStatus() == UserStatus.ACTIVE).isEmpty()) {
             throw new AuthException(HttpStatus.FORBIDDEN, "ERR_POST_ACCOUNT", "Tài khoản không thể đăng bài.");
         }
-
-        if (!isAdmin(actor) && restrictions.preventsPosting(actor, ancestors(categoryId), Instant.now())) {
-            throw new AuthException(HttpStatus.FORBIDDEN, "ERR_POST_MUTED",
-                    "Tài khoản đang bị hạn chế đăng bài trong chuyên mục này.");
-        }
     }
 
+    // Kiểm vai trò Admin.
     public boolean isAdmin(UUID actor) {
         return actor != null && roles.findActiveAssignments(actor, Instant.now()).stream()
                 .anyMatch(role -> role.getRole().getCode().equals("ADMIN"));
     }
 
+    // Kiểm phạm vi được duyệt.
     public boolean canReview(UUID actor, UUID categoryId) {
         if (actor == null) {
             return false;
@@ -54,6 +50,7 @@ public class PostAccessService {
         return canReview(roles.findActiveAssignments(actor, Instant.now()), categoryId);
     }
 
+    // Kiểm phạm vi được duyệt.
     private boolean canReview(List<RoleAssignment> assignments, UUID categoryId) {
         Set<UUID> ancestors = ancestors(categoryId);
         for (RoleAssignment assignment : assignments) {
@@ -77,13 +74,7 @@ public class PostAccessService {
         return false;
     }
 
-    public void assertReviewer(UUID actor, UUID categoryId) {
-        if (!canReview(actor, categoryId)) {
-            throw new AuthException(HttpStatus.FORBIDDEN, "ERR_POST_SCOPE",
-                    "Bạn không có quyền duyệt nội dung trong phạm vi này.");
-        }
-    }
-
+    // Lấy các chuyên mục được duyệt.
     public Set<UUID> reviewCategories(UUID actor) {
         Set<UUID> allowed = new HashSet<>();
         if (actor == null) {
@@ -99,6 +90,7 @@ public class PostAccessService {
         return allowed;
     }
 
+    // Lấy chuyên mục và các cấp cha.
     private Set<UUID> ancestors(UUID categoryId) {
         Set<UUID> result = new HashSet<>();
         CategoryEntity category = categories.findById(categoryId).orElse(null);

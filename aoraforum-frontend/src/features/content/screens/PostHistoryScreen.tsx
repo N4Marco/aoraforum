@@ -65,7 +65,7 @@ export default function PostHistoryScreen({ id }: { id: string }) {
                 >
                   <View className='flex-1'>
                     <Text className='font-psemibold text-sm text-white'>
-                      Bản {revision.number} · Đã duyệt
+                      Phiên bản đã duyệt
                     </Text>
                     <Text className='mt-1 text-xs text-gray-100'>
                       <RelativeTime
@@ -88,6 +88,7 @@ export default function PostHistoryScreen({ id }: { id: string }) {
                     categoryName={revision.categoryName}
                     date={revision.reviewedAt ?? revision.createdAt}
                     title={revision.title}
+                    spoiler={revision.spoiler}
                     blocks={revision.body.blocks}
                     media={Object.fromEntries(
                       revision.media.map((item) => [item.id, item])

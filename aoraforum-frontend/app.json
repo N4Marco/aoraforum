@@ -1,16 +1,15 @@
 {
   "expo": {
-    "name": "Aora Forum",
-    "slug": "aoraforum-frontend",
+    "name": "Aora Forum BTL",
+    "slug": "aoraforum-btl",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "aoraforum",
+    "scheme": "aoraforum-btl",
     "platforms": ["android"],
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "com.n4marco.aoraforum",
-      "googleServicesFile": "./google-services.json",
+      "package": "com.n4marco.aoraforum.btl",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -30,8 +29,7 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store",
-      ["expo-notifications", { "color": "#FF9C01", "defaultChannel": "aora-notifications" }]
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

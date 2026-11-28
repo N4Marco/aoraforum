@@ -4,7 +4,6 @@ import { Image, Pressable, Text, TextInput, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useAuthStore } from '@/features/auth/model/authStore'
 import useSearchHistory from '@/features/content/hooks/useSearchHistory'
-import MaintenanceNotice from '@/features/home/components/MaintenanceNotice'
 
 const logo = require('@/assets/images/logo-small.png')
 
@@ -47,7 +46,6 @@ export default function HomeHeader({
           accessibilityLabel='Aora Forum'
         />
       </View>
-      <MaintenanceNotice />
       <View className='min-h-11 flex-row items-center rounded-2xl border border-black-200 bg-black-100 pl-4'>
         <TextInput
           accessibilityLabel='Tìm bài viết, nội dung hoặc tác giả'

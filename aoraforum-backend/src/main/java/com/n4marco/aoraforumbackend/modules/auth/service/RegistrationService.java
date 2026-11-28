@@ -41,6 +41,7 @@ public class RegistrationService {
     private final AuthService authService;
     private final ApplicationProperties applicationProperties;
 
+    // Tạo challenge và gửi OTP đăng ký.
     @Transactional
     public OtpChallengeResponse start(RegistrationStartRequest request, String clientIp) {
         String email = emailPolicy.normalizeAndValidate(request.email());
@@ -82,6 +83,7 @@ public class RegistrationService {
         );
     }
 
+    // Xác minh OTP và tạo tài khoản.
     @Transactional(noRollbackFor = AuthException.class)
     public AuthSessionResponse complete(RegistrationCompleteRequest request) {
         Instant now = Instant.now();
@@ -97,13 +99,10 @@ public class RegistrationService {
                 challenge.getPasswordHash(),
                 now
         );
-        return authService.createSessionForUser(
-                user.getId(),
-                request.installationId(),
-                request.deviceName()
-        );
+        return authService.createSessionForUser(user.getId());
     }
 
+    // Gửi lại mã xác minh.
     @Transactional(noRollbackFor = AuthException.class)
     public OtpChallengeResponse resend(ChallengeTokenRequest request, String clientIp) {
         Instant now = Instant.now();

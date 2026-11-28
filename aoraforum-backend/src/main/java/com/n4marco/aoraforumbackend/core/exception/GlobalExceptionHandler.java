@@ -1,7 +1,6 @@
 package com.n4marco.aoraforumbackend.core.exception;
 
 import com.n4marco.aoraforumbackend.core.dto.ApiErrorResponse;
-import com.n4marco.aoraforumbackend.integration.media.validation.ValidImage;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
@@ -10,6 +9,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
@@ -17,6 +17,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.sql.SQLException;
 import java.time.Instant;
@@ -70,14 +71,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
         log.warn("Vi phạm ràng buộc: {}", ex.getMessage());
-        boolean invalidImage = ex.getConstraintViolations().stream().anyMatch(violation ->
-                violation.getConstraintDescriptor().getAnnotation().annotationType() == ValidImage.class);
         return ResponseEntity.badRequest()
                 .body(ApiErrorResponse.from(
                     HttpStatus.BAD_REQUEST,
-                    invalidImage ? "ERR_MEDIA_INVALID_IMAGE" : "ERR_CONSTRAINT_VIOLATION",
-                    invalidImage ? "Ảnh phải là JPEG, PNG hoặc WebP và không vượt quá giới hạn dung lượng của thao tác."
-                            : "Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại.",
+                    "ERR_CONSTRAINT_VIOLATION",
+                    "Thông tin chưa hợp lệ. Vui lòng kiểm tra và thử lại.",
                     Instant.now()
                 ));
     }
@@ -95,6 +93,18 @@ public class GlobalExceptionHandler {
     }
 
     // 400 Bad Request
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleMalformedJson() {
+        return ResponseEntity.badRequest().body(ApiErrorResponse.from(
+                HttpStatus.BAD_REQUEST, "ERR_INVALID_BODY", "Dữ liệu gửi lên không hợp lệ.", Instant.now()));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiErrorResponse> handleLargeUpload() {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(ApiErrorResponse.from(
+                HttpStatus.PAYLOAD_TOO_LARGE, "ERR_MEDIA_TOO_LARGE", "File vượt quá dung lượng cho phép.", Instant.now()));
+    }
+
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ApiErrorResponse> handleBadRequest(BadRequestException ex) {
         log.warn("Yêu cầu không hợp lệ: {}", ex.getMessage());

@@ -28,6 +28,7 @@ public class AccountAdministrationController {
 
     private final AccountAdministrationService service;
 
+    // Liệt kê tài khoản.
     @GetMapping
     public AccountPageResponse list(@AuthenticationPrincipal AuthPrincipal actor,
                                     @RequestParam(defaultValue = "") String search,
@@ -37,11 +38,13 @@ public class AccountAdministrationController {
         return service.list(actor.userId(), search, role, status, page);
     }
 
+    // Xem quyền hiện tại.
     @GetMapping("/{id}")
     public AccountResponse detail(@AuthenticationPrincipal AuthPrincipal actor, @PathVariable UUID id) {
         return service.detail(actor.userId(), id);
     }
 
+    // Cấp hoặc thu hồi quyền QTV.
     @PutMapping("/{id}/roles")
     public AccountResponse changeRoles(@AuthenticationPrincipal AuthPrincipal actor, @PathVariable UUID id,
                                        @Valid @RequestBody AccountRoleRequest request) {

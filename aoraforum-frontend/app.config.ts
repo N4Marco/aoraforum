@@ -4,13 +4,13 @@ import { env } from './env.config'
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'Aora Forum',
-  slug: 'aoraforum-frontend',
-  scheme: 'aoraforum',
+  name: 'Aora Forum BTL',
+  slug: 'aoraforum-btl',
+  scheme: 'aoraforum-btl',
   platforms: ['android'],
   android: {
     ...config.android,
-    package: 'com.n4marco.aoraforum',
+    package: 'com.n4marco.aoraforum.btl',
     versionCode: 1
   },
   plugins: [

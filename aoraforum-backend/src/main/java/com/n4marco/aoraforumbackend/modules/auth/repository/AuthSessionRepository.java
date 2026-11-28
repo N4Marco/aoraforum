@@ -10,18 +10,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface AuthSessionRepository extends JpaRepository<AuthSession, UUID> {
-    @Query("SELECT s FROM AuthSession s JOIN FETCH s.device WHERE s.user.id = :userId AND s.status = com.n4marco.aoraforumbackend.modules.auth.enums.AuthSessionStatus.ACTIVE AND s.idleExpiresAt > :now AND s.absoluteExpiresAt > :now ORDER BY s.lastUsedAt DESC")
-    List<AuthSession> findUsableByUserId(UUID userId, Instant now);
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT s FROM AuthSession s WHERE s.user.id = :userId AND s.tokenFamilyId = :familyId AND s.status = com.n4marco.aoraforumbackend.modules.auth.enums.AuthSessionStatus.ACTIVE")
-    List<AuthSession> findActiveFamilyForUpdate(UUID userId, UUID familyId);
-
     /**
      * Khóa bản ghi theo refresh token trong suốt transaction để hai request refresh đồng thời
      * không thể cùng sử dụng thành công một token.
@@ -31,7 +23,6 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, UUID> 
             SELECT authSession
             FROM AuthSession authSession
             JOIN FETCH authSession.user
-            JOIN FETCH authSession.device
             WHERE authSession.refreshTokenHash = :refreshTokenHash
             """)
     Optional<AuthSession> findByRefreshTokenHashForUpdate(

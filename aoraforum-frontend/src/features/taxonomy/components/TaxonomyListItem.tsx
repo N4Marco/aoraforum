@@ -17,7 +17,6 @@ interface TaxonomyListItemProps {
   canMoveUp: boolean
   canMoveDown: boolean
   onEdit: () => void
-  onTransfer: () => void
   onDelete: () => void
   onReorder: (direction: SortDirection) => void
 }
@@ -33,7 +32,6 @@ export default function TaxonomyListItem({
   canMoveUp,
   canMoveDown,
   onEdit,
-  onTransfer,
   onDelete,
   onReorder
 }: TaxonomyListItemProps) {
@@ -104,15 +102,6 @@ export default function TaxonomyListItem({
               <Text className='font-pmedium text-xs text-secondary'>
                 Chỉnh sửa
               </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole='button'
-              accessibilityLabel={`Chuyển dữ liệu ${item.name}`}
-              disabled={disabled}
-              onPress={onTransfer}
-              className='min-h-10 justify-center'
-            >
-              <Text className='font-pmedium text-xs text-blue-300'>Chuyển</Text>
             </Pressable>
             <Pressable
               accessibilityRole='button'

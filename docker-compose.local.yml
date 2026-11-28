@@ -1,33 +1,33 @@
-name: aoraforum
+name: aoraforum-btl
 
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: aoraforum_postgres
+    container_name: aoraforum_btl_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: aoraforum
+      POSTGRES_DB: aoraforum_btl
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: change-me
     ports:
-      - '127.0.0.1:5434:5432'
+      - '127.0.0.1:5440:5432'
     volumes:
-      - aoraforum_pgdata:/var/lib/postgresql/data
+      - aoraforum_btl_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d aoraforum']
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d aoraforum_btl']
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: aoraforum_redis
+    container_name: aoraforum_btl_redis
     restart: unless-stopped
     ports:
-      - '127.0.0.1:6382:6379'
+      - '127.0.0.1:6383:6379'
     command: ['redis-server', '--appendonly', 'yes', '--requirepass', 'change-me']
     volumes:
-      - aoraforum_redisdata:/data
+      - aoraforum_btl_redisdata:/data
     healthcheck:
       test: ['CMD', 'redis-cli', '-a', 'change-me', 'ping']
       interval: 5s
@@ -36,14 +36,14 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.31.6
-    container_name: aoraforum_mailpit
+    container_name: aoraforum_btl_mailpit
     restart: unless-stopped
     ports:
-      - '127.0.0.1:1025:1025'
-      - '127.0.0.1:8025:8025'
+      - '127.0.0.1:1026:1025'
+      - '127.0.0.1:8026:8025'
 
 volumes:
-  aoraforum_pgdata:
-    name: aoraforum_pgdata
-  aoraforum_redisdata:
-    name: aoraforum_redisdata
+  aoraforum_btl_pgdata:
+    name: aoraforum_btl_pgdata
+  aoraforum_btl_redisdata:
+    name: aoraforum_btl_redisdata

@@ -12,6 +12,7 @@ public class PasswordPolicy {
     private static final int MIN_CHARACTERS = 8;
     private static final int MAX_BCRYPT_BYTES = 72;
 
+    // Kiểm độ dài mật khẩu.
     public void validate(String password) {
         int utf8Bytes = password.getBytes(StandardCharsets.UTF_8).length;
 

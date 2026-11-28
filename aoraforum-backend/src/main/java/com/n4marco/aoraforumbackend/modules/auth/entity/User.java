@@ -59,25 +59,4 @@ public class User {
         return new User(id, email, username, now);
     }
 
-    public void changeUsername(String username) {
-        this.username = username;
-    }
-
-    public void requestDeletion(Instant now) {
-        status = UserStatus.PENDING_DELETION;
-        pendingDeletionAt = now;
-    }
-
-    public void restore() {
-        status = UserStatus.ACTIVE;
-        pendingDeletionAt = null;
-    }
-
-    public void anonymize(Instant now) {
-        email = "deleted-" + id + "@invalid.example";
-        username = "deleted_" + id;
-        emailVerifiedAt = null;
-        status = UserStatus.DELETED;
-        deletedAt = now;
-    }
 }

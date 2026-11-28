@@ -7,16 +7,14 @@ export const postStatusLabels: Record<string, string> = {
   DRAFT: 'Bản nháp',
   REVIEWING: 'Chờ duyệt',
   PUBLISHED: 'Đã đăng',
-  REJECTED: 'Bị từ chối',
-  DELETED: 'Đã xóa'
+  REJECTED: 'Bị từ chối'
 }
 
 export const postStatusColors: Record<string, string> = {
   DRAFT: '#64748b',
   REVIEWING: '#b45309',
   PUBLISHED: '#15803d',
-  REJECTED: '#b91c1c',
-  DELETED: '#374151'
+  REJECTED: '#b91c1c'
 }
 
 export function postId() {
@@ -91,8 +89,7 @@ export function replaceDraftMedia(
   return {
     ...draft,
     payload: { ...draft.payload, body: { blocks } },
-    media,
-    request: undefined
+    media
   }
 }
 
@@ -103,57 +100,4 @@ export function hasPostContent(draft: PostDraft) {
       (block) => block.text.trim() || block.mediaId || block.url?.trim()
     )
   )
-}
-
-export function diffPostBlocks(before: PostBlock[], after: PostBlock[]) {
-  const key = (block: PostBlock) =>
-    JSON.stringify([
-      block.type,
-      block.text,
-      block.bold,
-      block.italic,
-      block.url,
-      block.mediaId,
-      block.spans,
-      block.align,
-      block.level,
-      block.width
-    ])
-  const beforeKeys = before.map(key)
-  const afterKeys = after.map(key)
-  const table = Array.from({ length: before.length + 1 }, () =>
-    Array<number>(after.length + 1).fill(0)
-  )
-
-  for (let i = before.length - 1; i >= 0; i--) {
-    for (let j = after.length - 1; j >= 0; j--) {
-      table[i][j] =
-        beforeKeys[i] === afterKeys[j]
-          ? 1 + table[i + 1][j + 1]
-          : Math.max(table[i + 1][j], table[i][j + 1])
-    }
-  }
-
-  const result: { kind: 'same' | 'added' | 'removed'; block: PostBlock }[] = []
-  let i = 0
-  let j = 0
-
-  while (i < before.length || j < after.length) {
-    if (
-      i < before.length &&
-      j < after.length &&
-      beforeKeys[i] === afterKeys[j]
-    ) {
-      result.push({ kind: 'same', block: after[j++] })
-      i++
-    } else if (
-      j < after.length &&
-      (i === before.length || table[i][j + 1] >= table[i + 1][j])
-    ) {
-      result.push({ kind: 'added', block: after[j++] })
-    } else {
-      result.push({ kind: 'removed', block: before[i++] })
-    }
-  }
-  return result
 }

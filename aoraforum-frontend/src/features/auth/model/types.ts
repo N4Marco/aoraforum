@@ -1,5 +1,3 @@
-export type OAuthProvider = 'google'
-
 export type AuthStatus =
   | 'idle'
   | 'initializing'

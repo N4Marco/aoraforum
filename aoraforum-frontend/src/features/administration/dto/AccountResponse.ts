@@ -5,9 +5,7 @@ import type { UserStatus } from '@/features/auth/enums/UserStatus'
 export interface AccountResponse {
   id: string
   username: string
-  displayName: string
   email: string
-  avatarUrl: string | null
   status: UserStatus
   registeredAt: string
   roles: AppRole[]

@@ -12,11 +12,9 @@ export default function usePostList(
   tagIds?: string[],
   sort: PostSort = 'latest',
   from?: string | null,
-  publishedOnly = false,
-  authorId?: string
+  publishedOnly = false
 ) {
   const [items, setItems] = useState<PostSummaryResponse[]>([])
-  const [featured, setFeatured] = useState<PostSummaryResponse[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -36,28 +34,16 @@ export default function usePostList(
       setError(null)
 
       try {
-        const [page, pins] = await Promise.all([
-          postApi.list(
-            mode,
-            nextCursor,
-            categoryId,
-            search,
-            tagIds,
-            sort,
-            from,
-            publishedOnly,
-            authorId
-          ),
-          mode === 'public' &&
-          !authorId &&
-          !search &&
-          !tagIds?.length &&
-          !from &&
-          sort === 'latest' &&
-          nextCursor === null
-            ? postApi.featured(categoryId ?? undefined)
-            : Promise.resolve(null)
-        ])
+        const page = await postApi.list(
+          mode,
+          nextCursor,
+          categoryId,
+          search,
+          tagIds,
+          sort,
+          from,
+          publishedOnly
+        )
         if (request !== version.current) {
           return
         }
@@ -72,9 +58,6 @@ export default function usePostList(
           return Array.from(unique.values())
         })
         setCursor(page.nextCursor)
-        if (nextCursor === null) {
-          setFeatured(pins ?? [])
-        }
 
         setLoaded(true)
       } catch (failure) {
@@ -88,7 +71,7 @@ export default function usePostList(
         }
       }
     },
-    [mode, categoryId, search, tagIds, sort, from, publishedOnly, authorId]
+    [mode, categoryId, search, tagIds, sort, from, publishedOnly]
   )
 
   useFocusEffect(
@@ -104,7 +87,6 @@ export default function usePostList(
 
   return {
     items,
-    featured,
     loading,
     loaded,
     error,

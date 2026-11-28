@@ -11,11 +11,5 @@ public record RegistrationCompleteRequest(
 
         @NotBlank
         @Pattern(regexp = "^[0-9]{6}$")
-        String otp,
-
-        @Size(max = 255)
-        String installationId,
-
-        @Size(max = 100)
-        String deviceName
+        String otp
 ) {}

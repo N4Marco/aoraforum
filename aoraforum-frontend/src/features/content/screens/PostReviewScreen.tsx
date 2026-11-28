@@ -8,10 +8,9 @@ import usePostDetail from '@/features/content/hooks/usePostDetail'
 import PostArticle from '@/features/content/components/PostArticle'
 import ActionButton from '@/shared/ui/ActionButton'
 import PostReviewPanel from '@/features/content/components/PostReviewPanel'
-import PostRevisionDiff from '@/features/content/components/PostRevisionDiff'
 
 export default function PostReviewScreen({ id }: { id: string }) {
-  const detail = usePostDetail(id, true)
+  const detail = usePostDetail(id)
   const post = detail.post
   const pending = post?.pendingRevision
   const disabled = detail.loading || detail.confirmationProps.busy
@@ -75,16 +74,8 @@ export default function PostReviewScreen({ id }: { id: string }) {
               />
             </View>
           ) : null}
-          {post && pending?.status === 'REVIEWING' && post.canReview ? (
+          {post && pending?.status === 'REVIEWING' && post.reviewClaim ? (
             <>
-              {post.publishedRevision ? (
-                <View className='mb-6'>
-                  <PostRevisionDiff
-                    before={post.publishedRevision}
-                    after={pending}
-                  />
-                </View>
-              ) : null}
               {versions.map(({ label, revision, date }) => (
                 <View key={revision.id} className='mb-6'>
                   <Text

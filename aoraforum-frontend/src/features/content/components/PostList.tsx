@@ -20,7 +20,6 @@ export default function PostList({
   empty,
   search,
   categoryId,
-  authorId,
   tagIds,
   sort,
   from,
@@ -37,7 +36,6 @@ export default function PostList({
   empty?: ReactElement
   search?: string
   categoryId?: string | null
-  authorId?: string
   tagIds?: string[]
   sort?: PostSort
   from?: string | null
@@ -56,8 +54,7 @@ export default function PostList({
     tagIds,
     sort,
     from,
-    publishedOnly,
-    authorId
+    publishedOnly
   )
   const [refreshing, setRefreshing] = useState(false)
   const [viewportHeight, setViewportHeight] = useState<number>()
@@ -70,8 +67,6 @@ export default function PostList({
       setRefreshing(false)
     }
   }
-
-  const featuredIds = new Set(list.featured.map((post) => post.id))
 
   const Container = embedded ? View : SafeAreaView
 
@@ -102,7 +97,7 @@ export default function PostList({
       ) : null}
       <FlatList
         onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
-        data={list.items.filter((post) => !featuredIds.has(post.id))}
+        data={list.items}
         keyExtractor={(item) => item.id}
         refreshing={refreshing}
         onRefresh={refreshDisabled ? undefined : () => void refresh()}
@@ -131,22 +126,13 @@ export default function PostList({
               </View>
             ) : null}
             {list.loading && !list.loaded ? <PostListSkeleton /> : null}
-            {list.featured.map((post) => (
-              <PostCard
-                key={post.id}
-                post={post}
-                featured
-                maxHeight={viewportHeight}
-                onUpdated={() => void list.reload()}
-              />
-            ))}
           </View>
         }
         ListEmptyComponent={
-          !list.loading && !list.error && list.loaded && !list.featured.length
+          !list.loading && !list.error && list.loaded
             ? (empty ?? (
                 <Text className='py-12 text-center text-gray-100'>
-                  Chưa có bài viết.
+                  {mode === 'review' ? 'Hàng chờ trống.' : 'Chưa có bài viết.'}
                 </Text>
               ))
             : null
@@ -164,7 +150,6 @@ export default function PostList({
               post={item}
               mine={mode === 'mine'}
               maxHeight={mode === 'public' ? viewportHeight : undefined}
-              onUpdated={() => void list.reload()}
             />
           )
         }

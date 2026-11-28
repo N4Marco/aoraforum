@@ -26,32 +26,14 @@ public record ApplicationProperties(
         Email email,
         @NotNull
         @Valid
-        OAuth oauth,
-        @NotNull
-        @Valid
-        Passkey passkey,
-        @NotNull
-        @Valid
         Cors cors,
         @NotNull
         @Valid
         R2 r2,
         @NotNull
         @Valid
-        SeedAdmin seedAdmin,
-        @NotNull
-        @Valid
-        Fcm fcm
+        SeedAdmin seedAdmin
 ) {
-
-    public record Fcm(
-            @NotBlank
-            String projectId,
-            @NotBlank
-            String serviceAccountFile,
-            @NotBlank
-            String tokenEncryptionKey
-    ) {}
 
     public record SeedAdmin(
             @NotBlank
@@ -99,11 +81,7 @@ public record ApplicationProperties(
             @Positive
             long otpExpirationMs,
             @NotBlank
-            String otpPepper,
-            @Min(1)
-            int maxPasswordChangeFailures,
-            @Positive
-            long passwordChangeLockMs
+            String otpPepper
     ) {}
 
     public record Email(
@@ -116,55 +94,16 @@ public record ApplicationProperties(
             String resendApiUrl
     ) {}
 
-    public record OAuth(
-            @Positive
-            long transactionExpirationMs,
-            @Positive
-            long linkTicketExpirationMs,
-            @NotNull
-            @Valid
-            OAuthProvider google
-    ) {}
-
-    public record OAuthProvider(
-            @NotBlank
-            String clientId,
-            @NotBlank
-            String jwkSetUri,
-            @NotBlank
-            String issuer
-    ) {}
-
-    public record Passkey(
-            @NotBlank
-            String rpId,
-            @NotBlank
-            String rpName,
-            @NotEmpty
-            List<@NotBlank String> allowedOrigins,
-            @Positive
-            long challengeExpirationMs,
-            @NotBlank
-            String androidPackageName,
-            @NotEmpty
-            List<@NotBlank String> androidSha256CertFingerprints
-    ) {}
-
     public record Cors(
             @NotEmpty
             List<@NotBlank String> allowedOrigins
     ) {}
 
     public record R2(
-            @NotBlank
             String accessKey,
-            @NotBlank
             String secretKey,
-            @NotBlank
             String endpoint,
-            @NotBlank
             String bucketName,
-            @NotBlank
             String publicUrl
     ) {}
 }

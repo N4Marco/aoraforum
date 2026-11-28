@@ -21,7 +21,6 @@ import CategoryChoice from '@/features/taxonomy/components/CategoryChoice'
 import RelativeTime from '@/shared/ui/RelativeTime'
 import usePostEditor from '@/features/content/hooks/usePostEditor'
 import PostArticle from '@/features/content/components/PostArticle'
-import useProfile from '@/features/profile/hooks/useProfile'
 import { useAuthStore } from '@/features/auth/model/authStore'
 import ActionButton from '@/shared/ui/ActionButton'
 import PostConflictView from '@/features/content/components/PostConflictView'
@@ -31,7 +30,6 @@ import type { RichPostEditorHandle } from '@/features/content/components/RichPos
 
 export default function PostEditorScreen({ id }: { id?: string }) {
   const editor = usePostEditor(id)
-  const { profile } = useProfile()
   const user = useAuthStore((state) => state.user)
   const richEditor = useRef<RichPostEditorHandle>(null)
   const scroll = useRef<ScrollView>(null)
@@ -200,8 +198,7 @@ export default function PostEditorScreen({ id }: { id?: string }) {
             <PostArticle
               author={{
                 id: user?.id ?? null,
-                displayName: profile?.displayName ?? user?.username ?? 'Bạn',
-                avatarUrl: profile?.avatarUrl ?? null
+                displayName: user?.username ?? 'Bạn'
               }}
               categoryName={
                 editor.categories.find(

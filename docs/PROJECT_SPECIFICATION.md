@@ -2,9 +2,6 @@
 
 > Tài liệu nguồn nghiệp vụ dùng cho quá trình phát triển Aora Forum.
 >
-> - Nguồn nghiệp vụ: `docs/srs.docx`, bổ sung bởi `docs/chitiet.docx` và các quyết định trực tiếp của chủ dự án.
-> - Mô hình lớp nghiệp vụ: `docs/AORA_FORUM_CLASS_DIAGRAM.puml`; mọi thay đổi cấu trúc domain trong sơ đồ phải được đồng bộ lại vào tài liệu này.
-> - Đối chiếu nền tảng frontend: `package.json` và `app.json`.
 > - Cập nhật gần nhất: 07/10/2026.
 > - Trạng thái: bản nền tảng ban đầu, còn các điểm cần xác nhận trong mục 1.10.
 

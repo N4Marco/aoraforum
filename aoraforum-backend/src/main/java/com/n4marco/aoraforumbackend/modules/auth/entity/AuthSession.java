@@ -33,10 +33,6 @@ public class AuthSession {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "device_id", nullable = false)
-    private UserDevice device;
-
     @Column(name = "token_family_id", nullable = false, updatable = false)
     private UUID tokenFamilyId;
 
@@ -67,7 +63,6 @@ public class AuthSession {
 
     private AuthSession(
             User user,
-            UserDevice device,
             UUID tokenFamilyId,
             String refreshTokenHash,
             Instant idleExpiresAt,
@@ -75,7 +70,6 @@ public class AuthSession {
             Instant now
     ) {
         this.user = user;
-        this.device = device;
         this.tokenFamilyId = tokenFamilyId;
         this.refreshTokenHash = refreshTokenHash;
         this.status = AuthSessionStatus.ACTIVE;
@@ -88,7 +82,6 @@ public class AuthSession {
     /** Tạo một session ACTIVE mới; refresh token truyền vào đây luôn là giá trị đã được băm. */
     public static AuthSession create(
             User user,
-            UserDevice device,
             UUID tokenFamilyId,
             String refreshTokenHash,
             Instant idleExpiresAt,
@@ -97,7 +90,6 @@ public class AuthSession {
     ) {
         return new AuthSession(
                 user,
-                device,
                 tokenFamilyId,
                 refreshTokenHash,
                 idleExpiresAt,

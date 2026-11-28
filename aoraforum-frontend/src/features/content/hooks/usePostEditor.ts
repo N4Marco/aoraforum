@@ -130,8 +130,7 @@ export default function usePostEditor(id?: string) {
 
     replace({
       ...current.current,
-      payload: { ...current.current.payload, ...patch },
-      request: undefined
+      payload: { ...current.current.payload, ...patch }
     })
     setError(null)
   }
@@ -186,7 +185,9 @@ export default function usePostEditor(id?: string) {
         throw new Error('Đã đạt giới hạn media cho bài viết.')
       }
 
-      const media: Record<string, PostDraftMedia> = { ...current.current.media }
+      const media: Record<string, PostDraftMedia> = {
+        ...current.current.media
+      }
       const selectedBlocks = result.assets.map((asset) => {
         const video = asset.type === 'video'
         const mime = asset.mimeType ?? (video ? 'video/mp4' : 'image/jpeg')
@@ -238,8 +239,7 @@ export default function usePostEditor(id?: string) {
           ...current.current.payload,
           body: { blocks: nextBlocks }
         },
-        media,
-        request: undefined
+        media
       })
     } catch (failure) {
       setError(postError(failure))
@@ -289,60 +289,24 @@ export default function usePostEditor(id?: string) {
       }
 
       const value = current.current
-      const kind = submit ? 'submit' : 'draft'
-      const request: PostWriteRequest =
-        value.request?.kind === kind
-          ? value.request.payload
-          : {
-              ...value.payload,
-              categoryId,
-              baseVersion: value.baseVersion,
-              requestId: postId()
-            }
-      replace({ ...value, request: { kind, payload: request } })
+      const request: PostWriteRequest = {
+        ...value.payload,
+        categoryId,
+        baseVersion: value.baseVersion
+      }
 
       const saved = await postApi.write(draftId, request, submit)
       setPostDate(saved.publishedAt ?? saved.createdAt)
       const next = draftFromPost(saved)
       replace(next)
 
-      let message = 'Đã lưu nháp'
-      if (submit) {
-        message =
-          saved.status === 'PUBLISHED' && !saved.pendingRevision
-            ? 'Đã đăng bài'
-            : 'Đã gửi bài vào hàng chờ duyệt'
-      }
+      const message = submit ? 'Đã gửi bài vào hàng chờ duyệt' : 'Đã lưu nháp'
 
       Toast.show({ type: 'success', text1: message })
       if (submit) {
         router.replace({ pathname: '/post', params: { id: saved.id } })
       }
     } catch (failure) {
-      if (
-        isAxiosError<{ errorCode?: string }>(failure) &&
-        failure.response?.data.errorCode === 'ERR_POST_MEDIA_INVALID'
-      ) {
-        let restored = current.current
-        for (const block of [...restored.payload.body.blocks]) {
-          const attachment = block.mediaId
-            ? restored.media[block.mediaId]
-            : undefined
-          if (!attachment?.localUri) {
-            continue
-          }
-
-          restored = replaceDraftMedia(restored, attachment.id, {
-            ...attachment,
-            id: postId(),
-            pending: true,
-            url: attachment.localUri
-          })
-        }
-
-        replace(restored)
-      }
-
       if (isAxiosError(failure) && failure.response?.status === 409) {
         try {
           const server = await postApi.get(draftId)
@@ -369,8 +333,7 @@ export default function usePostEditor(id?: string) {
     if (keepLocal) {
       replace({
         ...conflict.local,
-        baseVersion: conflict.server.version,
-        request: undefined
+        baseVersion: conflict.server.version
       })
     } else {
       const next = draftFromPost(conflict.server)

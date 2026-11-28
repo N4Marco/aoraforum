@@ -2,26 +2,32 @@ import { Tabs } from 'expo-router'
 
 import TabIcon from '@/bootstrap/navigation/TabIcon'
 import TabsLoadingState from '@/bootstrap/navigation/TabsLoadingState'
-import { useNotificationStore } from '@/features/notification/model/notificationStore'
 import { useAuthStore } from '@/features/auth/model/authStore'
 
-const EMPTY_ROLES = []
-const MEMBER_ROLES = ['USER', 'MODERATOR', 'ADMIN']
+const options = (name, icon) => ({
+  title: name,
+  headerShown: false,
+  tabBarIcon: ({ color, focused, size }) => (
+    <TabIcon
+      icon={icon}
+      color={color}
+      name={name}
+      focused={focused}
+      size={size}
+    />
+  )
+})
 
-const TabsLayout = () => {
-  const unread = useNotificationStore((state) => state.unread)
+export default function TabsLayout() {
   const status = useAuthStore((state) => state.status)
-  const roles = useAuthStore((state) => state.user?.roles ?? EMPTY_ROLES)
-  const isAuthLoading = status === 'idle' || status === 'initializing'
-  const isLoggedIn = status === 'authenticated'
-  const canUseMemberTabs =
-    isLoggedIn && roles.some((role) => MEMBER_ROLES.includes(role))
-  const canModerate =
-    isLoggedIn && (roles.includes('MODERATOR') || roles.includes('ADMIN'))
+  const user = useAuthStore((state) => state.user)
+  const signedIn = status === 'authenticated'
+  const canReview =
+    signedIn &&
+    user?.roles.some((role) => role === 'ADMIN' || role === 'MODERATOR')
 
-  if (isAuthLoading) {
+  if (status === 'idle' || status === 'initializing')
     return <TabsLoadingState />
-  }
 
   return (
     <Tabs
@@ -31,105 +37,29 @@ const TabsLayout = () => {
         tabBarInactiveTintColor: '#CDCDE0',
         tabBarStyle: {
           backgroundColor: '#161622',
-          borderTopWidth: 1,
           borderTopColor: '#232533',
           height: 84,
           paddingTop: 20
         }
       }}
     >
-      <Tabs.Screen
-        name='home'
-        options={{
-          title: 'Home',
-          headerShown: false,
-          tabBarIcon: ({ color, focused, size }) => (
-            <TabIcon
-              icon='home'
-              color={color}
-              name='Home'
-              focused={focused}
-              size={size}
-            />
-          )
-        }}
-      />
-
-      <Tabs.Protected guard={canModerate}>
+      <Tabs.Screen name='home' options={options('Trang chủ', 'home')} />
+      <Tabs.Protected guard={!!canReview}>
         <Tabs.Screen
           name='moderate'
-          options={{
-            title: 'Moderate',
-            headerShown: false,
-            tabBarIcon: ({ color, focused, size }) => (
-              <TabIcon
-                icon='shield-checkmark'
-                color={color}
-                name='Moderate'
-                focused={focused}
-                size={size}
-              />
-            )
-          }}
+          options={options('Duyệt bài', 'shield-checkmark')}
         />
       </Tabs.Protected>
-
-      <Tabs.Protected guard={canUseMemberTabs}>
+      <Tabs.Protected guard={signedIn}>
         <Tabs.Screen
           name='create'
-          options={{
-            title: 'Create',
-            headerShown: false,
-            tabBarIcon: ({ color, focused, size }) => (
-              <TabIcon
-                icon='add-circle'
-                color={color}
-                name='Create'
-                focused={focused}
-                size={size}
-              />
-            )
-          }}
-        />
-
-        <Tabs.Screen
-          name='notification'
-          options={{
-            title: 'Notification',
-            tabBarBadge: unread ? (unread > 99 ? '99+' : unread) : undefined,
-            tabBarBadgeStyle: { backgroundColor: '#FF9C01', color: '#13131a' },
-            headerShown: false,
-            tabBarIcon: ({ color, focused, size }) => (
-              <TabIcon
-                icon='notifications'
-                color={color}
-                name='Notification'
-                focused={focused}
-                size={size}
-              />
-            )
-          }}
+          options={options('Bài của tôi', 'add-circle')}
         />
       </Tabs.Protected>
-
       <Tabs.Screen
-        name='profile'
-        options={{
-          title: 'Profile',
-          headerShown: false,
-          tabBarIcon: ({ color, focused, size }) => (
-            <TabIcon
-              icon='person-circle'
-              color={color}
-              name='Profile'
-              focused={focused}
-              size={size}
-            />
-          )
-        }}
+        name='account'
+        options={options('Tài khoản', 'person-circle')}
       />
     </Tabs>
   )
 }
-
-export default TabsLayout

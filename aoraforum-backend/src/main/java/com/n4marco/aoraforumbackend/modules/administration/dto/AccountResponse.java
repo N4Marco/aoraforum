@@ -9,9 +9,7 @@ import java.util.UUID;
 public record AccountResponse(
         UUID id,
         String username,
-        String displayName,
         String email,
-        String avatarUrl,
         UserStatus status,
         Instant registeredAt,
         List<String> roles,

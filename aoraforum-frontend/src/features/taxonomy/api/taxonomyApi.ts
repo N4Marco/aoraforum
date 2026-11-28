@@ -9,8 +9,6 @@ import type { TagRequest } from '@/features/taxonomy/dto/TagRequest'
 import type { TagGroupResponse } from '@/features/taxonomy/dto/TagGroupResponse'
 import type { TagGroupRequest } from '@/features/taxonomy/dto/TagGroupRequest'
 import type { SortDirection } from '@/features/taxonomy/enums/SortDirection'
-import type { TransferCategoryRequest } from '@/features/taxonomy/dto/TransferCategoryRequest'
-import type { TransferCategoryResponse } from '@/features/taxonomy/dto/TransferCategoryResponse'
 
 import { apiClient } from '@/shared/api/client'
 import { getApiErrorMessage } from '@/shared/api/errorMessage'
@@ -77,17 +75,6 @@ export const taxonomyApi = {
         ).data
       : (await apiClient.post<CategoryResponse>('/admin/categories', request))
           .data
-  },
-  async transferCategory(
-    id: string,
-    request: TransferCategoryRequest
-  ): Promise<TransferCategoryResponse> {
-    return (
-      await apiClient.post<TransferCategoryResponse>(
-        `/admin/categories/${id}/transfer`,
-        request
-      )
-    ).data
   },
   async deleteCategory(id: string): Promise<void> {
     await apiClient.delete(`/admin/categories/${id}`)

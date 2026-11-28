@@ -1,243 +1,121 @@
+import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 
-import ConfirmationModal from '@/shared/ui/ConfirmationModal'
+import ActionButton from '@/shared/ui/ActionButton'
 import RefreshScrollView from '@/shared/ui/RefreshScrollView'
 import PostArticle from '@/features/content/components/PostArticle'
-import PostMenu from '@/features/content/components/PostMenu'
-import ActionButton from '@/shared/ui/ActionButton'
-import PostRevisionDiff from '@/features/content/components/PostRevisionDiff'
 import usePostDetail from '@/features/content/hooks/usePostDetail'
 import { postStatusLabels } from '@/features/content/lib/post'
-import DeadlineText from '@/shared/ui/DeadlineText'
-import RelativeTime from '@/shared/ui/RelativeTime'
-import useCountdown from '@/shared/hooks/useCountdown'
 
 export default function PostDetailScreen({
   id,
   mode
 }: {
   id: string
-  mode: 'feed' | 'owner' | 'moderation'
+  mode: 'feed' | 'owner'
 }) {
-  const detail = usePostDetail(id, mode === 'owner')
-  const post = detail.post
-  const restoration = useCountdown(post?.restoreUntil)
-  let revision = post?.publishedRevision ?? post?.pendingRevision ?? null
-  if (detail.showPending && post?.pendingRevision) {
-    revision = post?.pendingRevision ?? null
-  }
-
-  const media = Object.fromEntries(
-    (revision?.media ?? []).map((item) => [item.id, item])
-  )
-  const disabled = detail.loading || detail.confirmationProps.busy
+  const detail = usePostDetail(id)
+  const { post, router } = detail
+  const [showPending, setShowPending] = useState(mode === 'owner')
+  const revision =
+    (showPending ? post?.pendingRevision : post?.publishedRevision) ??
+    post?.publishedRevision ??
+    post?.pendingRevision
+  const review = post?.reviewClaim
 
   return (
     <SafeAreaView className='flex-1 bg-primary'>
-      <View
-        className='w-full flex-row items-center px-4 py-3'
-        style={{ maxWidth: 920, alignSelf: 'center' }}
-      >
+      <View className='flex-row items-center px-4 py-3'>
         <Pressable
           accessibilityRole='button'
           accessibilityLabel='Quay lại'
-          onPress={() => detail.router.back()}
+          onPress={() => router.back()}
           className='h-12 w-12 items-center justify-center'
         >
           <Ionicons name='arrow-back' size={25} color='white' />
         </Pressable>
-        <Text className='ml-2 flex-1 font-psemibold text-lg text-white'>
-          Bài viết
-        </Text>
-        {post &&
-        (mode === 'owner' || (mode === 'feed' && post.publishedRevision)) ? (
-          <PostMenu id={post.id} onUpdated={() => void detail.load()} />
-        ) : null}
+        <Text className='ml-2 font-psemibold text-lg text-white'>Bài viết</Text>
       </View>
       <RefreshScrollView
         onRefresh={detail.load}
-        refreshDisabled={disabled}
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 20,
-          paddingBottom: 60
-        }}
-        keyboardShouldPersistTaps='handled'
+        refreshDisabled={detail.loading}
+        contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
       >
-        {detail.loading ? <ActivityIndicator color='#FF9C01' /> : null}
-        {detail.error ? (
-          <View
-            className='mb-5 w-full gap-3'
-            style={{ maxWidth: 880, alignSelf: 'center' }}
-          >
+        <View
+          className='w-full gap-4'
+          style={{ maxWidth: 880, alignSelf: 'center' }}
+        >
+          {detail.loading ? <ActivityIndicator color='#FF9C01' /> : null}
+          {detail.error ? (
             <Text accessibilityRole='alert' className='text-red-300'>
               {detail.error}
             </Text>
-            <ActionButton title='Tải lại' onPress={() => void detail.load()} />
-          </View>
-        ) : null}
-        {post && revision ? (
-          <View
-            className='w-full'
-            style={{ maxWidth: 880, alignSelf: 'center' }}
-          >
-            {mode !== 'feed' &&
-            post.pendingRevision &&
-            post.publishedRevision ? (
-              <ActionButton
-                title={
-                  detail.showPending ? 'Xem bản công khai' : 'Xem bản chỉnh sửa'
-                }
-                disabled={disabled}
-                onPress={() => detail.setShowPending(!detail.showPending)}
-              />
-            ) : null}
-            <PostArticle
-              key={revision.id}
-              author={post.author}
-              categoryName={revision.categoryName ?? post.categoryName}
-              date={post.publishedAt ?? post.createdAt}
-              title={revision.title}
-              blocks={revision.body.blocks}
-              media={media}
-              tags={revision.tagIds.map((id) => ({
-                id,
-                name:
-                  (revision.tags ?? post.tags).find((tag) => tag.id === id)
-                    ?.name ?? 'Thẻ không còn tồn tại'
-              }))}
-            />
-            {revision.status === 'REJECTED' && revision.reviewReason ? (
-              <Text className='mt-5 rounded-xl bg-red-400/10 p-4 text-red-300'>
-                Lý do từ chối: {revision.reviewReason}
-              </Text>
-            ) : null}
-            {mode !== 'feed' ? (
-              <View className='mt-8 gap-3 border-t border-black-200 pt-5'>
-                {mode === 'moderation' && post.canFeature ? (
-                  <ActionButton
-                    title={
-                      post.featuredInCategory
-                        ? 'Gỡ nổi bật chuyên mục'
-                        : 'Đánh dấu nổi bật chuyên mục'
-                    }
-                    disabled={disabled}
-                    onPress={() => detail.feature('category')}
-                  />
-                ) : null}
-                {mode === 'moderation' && post.canFeatureHome ? (
-                  <ActionButton
-                    title={
-                      post.featuredHome
-                        ? 'Gỡ nổi bật trang chủ'
-                        : 'Đánh dấu nổi bật trang chủ'
-                    }
-                    disabled={disabled}
-                    onPress={() => detail.feature('home')}
-                  />
-                ) : null}
-                {mode === 'owner' && post.canEdit ? (
-                  <ActionButton
-                    title='Chỉnh sửa / mở nháp'
-                    disabled={disabled}
-                    onPress={() =>
-                      detail.router.push({
-                        pathname: '/post-editor',
-                        params: { id: post.id }
-                      })
-                    }
-                  />
-                ) : null}
-                {post.canRestore ? (
-                  <ActionButton
-                    title='Khôi phục bài viết'
-                    disabled={disabled || restoration.expired}
-                    onPress={() => detail.mutate('restore')}
-                  />
-                ) : null}
-                {post.deletedAt ? (
-                  <Text className='text-xs text-gray-100'>
-                    Đã xóa: <RelativeTime date={post.deletedAt} />.
-                    {!post.canRestore ? ' Bài này không thể tự khôi phục.' : ''}
-                  </Text>
-                ) : null}
-                <DeadlineText
-                  expiresAt={post.restoreUntil}
-                  label='Thời hạn khôi phục bài viết'
-                  expiredLabel='Đã hết hạn khôi phục bài viết'
-                />
-                {post.canDelete ? (
-                  <ActionButton
-                    title='Xóa bài'
-                    danger
-                    disabled={disabled}
-                    onPress={() => detail.mutate('delete')}
-                  />
-                ) : null}
-                {post.hasRevisions ? (
-                  <ActionButton
-                    title={
-                      detail.history
-                        ? 'Đóng lịch sử revision'
-                        : 'Lịch sử revision'
-                    }
-                    onPress={() => void detail.loadHistory()}
-                    disabled={disabled}
-                  />
-                ) : null}
-              </View>
-            ) : null}
-            {detail.history?.map((item) => (
-              <Pressable
-                key={item.id}
-                disabled={detail.selecting}
-                onPress={() => void detail.selectRevision(item)}
-                className='mt-3 rounded-xl border border-black-200 p-3'
-              >
-                <Text className='text-white'>
-                  #{item.number} ·{' '}
-                  {postStatusLabels[item.status] ?? item.status} ·{' '}
-                  {item.title || 'Bản nháp'}
-                </Text>
-                <Text className='mt-2 text-xs text-gray-100'>
-                  Tạo: <RelativeTime date={item.createdAt} />
-                </Text>
-                {item.submittedAt ? (
-                  <Text className='mt-1 text-xs text-gray-100'>
-                    Gửi: <RelativeTime date={item.submittedAt} />
-                  </Text>
-                ) : null}
-                {item.reviewedAt ? (
-                  <Text className='mt-1 text-xs text-gray-100'>
-                    Xử lý: {item.reviewer?.displayName ?? 'Người kiểm duyệt'} ·{' '}
-                    <RelativeTime date={item.reviewedAt} />
-                  </Text>
-                ) : null}
-                {item.reviewReason ? (
-                  <Text className='mt-1 text-xs text-red-300'>
-                    {item.reviewReason}
-                  </Text>
-                ) : null}
-              </Pressable>
-            ))}
-            {detail.selectedRevision ? (
-              <View className='mt-4'>
+          ) : null}
+          {post && revision ? (
+            <>
+              {post.pendingRevision && post.publishedRevision ? (
                 <ActionButton
-                  title='Đóng đối chiếu revision'
-                  onPress={() => detail.setSelectedRevision(null)}
+                  title={
+                    showPending
+                      ? 'Xem bản công khai'
+                      : 'Xem bản đang soạn hoặc chờ'
+                  }
+                  onPress={() => setShowPending((current) => !current)}
                 />
-                <PostRevisionDiff
-                  before={detail.comparisonBase}
-                  after={detail.selectedRevision}
+              ) : null}
+              {post.pendingRevision ? (
+                <Text className='font-pmedium text-secondary'>
+                  {postStatusLabels[post.pendingRevision.status] ??
+                    post.pendingRevision.status}
+                </Text>
+              ) : null}
+              <PostArticle
+                author={post.author}
+                categoryName={revision.categoryName}
+                date={revision.reviewedAt ?? revision.createdAt}
+                title={revision.title}
+                blocks={revision.body.blocks}
+                spoiler={revision.spoiler}
+                media={Object.fromEntries(
+                  revision.media.map((item) => [item.id, item])
+                )}
+                tags={revision.tags}
+              />
+              {review?.reviewer ? (
+                <Text className='text-gray-100'>
+                  {review.status === 'CLAIMED'
+                    ? 'Đang nhận duyệt'
+                    : 'Người xử lý'}
+                  : {review.reviewer.displayName}
+                </Text>
+              ) : null}
+              {review?.rejectionReason ? (
+                <Text className='text-red-300'>
+                  Lý do từ chối: {review.rejectionReason}
+                </Text>
+              ) : null}
+              {post.canEdit ? (
+                <ActionButton
+                  title='Sửa bài'
+                  onPress={() =>
+                    router.push({ pathname: '/post-editor', params: { id } })
+                  }
                 />
-              </View>
-            ) : null}
-          </View>
-        ) : null}
+              ) : null}
+              {post.hasRevisions ? (
+                <ActionButton
+                  title='Lịch sử công khai'
+                  onPress={() =>
+                    router.push({ pathname: '/post-history', params: { id } })
+                  }
+                />
+              ) : null}
+            </>
+          ) : null}
+        </View>
       </RefreshScrollView>
-      <ConfirmationModal {...detail.confirmationProps} />
     </SafeAreaView>
   )
 }

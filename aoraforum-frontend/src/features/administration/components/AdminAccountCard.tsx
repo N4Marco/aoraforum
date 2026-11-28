@@ -34,10 +34,10 @@ export default function AdminAccountCard({
       className='gap-3 rounded-2xl border border-black-200 bg-black-100 p-4'
     >
       <View className='flex-row items-center gap-3'>
-        <Avatar src={account.avatarUrl} name={account.displayName} size={42} />
+        <Avatar src={null} name={account.username} size={42} />
         <View className='min-w-0 flex-1'>
           <Text numberOfLines={1} className='font-psemibold text-sm text-white'>
-            {account.displayName}
+            {account.username}
           </Text>
           <Text numberOfLines={1} className='mt-1 text-xs text-gray-100'>
             @{account.username}

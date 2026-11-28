@@ -13,6 +13,7 @@ public class OtpMailService {
 
     private final EmailSender emailSender;
 
+    // Soạn và gửi mã OTP.
     public void sendOtp(
             String recipient,
             String otp,

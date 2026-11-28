@@ -2,7 +2,6 @@ export interface AuthSessionResponse {
   accessToken: string
   refreshToken: string
   refreshTokenExpiresAt: string
-  installationId: string
   user: AuthSessionResponseUser
 }
 

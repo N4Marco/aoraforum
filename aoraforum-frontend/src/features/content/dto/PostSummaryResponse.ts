@@ -3,6 +3,7 @@ import type { PostBody } from '@/features/content/dto/PostBody'
 import type { PostMediaResponse } from '@/features/content/dto/PostMediaResponse'
 import type { PostThumbnailResponse } from '@/features/content/dto/PostThumbnailResponse'
 import type { TagResponse } from '@/features/taxonomy/dto/TagResponse'
+import type { PostReviewClaimResponse } from '@/features/content/dto/PostReviewClaimResponse'
 
 export interface PostSummaryResponse {
   id: string
@@ -24,4 +25,5 @@ export interface PostSummaryResponse {
   submittedAt: string | null
   revision: boolean
   tags: TagResponse[]
+  reviewClaim?: PostReviewClaimResponse | null
 }

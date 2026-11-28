@@ -9,8 +9,6 @@ import java.util.List;
 import java.util.UUID;
 
 public record PostWriteRequest(
-        @NotNull
-        UUID requestId,
 
         @Min(0)
         long baseVersion,

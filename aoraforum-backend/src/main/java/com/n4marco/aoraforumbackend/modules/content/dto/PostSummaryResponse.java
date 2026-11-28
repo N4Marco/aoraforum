@@ -1,5 +1,6 @@
 package com.n4marco.aoraforumbackend.modules.content.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.n4marco.aoraforumbackend.modules.taxonomy.dto.TagResponse;
 
 import java.time.Instant;
@@ -25,5 +26,7 @@ public record PostSummaryResponse(
         List<PostMediaResponse> previewMedia,
         Instant submittedAt,
         boolean revision,
-        List<TagResponse> tags
+        List<TagResponse> tags,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        PostReviewClaimResponse reviewClaim
 ) {}

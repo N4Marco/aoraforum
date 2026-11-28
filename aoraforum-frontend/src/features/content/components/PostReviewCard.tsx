@@ -1,5 +1,7 @@
+import { Pressable, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import ReviewQueueCard from '@/features/moderation/components/ReviewQueueCard'
+
+import PostAuthorBar from '@/features/content/components/PostAuthorBar'
 import type { PostSummaryResponse } from '@/features/content/dto/PostSummaryResponse'
 
 export default function PostReviewCard({
@@ -9,21 +11,35 @@ export default function PostReviewCard({
 }) {
   const router = useRouter()
   return (
-    <ReviewQueueCard
-      author={post.author.displayName}
-      avatarUrl={post.author.avatarUrl}
-      subtitle='Chờ duyệt'
-      label={post.revision ? 'Chỉnh sửa' : 'Bài mới'}
-      blue={post.revision}
-      title={post.title}
-      category={post.categoryName}
-      date={post.submittedAt}
+    <Pressable
+      accessibilityRole='button'
       onPress={() =>
         router.push({
           pathname: '/post-review-detail',
           params: { id: post.id }
         })
       }
-    />
+      className='gap-3 border-b border-black-200 py-4'
+    >
+      <PostAuthorBar
+        author={post.author}
+        categoryName={post.categoryName}
+        date={post.submittedAt ?? post.createdAt}
+      />
+      <View className='gap-1'>
+        <Text className='font-psemibold text-base text-white'>
+          {post.title}
+        </Text>
+        <Text className='text-sm text-gray-100' numberOfLines={2}>
+          {post.excerpt}
+        </Text>
+        <Text className='text-sm text-secondary'>
+          {post.revision ? 'Bản sửa' : 'Bài mới'} ·{' '}
+          {post.reviewClaim?.reviewer
+            ? `Đã nhận: ${post.reviewClaim.reviewer.displayName}`
+            : 'Chưa có người nhận'}
+        </Text>
+      </View>
+    </Pressable>
   )
 }

@@ -24,10 +24,7 @@ public class RoleAuthorizationService {
 
     private final RoleAssignmentRepository roleAssignmentRepository;
 
-    /**
-     * Lấy các role assignment còn hiệu lực tại thời điểm yêu cầu và tạo fingerprint quyền.
-     * Fingerprint được đưa vào claim permissionVersion để JWT cũ tự mất hiệu lực khi quyền thay đổi.
-     */
+    // Lấy quyền và phiên bản quyền.
     @Transactional(readOnly = true)
     public AuthorizationSnapshot getSnapshot(UUID userId, Instant at) {
         List<RoleAssignment> assignments = roleAssignmentRepository.findActiveAssignments(userId, at).stream()
@@ -53,6 +50,7 @@ public class RoleAuthorizationService {
         return new AuthorizationSnapshot(roles, fingerprint(canonicalAssignments));
     }
 
+    // Chuẩn hóa dữ liệu phân quyền.
     private String toCanonicalValue(RoleAssignment assignment) {
         return String.join(
                 "|",
@@ -65,10 +63,12 @@ public class RoleAuthorizationService {
         );
     }
 
+    // Chuyển giá trị rỗng.
     private String nullableValue(Object value) {
         return value == null ? "" : value.toString();
     }
 
+    // Tạo mã phiên bản quyền.
     private long fingerprint(String value) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")

@@ -7,8 +7,6 @@ import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
 public record PostReviewRequest(
-        @NotNull
-        UUID requestId,
 
         @Min(0)
         long baseVersion,

@@ -2,8 +2,6 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Link } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import AuthMethodOptions from '@/features/auth/components/AuthMethodOptions'
-import OAuthLinkForm from '@/features/auth/components/OAuthLinkForm'
 import SignInForm from '@/features/auth/components/SignInForm'
 import RefreshScrollView from '@/shared/ui/RefreshScrollView'
 import useSignIn from '@/features/auth/hooks/useSignIn'
@@ -17,17 +15,10 @@ export default function SignInScreen() {
     isPasswordVisible,
     setIsPasswordVisible,
     errors,
-    pendingLink,
-    linkExpired,
-    linkPassword,
-    setLinkPassword,
     isSubmitting,
     displayedError,
     resetError,
-    handleSubmit,
-    handleOAuth,
-    handleOAuthLink,
-    handlePasskey
+    handleSubmit
   } = useSignIn()
   return (
     <SafeAreaView className='flex-1 bg-primary'>
@@ -47,8 +38,7 @@ export default function SignInScreen() {
                 Chào mừng trở lại
               </Text>
               <Text className='mt-3 font-pregular text-sm leading-6 text-gray-100'>
-                Đăng nhập để đăng bài, nhận thông báo và quản lý hồ sơ Aora
-                Forum.
+                Đăng nhập để viết bài và xem kết quả duyệt.
               </Text>
             </View>
 
@@ -71,17 +61,6 @@ export default function SignInScreen() {
               }
               onSubmit={() => void handleSubmit()}
             />
-
-            {pendingLink ? (
-              <OAuthLinkForm
-                email={pendingLink.email}
-                expiresAt={pendingLink.expiresAt}
-                password={linkPassword}
-                disabled={isSubmitting || linkExpired}
-                onPasswordChange={setLinkPassword}
-                onSubmit={() => void handleOAuthLink()}
-              />
-            ) : null}
 
             {displayedError ? (
               <View
@@ -109,13 +88,6 @@ export default function SignInScreen() {
               )}
             </Pressable>
 
-            <AuthMethodOptions
-              mode='sign-in'
-              disabled={isSubmitting}
-              onOAuth={(provider) => void handleOAuth(provider)}
-              onPasskey={() => void handlePasskey()}
-            />
-
             <View className='mt-7 flex-row items-center justify-center'>
               <Text className='font-pregular text-sm text-gray-100'>
                 Chưa có tài khoản?{' '}
@@ -141,12 +113,6 @@ export default function SignInScreen() {
               </Pressable>
             </Link>
           </View>
-          <Link
-            href='/account-recovery'
-            className='mt-6 text-center text-sm text-gray-100'
-          >
-            Khôi phục tài khoản đang chờ xóa
-          </Link>
         </RefreshScrollView>
       </View>
     </SafeAreaView>

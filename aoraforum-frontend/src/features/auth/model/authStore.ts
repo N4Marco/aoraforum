@@ -16,7 +16,6 @@ interface AuthState {
   status: AuthStatus
   error: string | null
   refreshTokenExpiresAt: string | null
-  installationId: string | null
   shouldRedirectToSignIn: boolean
 }
 
@@ -38,13 +37,12 @@ let authOperationVersion = 0
 
 const anonymousState: Pick<
   AuthState,
-  'user' | 'status' | 'error' | 'refreshTokenExpiresAt' | 'installationId'
+  'user' | 'status' | 'error' | 'refreshTokenExpiresAt'
 > = {
   user: null,
   status: 'anonymous',
   error: null,
-  refreshTokenExpiresAt: null,
-  installationId: null
+  refreshTokenExpiresAt: null
 }
 
 const clearVaultSafely = async () => {
@@ -84,14 +82,12 @@ const authenticatedState = (
   | 'status'
   | 'error'
   | 'refreshTokenExpiresAt'
-  | 'installationId'
   | 'shouldRedirectToSignIn'
 > => ({
   user: session.user,
   status: 'authenticated',
   error: null,
   refreshTokenExpiresAt: session.refreshTokenExpiresAt,
-  installationId: session.installationId,
   shouldRedirectToSignIn: false
 })
 
@@ -100,7 +96,6 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   status: 'idle',
   error: null,
   refreshTokenExpiresAt: null,
-  installationId: null,
   shouldRedirectToSignIn: false,
 
   /**
@@ -184,17 +179,9 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     let session: AuthSessionResponse | null = null
 
     try {
-      const storedInstallationId =
-        request.installationId ?? (await authTokenVault.getInstallationId())
-
-      if (operationVersion !== authOperationVersion) {
-        return false
-      }
-
       session = await authApi.login({
         ...request,
-        email: request.email.trim(),
-        installationId: storedInstallationId || undefined
+        email: request.email.trim()
       })
 
       if (operationVersion !== authOperationVersion) {

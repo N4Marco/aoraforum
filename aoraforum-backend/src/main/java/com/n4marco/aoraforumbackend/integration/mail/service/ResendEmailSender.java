@@ -19,6 +19,7 @@ public class ResendEmailSender implements EmailSender {
     private final ApplicationProperties applicationProperties;
     private final RestClient restClient;
 
+    // Cấu hình client Resend.
     public ResendEmailSender(
             ApplicationProperties applicationProperties,
             RestClient.Builder restClientBuilder
@@ -31,6 +32,7 @@ public class ResendEmailSender implements EmailSender {
                 .build();
     }
 
+    // Gửi email qua Resend.
     @Override
     public void send(EmailMessage message) {
         Map<String, Object> payload = new LinkedHashMap<>();

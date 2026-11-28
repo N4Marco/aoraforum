@@ -2,10 +2,7 @@ import type { PostMediaResponse } from '@/features/content/dto/PostMediaResponse
 import type { PostWriteRequest } from '@/features/content/dto/PostWriteRequest'
 
 export type PostSort = 'latest'
-
 export type PostListMode = 'public' | 'mine' | 'review'
-
-export type PostAction = 'delete' | 'restore'
 
 export interface PostDraftMedia extends PostMediaResponse {
   localUri?: string
@@ -14,7 +11,7 @@ export interface PostDraftMedia extends PostMediaResponse {
 
 export type PostPayload = Omit<
   PostWriteRequest,
-  'requestId' | 'baseVersion' | 'categoryId'
+  'baseVersion' | 'categoryId'
 > & { categoryId: string | null }
 
 export interface PostDraft {
@@ -22,5 +19,4 @@ export interface PostDraft {
   baseVersion: number
   payload: PostPayload
   media: Record<string, PostDraftMedia>
-  request?: { kind: 'draft' | 'submit'; payload: PostWriteRequest }
 }

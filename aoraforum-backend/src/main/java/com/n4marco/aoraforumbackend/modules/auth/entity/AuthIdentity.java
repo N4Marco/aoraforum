@@ -72,18 +72,6 @@ public class AuthIdentity {
         return new AuthIdentity(user, AuthProvider.LOCAL, email, passwordHash, now, now);
     }
 
-    public static AuthIdentity oauth(
-            User user,
-            AuthProvider provider,
-            String providerSubject,
-            Instant now
-    ) {
-        if (provider == AuthProvider.LOCAL) {
-            throw new IllegalArgumentException("LOCAL identity requires a password");
-        }
-        return new AuthIdentity(user, provider, providerSubject, null, now, now);
-    }
-
     public void markUsedAt(Instant usedAt) {
         this.lastUsedAt = usedAt;
     }

@@ -2,12 +2,9 @@ package com.n4marco.aoraforumbackend.modules.auth.service;
 
 import com.n4marco.aoraforumbackend.modules.auth.entity.AuthIdentity;
 import com.n4marco.aoraforumbackend.modules.auth.entity.User;
-import com.n4marco.aoraforumbackend.modules.auth.enums.AuthProvider;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.auth.repository.AuthIdentityRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
-import com.n4marco.aoraforumbackend.modules.profile.entity.UserProfile;
-import com.n4marco.aoraforumbackend.modules.profile.repository.ProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,8 +21,8 @@ public class AccountProvisioningService {
 
     private final UserRepository userRepository;
     private final AuthIdentityRepository authIdentityRepository;
-    private final ProfileRepository profiles;
 
+    // Tạo tài khoản và identity LOCAL.
     @Transactional
     public User createPasswordAccount(
             String normalizedEmail,
@@ -39,37 +36,13 @@ public class AccountProvisioningService {
         return user;
     }
 
-    @Transactional
-    public User createOAuthAccount(
-            String normalizedEmail,
-            String suggestedUsername,
-            AuthProvider provider,
-            String providerSubject,
-            Instant now
-    ) {
-        String username = uniqueUsername(suggestedUsername, normalizedEmail);
-        User user = createCoreAccount(UUID.randomUUID(), normalizedEmail, username, now);
-        authIdentityRepository.save(AuthIdentity.oauth(user, provider, providerSubject, now));
-        return user;
-    }
-
-    @Transactional
-    public User createPasskeyAccount(
-            UUID userId,
-            String normalizedEmail,
-            String username,
-            Instant now
-    ) {
-        assertAvailable(normalizedEmail, username);
-        return createCoreAccount(userId, normalizedEmail, username, now);
-    }
-
+    // Lưu tài khoản đã xác minh.
     private User createCoreAccount(UUID id, String email, String username, Instant now) {
         User user = userRepository.saveAndFlush(User.createVerified(id, email, username, now));
-        profiles.save(UserProfile.create(user));
         return user;
     }
 
+    // Kiểm email và username khả dụng.
     private void assertAvailable(String email, String username) {
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new AuthException(
@@ -87,27 +60,4 @@ public class AccountProvisioningService {
         }
     }
 
-    private String uniqueUsername(String suggestedUsername, String email) {
-        String source = suggestedUsername == null || suggestedUsername.isBlank()
-                ? email.substring(0, email.indexOf('@'))
-                : suggestedUsername;
-        String normalized = Normalizer.normalize(source, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT)
-                .replaceAll("[^a-z0-9_]", "_")
-                .replaceAll("_+", "_")
-                .replaceAll("^_+|_+$", "");
-        if (normalized.length() < 3) {
-            normalized = "aora_user";
-        }
-        if (normalized.length() > 41) {
-            normalized = normalized.substring(0, 41);
-        }
-
-        String candidate = normalized;
-        while (userRepository.existsByUsernameIgnoreCase(candidate)) {
-            candidate = normalized + "_" + UUID.randomUUID().toString().substring(0, 8);
-        }
-        return candidate;
-    }
 }

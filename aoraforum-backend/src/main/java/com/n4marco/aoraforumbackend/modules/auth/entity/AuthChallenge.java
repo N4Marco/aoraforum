@@ -58,9 +58,6 @@ public class AuthChallenge {
     @Column(name = "secret_hash", nullable = false, length = 255)
     private String secretHash;
 
-    @Column(name = "request_json", columnDefinition = "text")
-    private String requestJson;
-
     @Column(nullable = false)
     private int attempts;
 
@@ -83,7 +80,6 @@ public class AuthChallenge {
             String passwordHash,
             AuthChallengePurpose purpose,
             String secretHash,
-            String requestJson,
             Instant expiresAt,
             Instant now
     ) {
@@ -96,7 +92,6 @@ public class AuthChallenge {
         this.passwordHash = passwordHash;
         this.purpose = purpose;
         this.secretHash = secretHash;
-        this.requestJson = requestJson;
         this.attempts = 0;
         this.expiresAt = expiresAt;
         this.createdAt = now;
@@ -112,7 +107,6 @@ public class AuthChallenge {
             String passwordHash,
             AuthChallengePurpose purpose,
             String secretHash,
-            String requestJson,
             Instant expiresAt,
             Instant now
     ) {
@@ -126,7 +120,6 @@ public class AuthChallenge {
                 passwordHash,
                 purpose,
                 secretHash,
-                requestJson,
                 expiresAt,
                 now
         );
