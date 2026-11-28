@@ -10,7 +10,7 @@ FROM eclipse-temurin:17-jre-alpine
 RUN addgroup -S aoraforum && adduser -S aoraforum -G aoraforum
 
 WORKDIR /app
-COPY --from=build /workspace/target/aoraforum-backend-0.0.1-SNAPSHOT.jar ./app.jar
+COPY --from=build /workspace/target/btl/aoraforum-backend-1.0.0.jar ./app.jar
 
 USER aoraforum:aoraforum
 EXPOSE 8080

@@ -1,7 +1,7 @@
 name: aoraforum-btl
 
 services:
-  postgres:
+  postgres-btl:
     image: postgres:16-alpine
     container_name: aoraforum_btl_postgres
     restart: unless-stopped
@@ -19,7 +19,7 @@ services:
       timeout: 5s
       retries: 10
 
-  redis:
+  redis-btl:
     image: redis:7-alpine
     container_name: aoraforum_btl_redis
     restart: unless-stopped
@@ -34,7 +34,7 @@ services:
       timeout: 5s
       retries: 10
 
-  mailpit:
+  mailpit-btl:
     image: axllent/mailpit:v1.31.6
     container_name: aoraforum_btl_mailpit
     restart: unless-stopped

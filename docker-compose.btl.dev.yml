@@ -1,7 +1,7 @@
 name: aoraforum-btl-dev
 
 services:
-  postgres:
+  postgres-btl:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -17,7 +17,7 @@ services:
       retries: 10
       start_period: 20s
 
-  redis:
+  redis-btl:
     image: redis:7-alpine
     restart: unless-stopped
     environment:
@@ -35,7 +35,7 @@ services:
       retries: 10
       start_period: 10s
 
-  backend:
+  backend-btl:
     build:
       context: ./aoraforum-backend
       dockerfile: Dockerfile
@@ -45,13 +45,13 @@ services:
       SERVER_PORT: '${SERVER_PORT:?SERVER_PORT is required}'
       JAVA_TOOL_OPTIONS: '${JAVA_TOOL_OPTIONS:?JAVA_TOOL_OPTIONS is required}'
       FLYWAY_ENABLED: '${FLYWAY_ENABLED:?FLYWAY_ENABLED is required}'
-      POSTGRES_HOST: '${POSTGRES_HOST:?POSTGRES_HOST is required}'
-      POSTGRES_PORT: '${POSTGRES_PORT:?POSTGRES_PORT is required}'
+      POSTGRES_HOST: postgres-btl
+      POSTGRES_PORT: '5432'
       POSTGRES_DB: '${POSTGRES_DB:?POSTGRES_DB is required}'
       POSTGRES_USER: '${POSTGRES_USER:?POSTGRES_USER is required}'
       POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}'
-      REDIS_HOST: '${REDIS_HOST:?REDIS_HOST is required}'
-      REDIS_PORT: '${REDIS_PORT:?REDIS_PORT is required}'
+      REDIS_HOST: redis-btl
+      REDIS_PORT: '6379'
       REDIS_PASSWORD: '${REDIS_PASSWORD:?REDIS_PASSWORD is required}'
       JWT_PRIVATE_KEY_BASE64: '${JWT_PRIVATE_KEY_BASE64:?JWT_PRIVATE_KEY_BASE64 is required}'
       JWT_PUBLIC_KEY_BASE64: '${JWT_PUBLIC_KEY_BASE64:?JWT_PUBLIC_KEY_BASE64 is required}'
@@ -72,9 +72,9 @@ services:
     ports:
       - '127.0.0.1:${BACKEND_BIND_PORT:?BACKEND_BIND_PORT is required}:${SERVER_PORT:?SERVER_PORT is required}'
     depends_on:
-      postgres:
+      postgres-btl:
         condition: service_healthy
-      redis:
+      redis-btl:
         condition: service_healthy
     healthcheck:
       test:

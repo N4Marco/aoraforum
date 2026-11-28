@@ -2,9 +2,9 @@ const { generateKeyPairSync, randomBytes } = require('node:crypto')
 const { existsSync, writeFileSync } = require('node:fs')
 const { resolve } = require('node:path')
 
-const path = resolve(__dirname, '../aoraforum-backend/.env')
+const path = resolve(__dirname, '../aoraforum-backend/.env.btl')
 if (existsSync(path)) {
-  console.log('Đã có aoraforum-backend/.env.')
+  console.log('Đã có aoraforum-backend/.env.btl.')
   process.exit(0)
 }
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
@@ -22,4 +22,4 @@ const config = [
   'R2_PUBLIC_URL='
 ]
 writeFileSync(path, config.join('\n') + '\n', { flag: 'wx', mode: 0o600 })
-console.log('Đã tạo aoraforum-backend/.env. Xem SEED_ADMIN_EMAIL và SEED_ADMIN_PASSWORD trong file.')
+console.log('Đã tạo aoraforum-backend/.env.btl. Xem SEED_ADMIN_EMAIL và SEED_ADMIN_PASSWORD trong file.')
