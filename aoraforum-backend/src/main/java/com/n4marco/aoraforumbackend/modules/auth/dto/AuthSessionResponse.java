@@ -10,6 +10,6 @@ public record AuthSessionResponse(
         Instant refreshTokenExpiresAt,
         User user
 ) {
-    public record User(UUID id, String username, List<String> roles) {
+    public record User(UUID id, String username, String displayName, String avatarUrl, List<String> roles) {
     }
 }

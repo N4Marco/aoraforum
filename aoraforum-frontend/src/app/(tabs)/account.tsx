@@ -1,1 +1,1 @@
-export { default } from '@/features/auth/screens/AccountScreen'
+export { default } from '@/features/profile/screens/ProfileScreen'

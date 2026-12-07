@@ -4,5 +4,6 @@ import java.util.UUID;
 
 public record PostAuthorResponse(
         UUID id,
-        String displayName
+        String displayName,
+        String avatarUrl
 ) {}

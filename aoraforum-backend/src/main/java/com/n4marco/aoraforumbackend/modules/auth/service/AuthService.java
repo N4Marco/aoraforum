@@ -16,6 +16,7 @@ import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.auth.repository.AuthIdentityRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.AuthSessionRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
+import com.n4marco.aoraforumbackend.modules.profile.service.ProfileService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -46,6 +48,7 @@ public class AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationProperties applicationProperties;
+    private final ProfileService profiles;
     private final String dummyPasswordHash;
 
     // Khởi tạo dịch vụ đăng nhập.
@@ -59,12 +62,14 @@ public class AuthService {
             EmailPolicy emailPolicy,
             JwtTokenProvider jwtTokenProvider,
             PasswordEncoder passwordEncoder,
-            ApplicationProperties applicationProperties
+            ApplicationProperties applicationProperties,
+            ProfileService profiles
     ) {
         this.authIdentityRepository = authIdentityRepository;
         this.authSessionRepository = authSessionRepository;
         this.userRepository = userRepository;
         this.roleAuthorizationService = roleAuthorizationService;
+        this.profiles = profiles;
         this.opaqueTokenService = opaqueTokenService;
         this.loginRateLimiter = loginRateLimiter;
         this.emailPolicy = emailPolicy;
@@ -245,6 +250,7 @@ public class AuthService {
             Instant now
     ) {
         User user = session.getUser();
+        var profile = profiles.summaries(List.of(user.getId())).get(user.getId());
         AuthorizationSnapshot authorization = roleAuthorizationService.getSnapshot(user.getId(), now);
         String accessToken = jwtTokenProvider.generateAccessToken(
                 user.getId(),
@@ -260,6 +266,8 @@ public class AuthService {
                 new AuthSessionResponse.User(
                         user.getId(),
                         user.getUsername(),
+                        profile.displayName(),
+                        profile.avatarUrl(),
                         authorization.roles()
                 )
         );

@@ -24,6 +24,7 @@ export default function PostList({
   sort,
   from,
   publishedOnly = false,
+  authorId,
   presentation = 'feed',
   embedded = false,
   onRefreshHeader,
@@ -40,6 +41,7 @@ export default function PostList({
   sort?: PostSort
   from?: string | null
   publishedOnly?: boolean
+  authorId?: string
   presentation?: 'feed' | 'management'
   embedded?: boolean
   onRefreshHeader?: () => Promise<void>
@@ -54,7 +56,8 @@ export default function PostList({
     tagIds,
     sort,
     from,
-    publishedOnly
+    publishedOnly,
+    authorId
   )
   const [refreshing, setRefreshing] = useState(false)
   const [viewportHeight, setViewportHeight] = useState<number>()

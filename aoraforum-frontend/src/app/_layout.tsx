@@ -32,6 +32,7 @@ export default function RootLayout() {
         <Stack.Screen name='index' />
         <Stack.Screen name='post' />
         <Stack.Screen name='post-history' />
+        <Stack.Screen name='user-profile' />
         <Stack.Protected guard={canReview}>
           <Stack.Screen name='post-review-detail' />
         </Stack.Protected>
@@ -44,6 +45,7 @@ export default function RootLayout() {
           <Stack.Screen name='(auth)' />
         </Stack.Protected>
         <Stack.Protected guard={isAuthenticated}>
+          <Stack.Screen name='edit-profile' />
           <Stack.Screen name='post-editor' />
           <Stack.Screen name='post-manage' />
         </Stack.Protected>

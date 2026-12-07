@@ -29,11 +29,20 @@ interface AuthActions {
   expireSession: () => Promise<void>
   clearError: () => void
   consumeSignInRedirect: () => void
+  updateProfileUser: (
+    profile: Pick<
+      AuthSessionResponseUser,
+      'id' | 'username' | 'displayName' | 'avatarUrl'
+    >,
+    sessionVersion: number
+  ) => void
 }
 
 type AuthStore = AuthState & AuthActions
 
 let authOperationVersion = 0
+
+export const getAuthSessionVersion = () => authOperationVersion
 
 const anonymousState: Pick<
   AuthState,
@@ -98,6 +107,30 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   refreshTokenExpiresAt: null,
   shouldRedirectToSignIn: false,
 
+  updateProfileUser: (profile, sessionVersion) => {
+    const { user, status } = get()
+    if (
+      sessionVersion !== authOperationVersion ||
+      status !== 'authenticated' ||
+      user?.id !== profile.id
+    )
+      return
+    if (
+      user.username === profile.username &&
+      user.displayName === profile.displayName &&
+      user.avatarUrl === profile.avatarUrl
+    )
+      return
+    set({
+      user: {
+        ...user,
+        username: profile.username,
+        displayName: profile.displayName,
+        avatarUrl: profile.avatarUrl
+      }
+    })
+  },
+
   /**
    * Khởi tạo auth khi mở ứng dụng: đọc refresh token đã lưu, gọi refresh để lấy access token
    * mới và chỉ chuyển sang authenticated sau khi lưu phiên mới thành công.
@@ -154,7 +187,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   },
 
   /**
-   * Đăng nhập, tái sử dụng installation ID của thiết bị và lưu phiên trả về.
+   * Đăng nhập và lưu phiên trả về. Khi thất bại, lưu lỗi cho form và trả false.
    * authOperationVersion ngăn một response cũ ghi đè thao tác logout/login mới hơn.
    */
   signIn: async (request) => {
@@ -215,7 +248,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         error: message,
         shouldRedirectToSignIn: false
       })
-      throw error
+      return false
     }
   },
 

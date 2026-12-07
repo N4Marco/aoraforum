@@ -41,7 +41,8 @@ export const postApi = {
     tagIds?: string[],
     sort: PostSort = 'latest',
     from?: string | null,
-    publishedOnly = false
+    publishedOnly = false,
+    authorId?: string
   ) {
     const params =
       mode === 'review'
@@ -55,8 +56,15 @@ export const postApi = {
             publishedOnly,
             tagIds: tagIds?.join(',')
           }
-    return (await apiClient.get<PostPageResponse>(listPaths[mode], { params }))
-      .data
+    const path =
+      mode === 'public' && authorId
+        ? `/profiles/public/${encodeURIComponent(authorId)}/posts`
+        : listPaths[mode]
+    return (
+      await apiClient.get<PostPageResponse>(path, {
+        params: mode === 'public' && authorId ? { cursor } : params
+      })
+    ).data
   },
 
   async write(id: string, request: PostWriteRequest, submit: boolean) {

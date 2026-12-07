@@ -37,28 +37,26 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: '#CDCDE0',
         tabBarStyle: {
           backgroundColor: '#161622',
+          borderTopWidth: 1,
           borderTopColor: '#232533',
           height: 84,
           paddingTop: 20
         }
       }}
     >
-      <Tabs.Screen name='home' options={options('Trang chủ', 'home')} />
+      <Tabs.Screen name='home' options={options('Home', 'home')} />
       <Tabs.Protected guard={!!canReview}>
         <Tabs.Screen
           name='moderate'
-          options={options('Duyệt bài', 'shield-checkmark')}
+          options={options('Moderate', 'shield-checkmark')}
         />
       </Tabs.Protected>
       <Tabs.Protected guard={signedIn}>
-        <Tabs.Screen
-          name='create'
-          options={options('Bài của tôi', 'add-circle')}
-        />
+        <Tabs.Screen name='create' options={options('Create', 'add-circle')} />
       </Tabs.Protected>
       <Tabs.Screen
         name='account'
-        options={options('Tài khoản', 'person-circle')}
+        options={options('Profile', 'person-circle')}
       />
     </Tabs>
   )

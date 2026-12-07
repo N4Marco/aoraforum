@@ -5,6 +5,7 @@ import com.n4marco.aoraforumbackend.modules.auth.entity.User;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.auth.repository.AuthIdentityRepository;
 import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
+import com.n4marco.aoraforumbackend.modules.profile.service.ProfileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,8 +22,9 @@ public class AccountProvisioningService {
 
     private final UserRepository userRepository;
     private final AuthIdentityRepository authIdentityRepository;
+    private final ProfileService profiles;
 
-    // Tạo tài khoản và identity LOCAL.
+    // Tạo tài khoản và identity.
     @Transactional
     public User createPasswordAccount(
             String normalizedEmail,
@@ -39,6 +41,7 @@ public class AccountProvisioningService {
     // Lưu tài khoản đã xác minh.
     private User createCoreAccount(UUID id, String email, String username, Instant now) {
         User user = userRepository.saveAndFlush(User.createVerified(id, email, username, now));
+        profiles.create(user);
         return user;
     }
 

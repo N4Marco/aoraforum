@@ -1,5 +1,5 @@
-import PostList from '@/features/content/components/PostList'
+import ReviewQueueScreen from '@/features/content/screens/ReviewQueueScreen'
 
 export default function ReviewQueue() {
-  return <PostList mode='review' title='Hàng chờ duyệt bài' />
+  return <ReviewQueueScreen />
 }

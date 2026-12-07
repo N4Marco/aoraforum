@@ -36,7 +36,7 @@ export default function HomeHeader({
             numberOfLines={1}
             className='font-psemibold text-2xl text-white'
           >
-            {user?.username ?? 'Khách'}
+            {user?.displayName ?? user?.username ?? 'Khách'}
           </Text>
         </View>
         <Image

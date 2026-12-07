@@ -2,7 +2,8 @@ package com.n4marco.aoraforumbackend.modules.content.service;
 
 import com.n4marco.aoraforumbackend.core.exception.BadRequestException;
 import com.n4marco.aoraforumbackend.core.exception.ResourceNotFoundException;
-import com.n4marco.aoraforumbackend.modules.auth.repository.UserRepository;
+import com.n4marco.aoraforumbackend.modules.profile.dto.ProfileSummaryResponse;
+import com.n4marco.aoraforumbackend.modules.profile.service.ProfileService;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostAuthorResponse;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostBlock;
 import com.n4marco.aoraforumbackend.modules.content.dto.PostBody;
@@ -30,9 +31,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @Transactional(readOnly = true)
@@ -43,7 +47,7 @@ public class PostQueryService {
     private final PostRevisionRepository revisions;
     private final CategoryRepository categories;
     private final TagRepository tags;
-    private final UserRepository users;
+    private final ProfileService profiles;
     private final PostMediaService media;
     private final PostAccessService access;
 
@@ -69,7 +73,9 @@ public class PostQueryService {
         PostRevision shown = published == null ? pending : published;
         PostRevision reviewed = pendingVisible && pending != null ? pending : published;
         boolean staff = reviewed != null && canReadReview(actor, published, reviewed);
-        PostReviewClaimResponse claim = owner || admin || staff ? reviewInfo(post, reviewed, actor, staff, admin) : null;
+        Map<UUID, ProfileSummaryResponse> authors = authors(List.of(post));
+        PostReviewClaimResponse claim = owner || admin || staff
+                ? reviewInfo(post, reviewed, actor, staff, admin, authors) : null;
         boolean canReview = claim != null && reviewed.getStatus() == PostStatus.REVIEWING
                 && claim.canRelease();
         boolean canEdit = owner && (pending == null || pending.getStatus() != PostStatus.REVIEWING);
@@ -80,7 +86,7 @@ public class PostQueryService {
                 categoryName(shown), shown.isSpoiler(), post.getCreatedAt(),
                 published == null ? null : published.getReviewedAt(),
                 owner || admin || scoped ? post.getUpdatedAt() : published.getReviewedAt(),
-                author(post.getAuthorId()), canEdit, hasHistory, canReview,
+                author(post.getAuthorId(), authors), canEdit, hasHistory, canReview,
                 published == null ? null : response(published),
                 pendingVisible && pending != null ? response(pending) : null,
                 revisionTags(shown), claim);
@@ -114,19 +120,29 @@ public class PostQueryService {
         title = "%" + title.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
         String tagList = tagIds == null ? "" : tagIds.stream().map(UUID::toString).collect(Collectors.joining(","));
         Slice<Post> result = posts.published(categoryId, from, title, tagList, PageRequest.of(page, 15));
+        Map<UUID, ProfileSummaryResponse> authors = authors(result.getContent());
         return new PostPageResponse(result.stream()
-                .map(post -> summary(post, findRevision(post.getPublishedRevisionId()), null, false)).toList(),
+                .map(post -> summary(post, findRevision(post.getPublishedRevisionId()), null, false, authors)).toList(),
+                next(result));
+    }
+
+    public PostPageResponse publishedByAuthor(UUID authorId, String cursor) {
+        Slice<Post> result = posts.publishedByAuthor(authorId, PageRequest.of(pageNumber(cursor), 15));
+        Map<UUID, ProfileSummaryResponse> authors = authors(result.getContent());
+        return new PostPageResponse(result.stream()
+                .map(post -> summary(post, findRevision(post.getPublishedRevisionId()), null, false, authors)).toList(),
                 next(result));
     }
 
     // Liệt kê bài và nháp của tác giả.
     public PostPageResponse mine(UUID actor, String cursor, boolean publishedOnly) {
         Slice<Post> result = posts.mine(actor, publishedOnly, PageRequest.of(pageNumber(cursor), 15));
+        Map<UUID, ProfileSummaryResponse> authors = authors(result.getContent());
         return new PostPageResponse(result.stream().map(post -> {
             PostRevision pending = findRevision(post.getPendingRevisionId());
             PostRevision published = findRevision(post.getPublishedRevisionId());
             PostRevision shown = publishedOnly || pending == null ? published : pending;
-            return summary(post, shown, null, true);
+            return summary(post, shown, null, true, authors);
         }).toList(), next(result));
     }
 
@@ -138,9 +154,10 @@ public class PostQueryService {
         }
         boolean admin = access.isAdmin(actor);
         Slice<Post> result = posts.queue(allowed, PageRequest.of(Math.max(0, page), 10));
+        Map<UUID, ProfileSummaryResponse> authors = authors(result.getContent());
         return new PostPageResponse(result.stream().map(post -> {
             PostRevision pending = findRevision(post.getPendingRevisionId());
-            return summary(post, pending, reviewInfo(post, pending, actor, true, admin), true);
+            return summary(post, pending, reviewInfo(post, pending, actor, true, admin, authors), true, authors);
         }).toList(), next(result));
     }
 
@@ -157,7 +174,7 @@ public class PostQueryService {
 
     // Dựng thông tin duyệt riêng.
     private PostReviewClaimResponse reviewInfo(Post post, PostRevision revision, UUID actor,
-                                              boolean scoped, boolean admin) {
+                                              boolean scoped, boolean admin, Map<UUID, ProfileSummaryResponse> authors) {
         if (revision == null || revision.getStatus() == PostStatus.DRAFT) {
             return null;
         }
@@ -166,13 +183,13 @@ public class PostQueryService {
         boolean eligible = reviewing && scoped && (admin || !post.getAuthorId().equals(actor));
         boolean mine = reviewer != null && reviewer.equals(actor);
         String status = reviewing ? (reviewer == null ? "PENDING" : "CLAIMED") : "DECIDED";
-        return new PostReviewClaimResponse(status, reviewer == null ? null : author(reviewer),
+        return new PostReviewClaimResponse(status, reviewer == null ? null : author(reviewer, authors),
                 eligible && !mine && (reviewer == null || admin), eligible && mine, revision.getRejectionReason());
     }
 
     // Dựng thẻ bài từ phiên bản được chọn.
     private PostSummaryResponse summary(Post post, PostRevision revision, PostReviewClaimResponse claim,
-                                        boolean showWorkingState) {
+                                        boolean showWorkingState, Map<UUID, ProfileSummaryResponse> authors) {
         List<PostBlock> blocks = revision.getBody().blocks();
         String text = blocks.stream().map(PostBlock::text).collect(Collectors.joining(" ")).strip();
         String excerpt = text.substring(0, Math.min(180, text.length()));
@@ -182,7 +199,7 @@ public class PostQueryService {
         boolean published = post.getPublishedRevisionId() != null;
         Instant publishedAt = published ? findRevision(post.getPublishedRevisionId()).getReviewedAt() : null;
         return new PostSummaryResponse(post.getId(), published ? "PUBLISHED" : revision.getStatus().name(),
-                revision.getTitle(), excerpt, categoryName(revision), revision.isSpoiler(), author(post.getAuthorId()),
+                revision.getTitle(), excerpt, categoryName(revision), revision.isSpoiler(), author(post.getAuthorId(), authors),
                 post.getCreatedAt(), publishedAt, showWorkingState ? post.getUpdatedAt() : publishedAt,
                 revision.getStatus().name(), thumbnail, attachments.size(),
                 new PostBody(blocks.stream().limit(2).toList()), blocks.size() > 2, attachments,
@@ -198,9 +215,21 @@ public class PostQueryService {
                 media.forBody(revision.getBody()), revision.getCreatedAt(), revisionTags(revision));
     }
 
-    // Lấy tên hiển thị từ tài khoản.
-    private PostAuthorResponse author(UUID id) {
-        return new PostAuthorResponse(id, users.findById(id).orElseThrow().getUsername());
+    // Tải chung hồ sơ tác giả/người duyệt cho cả trang.
+    private Map<UUID, ProfileSummaryResponse> authors(List<Post> items) {
+        List<UUID> ids = items.stream().flatMap(post -> {
+            PostRevision pending = findRevision(post.getPendingRevisionId());
+            PostRevision published = findRevision(post.getPublishedRevisionId());
+            return Stream.of(post.getAuthorId(), pending == null ? null : pending.getReviewerId(),
+                    published == null ? null : published.getReviewerId());
+        }).filter(Objects::nonNull).distinct().toList();
+        return ids.isEmpty() ? Map.of() : profiles.summaries(ids);
+    }
+
+    private PostAuthorResponse author(UUID id, Map<UUID, ProfileSummaryResponse> authors) {
+        ProfileSummaryResponse profile = authors.get(id);
+        if (profile == null) throw new ResourceNotFoundException("profile", id.toString());
+        return new PostAuthorResponse(id, profile.displayName(), profile.avatarUrl());
     }
 
     // Lấy tên chuyên mục của bản này.

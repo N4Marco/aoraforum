@@ -1,8 +1,10 @@
 # Aora Forum BTL
 
-Bản demo dùng Spring Boot, PostgreSQL và Expo Android. Phạm vi gồm email/OTP/JWT, cấp quyền theo chuyên mục, taxonomy, lưu nháp trên server, claim, duyệt hoặc từ chối và lịch sử bài công khai.
+Bản demo dùng Spring Boot, PostgreSQL và Expo Android. Phạm vi gồm email/OTP/JWT, hồ sơ và avatar, cấp quyền theo chuyên mục, taxonomy, lưu nháp trên server, claim, duyệt hoặc từ chối và lịch sử bài công khai.
 
-[Thiết kế 12 bảng](docs/DATABASE_SCHEMA_DESIGN.md) · [Bản đồ mở code](docs/POST_PUBLICATION_REVIEW_REPORT.md)
+[Thiết kế 13 bảng](docs/DATABASE_SCHEMA_DESIGN.md) · [Bản đồ mở code](docs/POST_PUBLICATION_REVIEW_REPORT.md)
+
+[Bộ dữ liệu và kịch bản thuyết trình](docs/DEMO_PRESENTATION.md): 42 bài, tài khoản theo vai trò/phạm vi, taxonomy archive và lịch sử. Seed bằng lệnh riêng, giữ dữ liệu đang có.
 
 ## Chạy trên Windows
 

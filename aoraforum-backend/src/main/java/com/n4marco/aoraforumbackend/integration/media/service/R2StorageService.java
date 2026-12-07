@@ -11,6 +11,7 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 
 import java.io.InputStream;
 import java.net.URI;
@@ -44,6 +45,13 @@ public class R2StorageService {
     // Trả URL đọc của file.
     public String url(String key) {
         return config.publicUrl().replaceAll("/+$", "") + "/" + key;
+    }
+
+    public void delete(String key) {
+        if (client == null) {
+            throw new AuthException(HttpStatus.SERVICE_UNAVAILABLE, "ERR_MEDIA_STORAGE", "Chưa cấu hình R2.");
+        }
+        client.deleteObject(DeleteObjectRequest.builder().bucket(config.bucketName()).key(key).build());
     }
 
     // Đóng kết nối storage.

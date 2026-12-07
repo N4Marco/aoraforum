@@ -59,4 +59,8 @@ public class User {
         return new User(id, email, username, now);
     }
 
+    public void changeUsername(String username) {
+        this.username = username;
+    }
+
 }

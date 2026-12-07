@@ -41,6 +41,8 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/api/v1/swagger-ui.html",
                                 "/api/v1/v3/api-docs/**", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/profiles/public/*",
+                                "/api/v1/profiles/public/*/posts").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/posts/mine", "/api/v1/posts/review-queue",
                                 "/api/v1/posts/media/limits").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/tags", "/api/v1/tag-groups",

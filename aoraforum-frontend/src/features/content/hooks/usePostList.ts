@@ -12,7 +12,8 @@ export default function usePostList(
   tagIds?: string[],
   sort: PostSort = 'latest',
   from?: string | null,
-  publishedOnly = false
+  publishedOnly = false,
+  authorId?: string
 ) {
   const [items, setItems] = useState<PostSummaryResponse[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
@@ -42,7 +43,8 @@ export default function usePostList(
           tagIds,
           sort,
           from,
-          publishedOnly
+          publishedOnly,
+          authorId
         )
         if (request !== version.current) {
           return
@@ -71,7 +73,7 @@ export default function usePostList(
         }
       }
     },
-    [mode, categoryId, search, tagIds, sort, from, publishedOnly]
+    [mode, categoryId, search, tagIds, sort, from, publishedOnly, authorId]
   )
 
   useFocusEffect(

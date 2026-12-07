@@ -4,6 +4,11 @@ import type { ApiErrorResponse } from '@/shared/dto/ApiErrorResponse'
 import { AuthFlowError } from './AuthFlowError'
 
 const API_ERROR_MESSAGES: Record<string, string> = {
+  ERR_PROFILE_NOT_FOUND: 'Không tìm thấy hồ sơ này.',
+  ERR_PROFILE_INVALID_AVATAR:
+    'Ảnh đại diện cần là JPEG hoặc PNG, không quá 5 MB và kích thước tối đa 4096 × 4096.',
+  ERR_DUPLICATE_RESOURCE:
+    'Thông tin này đã tồn tại. Vui lòng sử dụng thông tin khác.',
   ERR_PROFILE_USERNAME_TAKEN:
     'Tên người dùng đã được sử dụng. Vui lòng chọn tên khác.',
   ERR_PROFILE_USERNAME_COOLDOWN:

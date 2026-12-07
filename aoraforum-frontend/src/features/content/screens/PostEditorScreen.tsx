@@ -198,7 +198,8 @@ export default function PostEditorScreen({ id }: { id?: string }) {
             <PostArticle
               author={{
                 id: user?.id ?? null,
-                displayName: user?.username ?? 'Bạn'
+                displayName: user?.displayName ?? user?.username ?? 'Bạn',
+                avatarUrl: user?.avatarUrl ?? null
               }}
               categoryName={
                 editor.categories.find(

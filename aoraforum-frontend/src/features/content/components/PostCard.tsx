@@ -6,6 +6,7 @@ import Toast from 'react-native-toast-message'
 
 import PostAuthorBar from '@/features/content/components/PostAuthorBar'
 import PostBodyView from '@/features/content/components/PostBodyView'
+import PostMenu from '@/features/content/components/PostMenu'
 import PostTagRow from '@/features/content/components/PostTagRow'
 import type { PostSummaryResponse } from '@/features/content/dto/PostSummaryResponse'
 import PostCardActions from './PostCardActions'
@@ -50,6 +51,7 @@ export default function PostCard({
             date={post.publishedAt ?? post.createdAt}
           />
         </View>
+        <PostMenu id={post.id} />
       </View>
       <Pressable
         accessibilityRole='button'

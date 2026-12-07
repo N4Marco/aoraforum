@@ -95,7 +95,7 @@ class BtlPostWorkflowTest {
                 WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
                 """, String.class)).containsExactlyInAnyOrder(
                 "flyway_schema_history", "users", "auth_identities", "auth_challenges", "auth_sessions",
-                "roles", "role_assignments", "categories", "tag_groups", "tags", "posts", "post_revisions", "media_assets");
+                "roles", "role_assignments", "categories", "tag_groups", "tags", "posts", "post_revisions", "media_assets", "user_profiles");
 
         AtomicReference<String> otp = new AtomicReference<>();
         doAnswer(call -> {

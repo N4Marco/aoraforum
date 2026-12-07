@@ -23,6 +23,14 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
             """, nativeQuery = true)
     Slice<Post> published(UUID categoryId, Instant fromDate, String search, String tags, Pageable pageable);
 
+    @Query(value = """
+            SELECT p.* FROM posts p
+            JOIN post_revisions r ON r.id = p.published_revision_id
+            WHERE p.author_id = :authorId
+            ORDER BY r.reviewed_at DESC, p.id DESC
+            """, nativeQuery = true)
+    Slice<Post> publishedByAuthor(UUID authorId, Pageable pageable);
+
     @Query("""
             SELECT p FROM Post p
             WHERE p.authorId = :authorId AND (:publishedOnly = false OR p.publishedRevisionId IS NOT NULL)
