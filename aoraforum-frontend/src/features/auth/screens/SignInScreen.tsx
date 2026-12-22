@@ -141,12 +141,6 @@ export default function SignInScreen() {
               </Pressable>
             </Link>
           </View>
-          <Link
-            href='/account-recovery'
-            className='mt-6 text-center text-sm text-gray-100'
-          >
-            Khôi phục tài khoản đang chờ xóa
-          </Link>
         </RefreshScrollView>
       </View>
     </SafeAreaView>
