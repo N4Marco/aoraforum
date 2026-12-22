@@ -1,20 +1,12 @@
 # ĐẶC TẢ DỰ ÁN — AORA FORUM
 
-> Tài liệu nguồn nghiệp vụ dùng cho quá trình phát triển Aora Forum.
->
-> - Nguồn nghiệp vụ: `docs/srs.docx`, bổ sung bởi `docs/chitiet.docx` và các quyết định trực tiếp của chủ dự án.
-> - Mô hình lớp nghiệp vụ: `docs/AORA_FORUM_CLASS_DIAGRAM.puml`; mọi thay đổi cấu trúc domain trong sơ đồ phải được đồng bộ lại vào tài liệu này.
-> - Đối chiếu nền tảng frontend: `package.json` và `app.json`.
-> - Cập nhật gần nhất: 07/10/2026.
-> - Trạng thái: bản nền tảng ban đầu, còn các điểm cần xác nhận trong mục 1.10.
+> Đặc tả yêu cầu và use case của Aora Forum tại thời điểm xây dựng phương án ban đầu. Xem [kiến trúc và luồng đã triển khai](ARCHITECTURE.md) để đối chiếu với mã nguồn hiện tại.
 
 ## Cách sử dụng tài liệu
 
-1. Đây là nguồn tham chiếu nghiệp vụ chính cho các task tiếp theo. Không suy diễn thêm nghiệp vụ chỉ từ giao diện hoặc mã nguồn hiện có.
-2. Khi một task đụng tới use case cụ thể, phải đọc lại use case đó và các quy tắc dùng chung liên quan trong tài liệu này. Nếu nội dung đã được cập nhật thì bản mới nhất trong file này được ưu tiên.
-3. Nội dung `BIZ-*` tại mục 1.10 là quyết định sản phẩm còn dùng baseline tạm. Các quyết định kỹ thuật khác trong tài liệu được coi là mặc định triển khai cho tới khi có yêu cầu thay đổi.
-4. Nội dung có nhãn **Chuẩn hóa** là cách tổ chức lại thông tin đã có trong SRS để dễ phát triển; nó không tự tạo thêm chức năng mới.
-5. `srs.docx` là tài liệu gốc lịch sử. Nếu file này và SRS mâu thuẫn sau một lần cập nhật có chủ đích, quyết định mới nhất ghi tại đây được ưu tiên.
+- Phần 1 trình bày phạm vi sản phẩm, mô hình trạng thái và quy tắc dùng chung. Phần 2 phân tích 28 use case theo nhóm nghiệp vụ. Khi cập nhật một use case, đối chiếu cả các quy tắc dùng chung có liên quan.
+- Các mục `BIZ-*` tại mục 1.10 ghi lại những quyết định sản phẩm còn tạm thời. Nhãn **Chuẩn hóa** đánh dấu nội dung được tổ chức lại từ SRS.
+- Khi cần kiểm tra hành vi, API hoặc lược đồ đang chạy, đối chiếu mã nguồn, Swagger UI và [migration Flyway](../aoraforum-backend/src/main/resources/db/migration).
 
 ---
 
@@ -492,7 +484,7 @@ Luồng media:
 
 ## 1.9. Mười module nghiệp vụ
 
-Đây là ranh giới domain theo `chitiet.docx`. Một use case có thể chạm nhiều module; cột use case chỉ nêu các UC liên quan trực tiếp, không thể hiện quan hệ sở hữu độc quyền.
+Ranh giới nghiệp vụ dựa trên [bản phân tích chi tiết ban đầu](srsfirstdetail.docx). Cột use case liệt kê các luồng liên quan trực tiếp. Một luồng có thể đi qua nhiều module.
 
 | Module                          | Phạm vi                                                                                   | Use case liên quan                               |
 | ------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ |

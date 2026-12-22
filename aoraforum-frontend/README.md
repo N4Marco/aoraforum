@@ -2,6 +2,31 @@
 
 Ứng dụng Android dùng Expo SDK 57, React Native, TypeScript và Expo Router.
 
+## Chạy Android
+
+Chuẩn bị Node.js tương thích với phiên bản React Native trong lockfile, Android Studio với Android SDK, và emulator hoặc thiết bị Android. Bắt đầu với [hướng dẫn chạy backend](../aoraforum-backend/README.md#chạy-local).
+
+1. Từ `aoraforum-frontend`, tạo `.env` theo [mẫu local](.env.example). `EXPO_PUBLIC_API_URL` dùng `http://10.0.2.2:8080/api/v1` cho emulator Android mặc định. Trên điện thoại thật, dùng địa chỉ mà thiết bị có thể truy cập, ví dụ IP LAN của máy chạy backend.
+2. Đặt `google-services.json` trong `aoraforum-frontend/`. File phải thuộc Firebase project khớp với backend và Android app có package `com.n4marco.aoraforum`.
+3. Cài dependency và chạy bản development build. App dùng native module cho Google Sign-In và passkeys nên cần chạy bản Android đã build.
+
+```powershell
+npm.cmd ci
+npm.cmd run android
+```
+
+Dùng `npm.cmd run android:device` để chọn thiết bị. Sau khi đã cài development build, các lần mở Metro tiếp theo dùng `npm.cmd start`.
+
+| Luồng cần thử | Cấu hình cần đối chiếu |
+| --- | --- |
+| Google Sign-In | Cấu hình Google OAuth của ứng dụng Android và `GOOGLE_OAUTH_CLIENT_ID` trên backend. |
+| Passkeys | API dùng HTTPS trên tên miền đã cấu hình cho passkey. `/.well-known/assetlinks.json` công bố package Android và SHA-256 fingerprint của chứng chỉ ký bản cài đang dùng. |
+| FCM | Thiết bị có Google Play services, người dùng đã đăng nhập và đã cấp quyền thông báo. |
+
+## Tạo APK
+
+Chạy `npm.cmd run android:apk:debug` để tạo APK debug hoặc `npm.cmd run android:apk` để build APK release theo cấu hình Gradle. Script tự chạy Expo prebuild và in đường dẫn APK dưới `android/app/build/outputs/apk/`. Khi phân phối APK, dùng cấu hình ký dành cho bản release.
+
 ## Cấu trúc mã nguồn
 
 ```text
@@ -59,18 +84,14 @@ Mỗi DTO nhận/trả qua API có một file TypeScript cùng tên với DTO Ja
 
 DTO chỉ phụ thuộc DTO hoặc kiểu hợp đồng trong `enums`, không import store, hook hoặc dữ liệu form. Những tập giá trị chuỗi được API kiểm tra, như `PostBlockType` và `AnnouncementKind`, đặt cạnh DTO sở hữu. Bản nháp và trạng thái UI nằm trong `model`: ví dụ `CategoryForm` luôn có mô tả và lựa chọn cha, trong khi `CategoryRequest` cho phép vắng hai trường đó. Hook chuẩn bị dữ liệu form trước khi gọi endpoint.
 
-## Kiểm tra và chạy
+## Kiểm tra
 
-Chạy từ thư mục `aoraforum-frontend`. Trên PowerShell có execution policy hạn chế, dùng `npm.cmd` và `npx.cmd` thay cho `npm` và `npx`.
+Sau khi cài dependency và cấu hình `.env`, chạy từ `aoraforum-frontend`.
 
 ```powershell
-npm.cmd ci
 npm.cmd run typecheck
 npm.cmd run lint
-npm.cmd start
 ```
-
-Tạo file `.env` theo `.env.example` hoặc `.env.dev.example`. `env.config.js` nạp môi trường cho Expo app config; `src/shared/config/env.js` kiểm tra biến môi trường bằng Zod.
 
 Kiểm tra bundle Android bằng Metro:
 
@@ -78,4 +99,4 @@ Kiểm tra bundle Android bằng Metro:
 npx.cmd expo export --platform android --output-dir .expo/structure-check
 ```
 
-Lệnh này tạo bundle JavaScript và assets. Xem [hướng dẫn build và chạy Android](../README.md#build-và-chạy-ứng-dụng-android) để tạo và cài APK.
+Lệnh export tạo bundle JavaScript và assets. Dùng [bản Android đã build](#chạy-android) để thử các tích hợp native trên thiết bị.
