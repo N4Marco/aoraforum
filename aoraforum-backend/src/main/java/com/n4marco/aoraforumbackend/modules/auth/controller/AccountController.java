@@ -1,7 +1,7 @@
 package com.n4marco.aoraforumbackend.modules.auth.controller;
 
 import com.n4marco.aoraforumbackend.core.security.AuthPrincipal;
-import com.n4marco.aoraforumbackend.core.utils.IpResolver;
+import com.n4marco.aoraforumbackend.core.util.IpResolver;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AccountSessionsResponse;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AccountDeletionRequest;
 import com.n4marco.aoraforumbackend.modules.auth.dto.AccountRestoreStartRequest;

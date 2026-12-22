@@ -5,3 +5,8 @@
 quick-note.md
 quick-cmd.txt
 /images/
+.agents
+docs/backend-playbook
+docs/frontend-playbook
+BACKEND_PLAYBOOK.md
+FRONTEND_PLAYBOOK.md

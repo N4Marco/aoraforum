@@ -111,7 +111,14 @@ public class AnnouncementService {
 
     private AnnouncementResponse response(SystemAnnouncement value, boolean admin) {
         String author = users.findById(value.getAuthorId()).map(user -> user.getUsername()).orElse("Admin");
-        return AnnouncementResponse.from(value, author, admin);
+        return response(value, author, admin, Instant.now());
+    }
+
+    static AnnouncementResponse response(SystemAnnouncement value, String author, boolean admin, Instant now) {
+        boolean scheduled = value.getStatus().equals("SCHEDULED");
+        boolean upcomingMaintenance = value.getKind().equals("MAINTENANCE") && value.getEndsAt().isAfter(now)
+                && value.getStatus().equals("PUBLISHED");
+        return AnnouncementResponse.from(value, author, admin && scheduled, admin && (scheduled || upcomingMaintenance));
     }
 
     private Map<String, Object> snapshot(SystemAnnouncement value) {

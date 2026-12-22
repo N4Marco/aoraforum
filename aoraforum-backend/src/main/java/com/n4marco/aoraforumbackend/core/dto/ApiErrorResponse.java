@@ -12,12 +12,12 @@ public record ApiErrorResponse(
         Instant timestamp,
         List<FieldViolation> violations
 ) {
-    public static ApiErrorResponse from(HttpStatus status, String errorCode, String message) {
+    public static ApiErrorResponse from(HttpStatus status, String errorCode, String message, Instant timestamp) {
         return new ApiErrorResponse(
                 status.value(),
                 errorCode,
                 message,
-                Instant.now(),
+                timestamp,
                 null
         );
     }

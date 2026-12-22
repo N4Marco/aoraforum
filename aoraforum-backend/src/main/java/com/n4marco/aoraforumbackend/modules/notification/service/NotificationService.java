@@ -1,6 +1,6 @@
 package com.n4marco.aoraforumbackend.modules.notification.service;
 
-import com.n4marco.aoraforumbackend.core.exceptions.ResourceNotFoundException;
+import com.n4marco.aoraforumbackend.core.exception.ResourceNotFoundException;
 import com.n4marco.aoraforumbackend.modules.notification.dto.NotificationPageResponse;
 import com.n4marco.aoraforumbackend.modules.notification.dto.NotificationResponse;
 import com.n4marco.aoraforumbackend.modules.notification.dto.NotificationPreferenceResponse;
@@ -25,10 +25,11 @@ public class NotificationService {
 
     private final NotificationRepository notifications;
     private final NotificationPreferenceRepository preferences;
+    private final NotificationTextFormatter textFormatter;
 
     public NotificationResponse detail(UUID actor, UUID id) {
         return notifications.findByIdAndRecipientId(id, actor).filter(value -> value.getExpiresAt().isAfter(Instant.now()))
-                .map(NotificationResponse::from).orElseThrow(() -> new ResourceNotFoundException("notification", id.toString()));
+                .map(this::response).orElseThrow(() -> new ResourceNotFoundException("notification", id.toString()));
     }
 
     public UnreadNotificationResponse unread(UUID actor) {
@@ -67,8 +68,13 @@ public class NotificationService {
             Notification last = page.get(page.size() - 1);
             next = last.getSentAt() + "|" + last.getId();
         }
-        return new NotificationPageResponse(page.stream().map(NotificationResponse::from).toList(), next,
+        return new NotificationPageResponse(page.stream().map(this::response).toList(), next,
                 notifications.countByRecipientIdAndReadAtIsNullAndExpiresAtAfter(actor, now));
+    }
+
+    private NotificationResponse response(Notification value) {
+        var text = textFormatter.format(value);
+        return NotificationResponse.from(value, text.title(), text.body());
     }
 
     @Transactional

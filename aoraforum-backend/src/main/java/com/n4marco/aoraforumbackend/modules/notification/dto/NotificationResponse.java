@@ -15,9 +15,8 @@ public record NotificationResponse(
         String title,
         String body
 ) {
-    public static NotificationResponse from(Notification value) {
-        var text = NotificationText.from(value);
+    public static NotificationResponse from(Notification value, String title, String body) {
         return new NotificationResponse(value.getId(), value.getType(), value.getPayload(),
-                value.getSentAt(), value.getReadAt(), text.title(), text.body());
+                value.getSentAt(), value.getReadAt(), title, body);
     }
 }

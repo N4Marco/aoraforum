@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router'
-import PostDetailScreen from '@/components/content/PostDetailScreen'
+import PostDetailScreen from '@/features/content/screens/PostDetailScreen'
 
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()

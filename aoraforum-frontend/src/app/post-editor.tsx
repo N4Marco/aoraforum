@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from 'expo-router'
 
-import PostEditor from '@/components/content/PostEditor'
+import PostEditorScreen from '@/features/content/screens/PostEditorScreen'
 
-export default function PostEditorScreen() {
+export default function PostEditorRoute() {
   const { id } = useLocalSearchParams<{
     id?: string
   }>()
 
-  return <PostEditor key={id ?? 'new'} id={id} />
+  return <PostEditorScreen key={id ?? 'new'} id={id} />
 }

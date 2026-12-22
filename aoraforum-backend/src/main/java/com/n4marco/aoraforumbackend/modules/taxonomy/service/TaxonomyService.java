@@ -1,8 +1,8 @@
 package com.n4marco.aoraforumbackend.modules.taxonomy.service;
 
 import com.n4marco.aoraforumbackend.core.entity.AuditLog;
-import com.n4marco.aoraforumbackend.core.exceptions.BadRequestException;
-import com.n4marco.aoraforumbackend.core.exceptions.ResourceNotFoundException;
+import com.n4marco.aoraforumbackend.core.exception.BadRequestException;
+import com.n4marco.aoraforumbackend.core.exception.ResourceNotFoundException;
 import com.n4marco.aoraforumbackend.core.repository.AuditLogRepository;
 import com.n4marco.aoraforumbackend.modules.auth.exception.AuthException;
 import com.n4marco.aoraforumbackend.modules.content.repository.PostRepository;

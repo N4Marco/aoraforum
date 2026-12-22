@@ -1,6 +1,6 @@
 package com.n4marco.aoraforumbackend.integration.firebase.service;
 
-import com.n4marco.aoraforumbackend.core.configs.ApplicationProperties;
+import com.n4marco.aoraforumbackend.core.config.ApplicationProperties;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Cipher;
